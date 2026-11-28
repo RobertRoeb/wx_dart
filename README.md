@@ -204,7 +204,7 @@ of the Dart classes as well as the C++ classes which wxDart Native uses internal
 | [dynamic](https://dart.dev/language/type-system) | [wxVariant](https://docs.wxwidgets.org/trunk/classwx_variant.html) |
 | [WxApp](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxApp-class.html) | [wxApp](https://docs.wxwidgets.org/trunk/classwx_app.html) |
 
-## global functions
+## Global functions
 | Group | List of function |
 | ------------------ | ----------------- |
 | Misc | [wxFindWindowAtPoint](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxFindWindowAtPoint.html), [wxGetMousePosition](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxGetMousePosition.html), [wxExportDocument](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxExportDocument.html), [wxLaunchDefaultBrowser](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLaunchDefaultBrowser.html) |
