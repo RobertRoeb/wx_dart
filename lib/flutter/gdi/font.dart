@@ -119,31 +119,37 @@ final wxITALIC_FONT = WxFont( 13, style: wxFONTSTYLE_ITALIC );
     return ret;
   }
 
+  // Flutter uses fontFamilyFallback only for characters missing in the
+  // primary font, and with fontFamily == null the primary font is the one
+  // of the theme (the system's sans-serif font), which has all of them: a
+  // serif or monospaced font must therefore be the fontFamily itself. For
+  // the sans-serif families, the theme's font is the right one anyway.
+  (String?, List<String>?) _convertFontFamilies( int family ) {
+    final list = _convertFontFamily( family );
+    if (list.isEmpty) return (null, null);
+    if ((family == wxFONTFAMILY_SWISS) || (family == wxFONTFAMILY_MODERN)) {
+      return (null, list);
+    }
+    return (list.first, list.sublist(1));
+  }
+
   TextStyle? _convertTextStyle( WxColour? colour, WxFont? font )
   {
     if ((font == null) && (colour == null)) {
       return null;
     }
+    final Color? color = (colour == null) ? null : Color.fromARGB( colour.alpha, colour.red, colour.green, colour.blue );
     if (font == null) {
-      return TextStyle( 
-        color:  Color.fromARGB( colour!.alpha, colour.red, colour.green, colour.blue ) );
+      return TextStyle( color: color );
     }
-    if (colour == null) {
-      return TextStyle( 
-          fontSize: font.getPointSize(),
-          fontStyle: (font.getStyle() == wxFONTSTYLE_ITALIC) ? FontStyle.italic : FontStyle.normal,
-          fontWeight: _convertFontWeight(font.getWeight()),
-          fontFamily: null,
-          fontFamilyFallback: _convertFontFamily( font.getFamily() )
-      );
-    }
+    final (fontFamily, fallback) = _convertFontFamilies( font.getFamily() );
     return TextStyle( 
-        color:  Color.fromARGB( colour.alpha, colour.red, colour.green, colour.blue ),
+        color: color,
         fontSize: font.getPointSize(),
         fontStyle: (font.getStyle() == wxFONTSTYLE_ITALIC) ? FontStyle.italic : FontStyle.normal,
         fontWeight: _convertFontWeight(font.getWeight()),
-        fontFamily: null,
-        fontFamilyFallback: _convertFontFamily( font.getFamily() )
+        fontFamily: fontFamily,
+        fontFamilyFallback: fallback
     );
   }
   
