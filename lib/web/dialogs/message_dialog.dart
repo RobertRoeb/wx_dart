@@ -113,17 +113,33 @@ class WxMessageDialog extends WxDialog {
   }
 
   /// Sets the extended (extra) message of the message box
-  void setExtendedMessage( String message ) {
+void setExtendedMessage( String message ) {
     if (_extendedMessage != null) {
       _extendedMessage!.setLabel( message );
     } else {
-      _extendedMessage = WxStaticText( this, -1, message );
+      _extendedMessage = WxStaticText( this, -1, message, style: wxST_SELECTABLE );
       _texts.add( _extendedMessage!, flag: wxTOP, border: 8 );
       _message.setFont( WxFont( wxNORMAL_FONT.getPointSize() * 1.2, weight: wxFONTWEIGHT_BOLD ) );
     }
+    // fit() makes the dialog as large as its best size, and a text with only
+    // wxST_WRAP reports its unwrapped width there (the width isn't known yet).
+    // So, as the message dialogs of wxWidgets, wrap the texts at a fixed
+    // width: the dialog becomes 500 pixels wide, narrower on small screens.
+    final width = _wrapWidth();
+    _message.wrap( width );
+    _extendedMessage!.wrap( width );
     fit();
   }
 
+  /// The width of the texts for a dialog of at most 500 pixels: minus the
+  /// borders of 20 pixels and the icon with its gap
+  int _wrapWidth() {
+    final screen = _jsScreenSize();
+    final dialogWidth = min( _kDefaultDialogWidth, screen.w - 32 );
+    final iconWidth = (_iconFor( _messageStyle ) != null) ? 40 + 16 : 0;
+    return max( 120, dialogWidth - 2 * 20 - iconWidth );
+  }
+  
   /// Sets the label of the button with the wxID_OK ID
   void setOKLabel( String label ) {
     _ok = label;
