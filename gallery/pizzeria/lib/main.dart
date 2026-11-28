@@ -180,23 +180,39 @@ class RestaurantPage extends WxScrolledWindow {
     // Intro
     final wx = card(page, "The magic of wxDart", WxMaterialIcon.restaurant);
     start = wx.panel;
-    paragraph(wx, 
-"This page has been created with wxDart Web, the HTML/CSS port of wxDart. It uses "
-"control elements like WxPanel, WxScrolledWindow, WxStaticText and WxHyperlinkCtrl to create DOM elements, "
-"WxGraphicsContext to draw the background image into an HTML Canvas and WxSizer for the layout. "
-"Press the PDF button in the toolbar to export, share or save a PDF created in the app."
-);
-    paragraph(wx,
-"wxDart Web does not depend on any external library: this app fits into 140K which ensures "
-"fast load times. The use of standard HTML/CSS ensures that the content is searchable, "
-"translatable, accessible and optionally selectable."
-);
-    paragraph(wx,
-"The same source code can be compile with the wxDart Flutter or wxDart Native backends, "
-"producing native binaries on mobile device and desktop computers. wxDart Native in particular, "
-"will create native apps on Windows 11 and 10, macOS and Linuxm supporting light and dark modes "
-"and native controls."
-);
+    if (wxUsesFlutter()) {
+      paragraph(wx, 
+          "This page has been created with wxDart Flutter which draws the app into a single "
+          "WebGL surface. The app uses WxScrolledWindow and WxStaticText for the main page, "
+          "WxGraphicsContext to draw the background image and WxSizers for the layout."
+      );
+      paragraph(wx, 
+          "Press the PDF button in the toolbar to export, share or save a PDF created in the app."
+      );
+      paragraph(wx,
+        "The same source code can be compile with the wxDart Web or wxDart Native backends. "
+        "wxDart Native creates native apps on Windows 11 and 10, macOS and Linux supporting light and dark modes "
+        "and native controls."
+      );
+    } else {
+      paragraph(wx, 
+        "This page has been created with wxDart Web, the HTML/CSS port of wxDart. It uses "
+        "control elements like WxPanel, WxScrolledWindow, WxStaticText and WxHyperlinkCtrl to create DOM elements, "
+        "WxGraphicsContext to draw the background image into an HTML Canvas and WxSizer for the layout. "
+        "Press the PDF button in the toolbar to export, share or save a PDF created in the app."
+      );
+      paragraph(wx,
+        "wxDart Web does not depend on any external library: this app fits into 140K which ensures "
+        "fast load times. The use of standard HTML/CSS ensures that the content is searchable, "
+        "translatable, accessible and optionally selectable."
+      );
+      paragraph(wx,
+        "The same source code can be compile with the wxDart Flutter or wxDart Native backends, "
+        "producing native binaries on mobile device and desktop computers. wxDart Native in particular, "
+        "will create native apps on Windows 11 and 10, macOS and Linux supporting light and dark modes "
+        "and native controls."
+      );
+    }
     wx.sizer.add(WxHyperlinkCtrl(wx.panel, -1, "Learn more about wxDart", "https://pub.dev/packages/wx_dart"),
         flag: wxALL, border: 16);
     wx.sizer.addSpacer(16);
