@@ -165,6 +165,7 @@ class RestaurantPage extends WxScrolledWindow {
 
     // heading directly on the landscape
     final name = WxStaticText(this, -1, "Pizzeria Da Lucia", style: wxST_WRAP);
+    name.setHeadingLevel(1);
     name.setFont(WxFont(40, family: wxFONTFAMILY_ROMAN, weight: wxFONTWEIGHT_BOLD, style: wxFONTSTYLE_ITALIC));
     name.setForegroundColour(wxWHITE);
     page.addSpacer(70);
@@ -175,6 +176,30 @@ class RestaurantPage extends WxScrolledWindow {
     page.addSpacer(6);
     page.add(claim);
     page.addSpacer(156);
+
+    // Intro
+    final wx = card(page, "The magic of wxDart", WxMaterialIcon.restaurant);
+    start = wx.panel;
+    paragraph(wx, 
+"This page has been created with wxDart Web, the HTML/CSS port of wxDart. It uses "
+"control elements like WxPanel, WxScrolledWindow, WxStaticText and WxHyperlinkCtrl to create DOM elements, "
+"WxGraphicsContext to draw the background image into an HTML Canvas and WxSizer for the layout. "
+"Press the PDF button in the toolbar to export, share or save a PDF created in the app."
+);
+    paragraph(wx,
+"wxDart Web does not depend on any external library: this app fits into 140K which ensures "
+"fast load times. The use of standard HTML/CSS ensures that the content is searchable, "
+"translatable, accessible and optionally selectable."
+);
+    paragraph(wx,
+"The same source code can be compile with the wxDart Flutter or wxDart Native backends, "
+"producing native binaries on mobile device and desktop computers. wxDart Native in particular, "
+"will create native apps on Windows 11 and 10, macOS and Linuxm supporting light and dark modes "
+"and native controls."
+);
+    wx.sizer.add(WxHyperlinkCtrl(wx.panel, -1, "Learn more about wxDart", "https://pub.dev/packages/wx_dart"),
+        flag: wxALL, border: 16);
+    wx.sizer.addSpacer(16);
 
     // Intro
     final intro = card(page, "Benvenuti!", WxMaterialIcon.restaurant);
@@ -226,6 +251,20 @@ class RestaurantPage extends WxScrolledWindow {
 
   WxUIAnimation? _scrolling;
 
+  void iterateOverCards( int width ) {
+    if (width > 770) return;
+
+    // wxDart (Flutter and Native) cannot shrink windows
+    // below their initial size (of 760 pixels in this example).
+    // The below code shrinks them to fit into the screen
+    for (int i = 0; i < getChildCount(); i++) {
+      final child = getChild(i);
+      if (child is WxPanel) {
+        child.setMinSize( WxSize( width-20, -1) );
+      }
+    }
+  }
+
   /// Scrolls smoothly to the card: WxUIAnimation delivers a value from
   /// 0 to 1 per frame (here accelerating and decelerating), which becomes
   /// the position between start and target
@@ -254,6 +293,7 @@ class RestaurantPage extends WxScrolledWindow {
     head.add(WxStaticBitmap(panel, -1, WxBitmapBundle.fromMaterialIcon(icon, const WxSize(32, 32), colour: terracotta)),
         flag: wxALIGN_CENTER_VERTICAL | wxRIGHT, border: 10);
     final text = WxStaticText(panel, -1, title);
+    text.setHeadingLevel(2);
     text.setFont(WxFont(26, family: wxFONTFAMILY_ROMAN, weight: wxFONTWEIGHT_BOLD));
     text.setForegroundColour(ink);
     head.add(text, flag: wxALIGN_CENTER_VERTICAL);
@@ -265,7 +305,7 @@ class RestaurantPage extends WxScrolledWindow {
   }
 
   void paragraph(({WxPanel panel, WxBoxSizer sizer}) card, String text) {
-    final st = WxStaticText(card.panel, -1, text, style: wxST_WRAP);
+    final st = WxStaticText(card.panel, -1, text, style: wxST_WRAP | wxST_SELECTABLE);  // e.g. to copy the address
     st.setFont(WxFont(15));
     st.setForegroundColour(ink);
     card.sizer.add(st, flag: wxEXPAND | wxLEFT | wxRIGHT | wxTOP, border: 16);
@@ -279,6 +319,7 @@ class RestaurantPage extends WxScrolledWindow {
     head.add(WxStaticBitmap(panel, -1, WxBitmapBundle.fromMaterialIcon(section.icon, const WxSize(22, 22), colour: olive)),
         flag: wxALIGN_CENTER_VERTICAL | wxRIGHT, border: 8);
     final title = WxStaticText(panel, -1, section.title);
+    title.setHeadingLevel(3);
     title.setFont(WxFont(18, weight: wxFONTWEIGHT_BOLD));
     title.setForegroundColour(olive);
     head.add(title, flag: wxALIGN_CENTER_VERTICAL);
@@ -587,6 +628,8 @@ class RestaurantFrame extends WxFrame {
       await wxExportDocument(this, pdf, "Menu Da Lucia.pdf",
           mimeType: "application/pdf", message: "Menu of Pizzeria Da Lucia");
     }, idPdf);
+
+    bindSizeEvent( (event) => page.iterateOverCards( event.getSize().x ) );
   }
 }
 
