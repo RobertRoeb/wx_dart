@@ -40,8 +40,8 @@ part of '../../wx_dart.dart';
 /// | wxCENTRE | centre above owning frame |
 
 class WxMessageDialog extends WxDialog {
-  WxMessageDialog( WxWindow? parent, String message, { String caption = '', int style = wxOK|wxCENTRE, WxPoint pos = wxDefaultPosition } ) 
-  : super( parent, -1, caption, pos: pos, style: wxTheApp.isTouch() ? 0 : wxDEFAULT_DIALOG_STYLE )
+  WxMessageDialog( WxWindow? parent, String message, { String caption = '', int style = wxOK|wxCENTRE, super.pos } ) 
+  : super( parent, -1, caption, style: wxTheApp.isTouch() ? 0 : wxDEFAULT_DIALOG_STYLE )
   {
     _mainSizer = WxBoxSizer( wxVERTICAL );
 
@@ -95,11 +95,16 @@ class WxMessageDialog extends WxDialog {
 
   /// Sets the extended (extra) message of the message box
   void setExtendedMessage( String message ) {
+    // When using an extended message - which can wrap -
+    // we need a reasonable minimum width
+    if (_initialSize.x < 2) {
+      _initialSize = WxSize( 450, _initialSize.y );
+    } 
     if (_extendedMessage != null) {
       _extendedMessage!.setLabel( message );
     } else {
       int count = _mainSizer.getItemCount();
-      _extendedMessage = WxStaticText(this, -1, message );
+      _extendedMessage = WxStaticText(this, -1, message, style: wxST_WRAP );
       _mainSizer.insert( count-1, _extendedMessage!, flag: wxALL, border: 10 );
 
       final pointSize = wxNORMAL_FONT.getPointSize();
