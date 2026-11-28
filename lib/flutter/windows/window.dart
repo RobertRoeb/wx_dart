@@ -54,6 +54,8 @@ class ReportSize extends SingleChildRenderObjectWidget {
 
 class WxCustomPainter extends CustomPainter {
 
+  // repaints whenever the window's _repaintNotifier changes, also during
+  // layout, without rebuilding the widget tree
   WxCustomPainter( this.window, this.context ) : super( repaint: window._repaintNotifier );
 
   final WxWindow window;
@@ -1005,6 +1007,23 @@ class WxWindow extends WxEvtHandler {
     );
   }
 
+  /// Wraps the scroll view built by [scrollView] so that the content of a
+  /// scroll target without sizer is at least as big as the visible area,
+  /// see [_doBuildChildrenNoSizer]. [horizontal] tells if the scroll view
+  /// also scrolls horizontally.
+  Widget _withViewportMinSize( bool horizontal, Widget content,
+                               Widget Function(Widget content) scrollView )
+  {
+    if (_sizer != null) return scrollView(content);
+    return LayoutBuilder( builder: (context, constraints) {
+      return scrollView( ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: (horizontal && constraints.hasBoundedWidth) ? constraints.maxWidth : 0.0,
+          minHeight: constraints.hasBoundedHeight ? constraints.maxHeight : 0.0 ),
+        child: content ) );
+    } );
+  }
+
   Widget _build( BuildContext context )
   {
     Widget child = _doBuildChildrenWithOrWithoutSizer( context ); 
@@ -1017,7 +1036,7 @@ class WxWindow extends WxEvtHandler {
 
     if (_scrollOwnerWindow != null)
     {
-      if (_scrollOwnerWindow!.hasFlag(wxVSCROLL) && !_scrollOwnerWindow!.hasFlag(wxHSCROLL))
+      if (_scrollOwnerWindow!._onlyVerticalScrolling())
       {
         if (_sliverView != null)
         {
@@ -1054,10 +1073,11 @@ class WxWindow extends WxEvtHandler {
                     interactive: true,
                     thumbVisibility: true,
                     trackVisibility: true,
-                    child: SingleChildScrollView(
+                    child: _withViewportMinSize( false, child, (content) =>
+                      SingleChildScrollView(
                         controller: _scrollOwnerWindow!._verticalController,
-                        child: child
-                    ) ) ) 
+                        child: content
+                    ) ) ) ) 
               );
         }
       }
@@ -1081,12 +1101,13 @@ class WxWindow extends WxEvtHandler {
                   interactive: true,
                   thumbVisibility: true,
                   trackVisibility: true,
-                  child: SingleChildTwoDimensionalScrollView(
+                  child: _withViewportMinSize( true, child, (content) =>
+                    SingleChildTwoDimensionalScrollView(
                     verticalController: _scrollOwnerWindow!._verticalController,
                     horizontalController: _scrollOwnerWindow!._horizontalController,
                     diagonalDragBehavior: DiagonalDragBehavior.free,
-                    child: child
-                  ) ) ) 
+                      child: content
+                  ) ) ) ) 
                   ) );
       }
     } 
@@ -1229,8 +1250,19 @@ class WxWindow extends WxEvtHandler {
     return widget;
   }
 
-  bool _onlyVerticalScrolling() {
-    return (hasFlag(wxVSCROLL) && !hasFlag(wxHSCROLL));
+  bool _onlyVerticalScrolling()
+  {
+    if (hasFlag(wxVSCROLL) && !hasFlag(wxHSCROLL)) return true;
+    /*
+    if (this is WxScrolledWindow) {
+      final target = (this as WxScrolledWindow)._scrollTargetWindow;
+      if ((target._virtualSize.x >= 0) &&
+          (target._virtualSize.x <= target.getClientSize().x)) {
+        return true;
+      }
+    }
+    */
+    return false;
   }
 
   void scrollWindow( int dx, int dy )
@@ -2000,6 +2032,12 @@ class WxWindow extends WxEvtHandler {
     // If setVirtualSize() has been called but the client area
     // is bigger than that, then stretch out to the entire clien
     // area using -1 here and double.infinity further down.
+    //
+    // Not in the directions in which the target window of a scrolled
+    // window scrolls: the scroll view doesn't bound them, so
+    // double.infinity would make the content infinitely large (scrollable,
+    // but without a scrollbar). There the content gets the size 0 and
+    // _withViewportMinSize() makes it as big as the visible area.
     int vX = _virtualSize.x;
     if (clientSize.x > vX) vX = -1;
     int vY = _virtualSize.y;
@@ -2009,11 +2047,14 @@ class WxWindow extends WxEvtHandler {
     int width = max(vX,_initialSize.x);
     int height = max(vY,_initialSize.y);
 
+    final scrolledV = (_scrollOwnerWindow != null);
+    final scrolledH = scrolledV && !_scrollOwnerWindow!._onlyVerticalScrolling();
+    final double w = width > 0 ? width.toDouble() : (scrolledH ? 0.0 : double.infinity);
+    final double h = height > 0 ? height.toDouble() : (scrolledV ? 0.0 : double.infinity);
+
     if (_children.isEmpty)
     {
-      return SizedBox(  
-          width: width > 0 ? width.toDouble() : double.infinity, 
-          height: height > 0 ? height.toDouble() : double.infinity );
+      return SizedBox( width: w, height: h );
     }
 
     if (/* (this is WxPanel) || */(this is WxNonOwnedWindow))
@@ -2053,10 +2094,7 @@ class WxWindow extends WxEvtHandler {
             child: child._build( context ) ) );
     }
 
-    return SizedBox( 
-        width: width > 0 ? width.toDouble() : double.infinity, 
-        height: height > 0 ? height.toDouble() : double.infinity, 
-        child: stack );
+    return SizedBox( width: w, height: h, child: stack );
   }
 
   /// Used internally in parallel to [WxIdleEvent]s.
