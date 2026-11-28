@@ -679,7 +679,7 @@ class SearchFrame extends WxFrame {
           "\n\n"
           "The same source code can be compiled with the wxDart Flutter or wxDart Native backends, "
           "producing native binaries on mobile device and desktop computers. wxDart Native in particular, "
-          "will create native apps on Windows 11 and 10, macOS and Linuxm supporting light and dark modes "
+          "will create native apps on Windows 11 and 10, macOS and Linux - supporting light and dark modes "
           "and native controls."
         );
       } else if (wxUsesFlutter()) {
