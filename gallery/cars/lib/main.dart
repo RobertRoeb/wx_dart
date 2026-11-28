@@ -684,7 +684,7 @@ class SearchFrame extends WxFrame {
         );
       } else if (wxUsesFlutter()) {
         dialog.setExtendedMessage(
-          "This page has been created with wxDart Flutter which draws the entire into a single "
+          "This page has been created with wxDart Flutter which draws the app into a single "
           "WebGL surface. "
           "This app simulates delayed loading (from a database) and subsequent display of "
           "images in a WxDataViewCtrl."
@@ -692,7 +692,7 @@ class SearchFrame extends WxFrame {
           "Select a car, press the PDF button to export, share or save a PDF created in the app."
           "\n\n"
           "The same source code can be compiled with the wxDart Web or wxDart Native backends. wxDart Native "
-          "produces native on Windows 11 and 10, macOS and Linuxm supporting light and dark modes "
+          "produces native on Windows 11 and 10, macOS and Linux - supporting light and dark modes "
           "and native controls."
         );
       } else {
