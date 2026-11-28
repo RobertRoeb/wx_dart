@@ -54,7 +54,7 @@ class ReportSize extends SingleChildRenderObjectWidget {
 
 class WxCustomPainter extends CustomPainter {
 
-  WxCustomPainter( this.window, this.context );
+  WxCustomPainter( this.window, this.context ) : super( repaint: window._repaintNotifier );
 
   final WxWindow window;
   final BuildContext context;
@@ -499,6 +499,7 @@ class WxWindow extends WxEvtHandler {
   DropzoneViewController? _dropZoneController;
   String? _tooltip;
   String _label = "";
+  final ValueNotifier<int> _repaintNotifier = ValueNotifier<int>( 0 );
 
   /// Gets called before the window is destroyed and can be used to e.g.
   /// close a database or network connection or to stop a [WxTimer].
@@ -759,8 +760,12 @@ class WxWindow extends WxEvtHandler {
     }
     if (((_style & wxFULL_REPAINT_ON_RESIZE) != 0) &&
          ((_eventHandlers != null) || (_onPaintFunc != null))) {
-          refresh();
+      _repaintNotifier.value++;
     }
+    // cause an immediate redraw
+    if (_scrollOwnerWindow != null) {
+      _repaintNotifier.value++;
+    }  
   }
 
   /// Instructs control to recalculate its best size
