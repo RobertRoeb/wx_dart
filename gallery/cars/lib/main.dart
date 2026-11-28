@@ -591,6 +591,8 @@ class CarFrame extends WxFrame {
 
 // ------------------------------------------------------------ Main window
 
+const int idAbout = 200;
+
 class SearchFrame extends WxFrame {
   SearchFrame() : super(null, -1, "Car Search", size: WxSize( 800,600 )) {
     final panel = WxPanel(this, -1);
@@ -618,11 +620,17 @@ class SearchFrame extends WxFrame {
     km = field("Max. mileage", [for (final k in kmLimits) any(k, (v) => "${thousands(v)} km")]);
     year = field("Registered from", [for (final y in yearLimits) any(y, (v) => "$v")]);
     colour = field("Colour", ["any", ...colourNames]);
-    
+
+    criteria.add( WxButton(area, idAbout, "About wxDart"), flag: wxALL|wxALIGN_CENTER, border: 10 );
+
     area.setSizer(criteria);
     main.add(pane, flag: wxEXPAND | wxLEFT | wxRIGHT | wxTOP, border: 8);
     // collapsed at first on touch devices, leaving room for the list
     if (!wxTheApp.isTouch()) pane.expand();
+
+    panel.bindCollapsiblePaneChangedEvent((_) {
+      layout(); 
+    }, -1 );
 
     // the list
     final status = createStatusBar();
@@ -633,6 +641,9 @@ class SearchFrame extends WxFrame {
     list.setRowHeight(rowHeight);
     main.add(list, proportion: 1, flag: wxEXPAND | wxALL, border: 8);
     panel.setSizer(main);
+
+    // This is required on wxDart Native on start-up
+    panel.layout();
 
     for (final c in [brand, fuel, gearbox, price, km, year, colour]) {
       c.bindChoiceEvent((_) => search(), c.getId());
@@ -651,6 +662,49 @@ class SearchFrame extends WxFrame {
       CarFrame(this, makeCar(model.filter, model.generation, row)).show();
     }, list.getId());
     search();
+
+    bindButtonEvent( (_) {
+      final dialog = WxMessageDialog( this, "About wxDart", caption: "wxDart" );
+      if (wxUsesHTML()) {
+        dialog.setExtendedMessage(
+          "This page has been created with wxDart Web, the HTML/CSS port of wxDart. "
+          "This app simulates delayed loading (from a database) and subsequent display of "
+          "images in a WxDataViewCtrl."
+          "\n\n"
+          "Select a car, press the PDF button to export, share or save a PDF created in the app."
+          "\n\n"
+          "wxDart Web does not depend on any external library: this app fits into 140K which ensures "
+          "fast load times. The use of standard HTML/CSS ensures that the content is searchable, "
+          "translatable, accessible and optionally selectable."
+          "\n\n"
+          "The same source code can be compiled with the wxDart Flutter or wxDart Native backends, "
+          "producing native binaries on mobile device and desktop computers. wxDart Native in particular, "
+          "will create native apps on Windows 11 and 10, macOS and Linuxm supporting light and dark modes "
+          "and native controls."
+        );
+      } else if (wxUsesFlutter()) {
+        dialog.setExtendedMessage(
+          "This page has been created with wxDart Flutter which draws the entire into a single "
+          "WebGL surface. "
+          "This app simulates delayed loading (from a database) and subsequent display of "
+          "images in a WxDataViewCtrl."
+          "\n\n"
+          "Select a car, press the PDF button to export, share or save a PDF created in the app."
+          "\n\n"
+          "The same source code can be compiled with the wxDart Web or wxDart Native backends. wxDart Native "
+          "produces native on Windows 11 and 10, macOS and Linuxm supporting light and dark modes "
+          "and native controls."
+        );
+      } else {
+        dialog.setExtendedMessage(
+          "This app has been created with wxDart Native which uses native function calls "
+          "on Windows, macOS and Linux to create the user interface."
+          "\n\n"
+          "Select a car, press the PDF button to export, share or save a PDF created in the app."
+        );
+      }
+      dialog.showModal(null);
+    }, idAbout );
   }
 
   late WxChoice brand, fuel, gearbox, price, km, year, colour;
