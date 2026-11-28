@@ -405,6 +405,9 @@ class WxFrame extends WxTopLevelWindow {
         // no WxNavigationCtrl
         body = _doBuildChildrenWithOrWithoutSizer( context );
       }
+
+      // Make client area is filled completely
+      body = SizedBox.expand( child: body );
     }
 
     Widget finalWidget = 
