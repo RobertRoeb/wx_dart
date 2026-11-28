@@ -3097,12 +3097,10 @@ double _getTargetAngleFromDelta( double dx, double dy, double dist )
       refresh();
       return;
     }
-    final width = getEndOfLastCol();
-    _virtualHeight = getLineStart( getRowCount() );
 
-    setVirtualSize( WxSize( width, _virtualHeight ) );
+    _virtualHeight = getLineStart( getRowCount() );
     getOwner().setScrollRate( fromDIP(10), _lineHeight );
-    updateColumnSizes();
+    updateColumnSizes();   // setzt die virtuelle Größe
 
     refresh();
     if (_owner._headerArea != null) {
@@ -3797,7 +3795,10 @@ void onColumnsCountChanged()
 void updateColumnSizes()
 {
     final colsCount = getOwner().getColumnCount();
-    if (colsCount == 0) return;
+    if (colsCount == 0) {
+      setVirtualSize( WxSize( 0, _virtualHeight ) );
+      return;
+    }
 
     final owner = getOwner();
 
@@ -3821,6 +3822,7 @@ void updateColumnSizes()
     if ( lastColIndex == -1 )
     {
         // All columns are hidden.
+        setVirtualSize( WxSize( 0, _virtualHeight ) );
         return;
     }
 
@@ -3843,9 +3845,14 @@ void updateColumnSizes()
         // was explicitly given nor its minimum width (however we do need to
         // reduce it until this size if it's currently wider, so this
         // comparison needs to be strict).
-        if ( availableWidth < max(lastCol.getMinWidth(),
-                                  lastCol._getSpecifiedWidth()) )
+        final minLastWidth = max(lastCol.getMinWidth(), lastCol._getSpecifiedWidth());
+        if ( availableWidth < minLastWidth )
         {
+            // Shrink an auto-expanded last column back to its specified width.
+            if (lastCol.getWidth() > minLastWidth) {
+                lastCol._updateWidthInternal(minLastWidth);
+            }
+            setVirtualSize( WxSize( lastColX + lastCol.getWidth(), _virtualHeight ) );
             return;
         }
 
@@ -3856,8 +3863,6 @@ void updateColumnSizes()
         // narrower, force-set the virtual width to 0 here. It will eventually
         // be corrected at idle time.
         setVirtualSize( WxSize( 0, _virtualHeight) );
-
-        // refreshRect( WxRect(lastColX, 0, availableWidth, getSize().y) );
     }
     else
     {
