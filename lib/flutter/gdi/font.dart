@@ -236,6 +236,20 @@ const int wxFONTWEIGHT_EXTRAHEAVY = 1000;
 /// }
 /// ```
 /// 
+/// Main interface:
+/// * [WxFont.new]
+/// * [WxFont.fromPixelSize]
+/// * [heading]
+/// * [isOk]
+/// * [clone]
+/// * [setPointSize]
+/// * [getPointSize]
+/// * [getFamily]
+/// * [getStyle]
+/// * [getWeight]
+/// * [getUnderlined]
+/// * [getStrikethrough]
+/// 
 /// # Global objects 
 /// | Object | value |
 /// | -------- | -------- |
@@ -341,6 +355,11 @@ class WxFont extends WxObject {
   /// Returns size in points
   double getPointSize() {
     return _pointSize;
+  }
+
+  /// Sets the size in points
+  void setPointSize( double size ) {
+    _pointSize = size;
   }
 
   /// Returns font family
