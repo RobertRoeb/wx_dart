@@ -71,12 +71,16 @@ wxDart aims to provide Dart bindings to the wxWidgets library very similar to th
 
 If you are coming from the Flutter world, consider wxDart a new toolkit based on the Flutter core (next to [Material UI](https://flutter.dev/docs/development/ui/widgets/material), [Cupertino UI](https://flutter.dev/docs/development/ui/widgets/cupertino), [MacOS UI](https://pub.dev/packages/macos_ui) or [Fluent UI](https://pub.dev/packages/fluent_ui)), but with a fully native twin brother library and a single code base for all of them.
 
-## Live demo
+## Live demos
 
-For a very nice comparison between Flutter Web and pure Web, you can run the demo
-in the browser by clicking 
-[here](https://wxdesigner-software.com/demo03/) for the Flutter backend and
-[here](https://wxdesigner-software.com/demo05/) for the pure Web backend.
+For a comparison between wxDart Flutter and wxDart Web, you can run the demos
+in the browser side by side by clicking here
+
+| Demo | Flutter | Web |
+| ----------- | ---------- | ---------- |
+| wxDart example | [here](https://wxdesigner-software.com/demo03/) | [here](https://wxdesigner-software.com/demo05/) |
+| Pizzeria homepage | [here](https://wxdesigner-software.com/demo_pizza_flutter/) | [here](https://wxdesigner-software.com/demo_pizza_html/) |
+| Car marketplace | [here](https://wxdesigner-software.com/demo_cars_flutter/) | [here](https://wxdesigner-software.com/demo_cars_html/) |
 
 ## Screenshot
 
