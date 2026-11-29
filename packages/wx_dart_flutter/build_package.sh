@@ -6,6 +6,7 @@ echo "Creating wx_dart_flutter folders..."
 set -e
 mkdir -p lib
 mkdir -p lib/common
+mkdir -p lib/common/pdf
 mkdir -p lib/common_non_native
 mkdir -p lib/common_non_native/events
 mkdir -p lib/common_non_native/gdi
@@ -29,6 +30,7 @@ cp ../../README.md .
 cp ../../CHANGELOG.md .
 cp ../../lib/wx_dart_flutter.dart ./lib/wx_dart.dart
 cp ../../lib/common/*.dart ./lib/common
+cp ../../lib/common/pdf/*.dart ./lib/common/pdf
 cp ../../lib/common_non_native/events/*.dart ./lib/common_non_native/events
 cp ../../lib/common_non_native/gdi/*.dart ./lib/common_non_native/gdi
 # cp ../../lib/common_non_native/misc/*.dart ./lib/common_non_native/misc
