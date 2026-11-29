@@ -7,7 +7,7 @@ A cross-platform GUI library to build native desktop apps, web apps and mobile a
 * [Introduction](#wxdart-flutter-and-wxdart-native)
 * [Live web demo](#live-demo)
 * [Screenshot](#screenshot)
-* [Installation](#installation-of-wxdart-flutter)
+* [Installation](#installation-of-wxdart)
 * [Event binding syntax](#event-syntax-wxdart-vs-wxwidgets-and-wxpython)
 * [Tutorial with samples](#tutorial-with-samples)
 * [Licence](#licence)
@@ -71,12 +71,16 @@ wxDart aims to provide Dart bindings to the wxWidgets library very similar to th
 
 If you are coming from the Flutter world, consider wxDart a new toolkit based on the Flutter core (next to [Material UI](https://flutter.dev/docs/development/ui/widgets/material), [Cupertino UI](https://flutter.dev/docs/development/ui/widgets/cupertino), [MacOS UI](https://pub.dev/packages/macos_ui) or [Fluent UI](https://pub.dev/packages/fluent_ui)), but with a fully native twin brother library and a single code base for all of them.
 
-## Live demo
+## Live demos
 
-For a very nice comparison between Flutter Web and pure Web, you can run the demo
-in the browser by clicking 
-[here](https://wxdesigner-software.com/demo03/) for the Flutter backend and
-[here](https://wxdesigner-software.com/demo05/) for the pure Web backend.
+For a comparison between wxDart Flutter and wxDart Web, you can run the demos
+in the browser side by side by clicking here
+
+| Demo | Flutter | Web |
+| ----------- | ---------- | ---------- |
+| wxDart example | [here](https://wxdesigner-software.com/demo03/) | [here](https://wxdesigner-software.com/demo05/) |
+| Pizzeria homepage | [here](https://wxdesigner-software.com/demo_pizza_flutter/) | [here](https://wxdesigner-software.com/demo_pizza_html/) |
+| Car marketplace | [here](https://wxdesigner-software.com/demo_cars_flutter/) | [here](https://wxdesigner-software.com/demo_cars_html/) |
 
 ## Screenshot
 
@@ -85,10 +89,12 @@ and running natively on macOS Tahoe (wxDart Native). There are more screenshots
 [below](#screenshots) and 
 ![Web vs macOS](https://wxdesigner-software.com/resources/macOS_Web.png)
 
-## Installation of wxDart Flutter
+## Installation of wxDart
 
-wxDart Flutter has been published as wx_dart on [pub.dev](https://pub.dev), the central repository for most Dart and
-Flutter packages and pub.dev also hosts the documentation. Click
+The three variants of wxDart have been published as wx_dart, wx_dart_web and wx_dart_native
+on [pub.dev](https://pub.dev), the central repository for most Dart and Flutter packages.
+All three pub.dev packages are derived from a single GitHub repository.
+pub.dev also hosts the documentation. Click
 [here](https://pub.dev/packages/wx_dart) to go there.
 
 To use wxDart Flutter, add wx_dart as a dependency in your pubspec.yaml file.
@@ -127,9 +133,9 @@ You can see some of these tutorials live embedded into HTML
 
 ## Installation of wxDart Native
 
-wxDart Native can be downloaded from [here](https://wxdesigner-software.com). It consists of the wxDart Native
-library and the three bridge libraries (the Windows .dll, macOS .dylib and Linux .so) as
-the interface to the respective platforms.
+The Dart code of wxDart Native is part of the pub.dev package at [wx_dart_native](https://pub.dev/packages/wx_dart_native). 
+The bridge libraries for wxDart Native can be downloaded from [here](https://wxdesigner-software.com/download/).
+They consist of one single file per platform (the Windows .dll, macOS .dylib and Linux .so).
 
 ## Event syntax wxDart vs wxWidgets and wxPython
 
@@ -202,7 +208,14 @@ of the Dart classes as well as the C++ classes which wxDart Native uses internal
 | [dynamic](https://dart.dev/language/type-system) | [wxVariant](https://docs.wxwidgets.org/trunk/classwx_variant.html) |
 | [WxApp](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxApp-class.html) | [wxApp](https://docs.wxwidgets.org/trunk/classwx_app.html) |
 
-## Window classes
+## Global functions
+| Group | List of function |
+| ------------------ | ----------------- |
+| Misc | [wxFindWindowAtPoint](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxFindWindowAtPoint.html), [wxGetMousePosition](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxGetMousePosition.html), [wxExportDocument](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxExportDocument.html), [wxLaunchDefaultBrowser](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLaunchDefaultBrowser.html) |
+| Resources | [wxLoadStringFromResource](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLoadStringFromResource.html), [wxLoadRGBAFromResource](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLoadRGBAFromResource.html), [wxLoadImageFromResource](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLoadImageFromResource.html), [wxLoadSVGFromResource](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLoadSVGFromResource.html) |
+| Logging | [wxLogMessage](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLogMessage.html), [wxLogWarning](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLogWarning.html), [wxLogError](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLogError.html), [wxLogDebug](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLogDebug.html), [wxLogStatus](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxLogStatus.html) |
+| Port | [wxUsesNative](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxUsesNative.html), [wxUsesHTML](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxUsesHTML.html), [wxUsesFlutter](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxUsesFlutter.html) |
+| Platform | [wxIsWeb](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxIsWeb.html), [wxIsMSW](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxIsMSW.html), [wxIsMac](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxIsMac.html), [wxIsLinux](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxIsLinux.html) |
 
 | Dart | C++ |
 | ------------------ | ----------------- |
@@ -292,6 +305,16 @@ of the Dart classes as well as the C++ classes which wxDart Native uses internal
 | [WxImage](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxImage-class.html) | [wxImage](https://docs.wxwidgets.org/trunk/classwx_image.html) |
 | [WxAnimation](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxAnimation-class.html) | [wxAnimation](https://docs.wxwidgets.org/trunk/classwx_animation.html) |
 | [WxRendererNative](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxRendererNative-class.html) | [wxRendererNative](https://docs.wxwidgets.org/trunk/classwx_renderer_native.html) |
+
+## PDF printing
+
+| Dart | 
+| ------------------ | 
+| [WxPDFGraphicsContext](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFGraphicsContext-class.html) |
+| [WxPDFGraphicsBitmap](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFGraphicsBitmap-class.html) |
+| [WxPDFGraphicsPath](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFGraphicsPath-class.html) |
+| [WxPDFOutput](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFOutput-class.html) |
+| [WxPDFUint8ListOutput](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFUint8ListOutput-class.html) |
 
 ## Control classes
 
