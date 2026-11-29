@@ -74,7 +74,8 @@ If you are coming from the Flutter world, consider wxDart a new toolkit based on
 ## Live demos
 
 For a comparison between wxDart Flutter and wxDart Web, you can run the demos
-in the browser side by side by clicking here
+in the browser side by side by clicking here. They all adapt to desktop and 
+mobile browser screens.
 
 | Demo | Flutter | Web |
 | ----------- | ---------- | ---------- |
