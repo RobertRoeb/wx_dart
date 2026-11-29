@@ -12,6 +12,7 @@ mkdir -p lib/native
 mkdir -p lib/native/opengl
 echo "Copying wx_dart_native files..."
 cp ../../README.md .
+cp ../../CHANGELOG.md .
 cp ../../lib/wx_dart_native.dart ./lib/wx_dart.dart
 cp ../../lib/common/*.dart ./lib/common
 cp ../../lib/native/*.dart ./lib/native

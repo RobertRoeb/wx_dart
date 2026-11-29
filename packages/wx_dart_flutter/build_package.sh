@@ -26,6 +26,7 @@ mkdir -p lib/flutter/windows
 mkdir -p lib/flutter/wx_bridge
 echo "Copying wx_dart_flutter files..."
 cp ../../README.md .
+cp ../../CHANGELOG.md .
 cp ../../lib/wx_dart_flutter.dart ./lib/wx_dart.dart
 cp ../../lib/common/*.dart ./lib/common
 cp ../../lib/common_non_native/events/*.dart ./lib/common_non_native/events

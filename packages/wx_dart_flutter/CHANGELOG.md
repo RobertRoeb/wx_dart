@@ -1,3 +1,27 @@
+## 0.9.34
+
+* Corrected gesture test in sample
+* Implemented gestures in wxDart Web
+* Adapted font sizes to mobile devices in wxDart Web
+* Corrected detection of touch screen in Javascript for wxDart Web
+* Implemented WxBitmapBundle.getBitmapForSize for wxDart Web
+* Implemened bottom sheet variant of WxDialog for wxDart Web
+* Reorganized .destroy() and Navigator.push()/pop() code in wxDart Flutter
+* Added WxDataViewVirtualTileListCtrl
+* Documented WxDataViewRenderer properly
+* Added WxScrolledWindow.scrollPixels() which scrolls to an absolute pixel position
+* Corrected alignment and stretching of nested sizers in wxDart Flutter
+* Corrected .getVirtualSize() when size was determined by a sizer in wxDart Flutter
+* Added WxScrolledWindow.setPaintFixed() to allow for a still background with childwindow scrolling
+* Added wxExportDocument() to save, upload or share a file in the standard platform way
+* Implemented ability to derive from WxGraphicsContext classes in native and non-native code
+* Based on above, added WxPDFGraphicsContext printing framework
+* Added WxBitmap.waitUntilOk() for asynchronous bitmaps
+* Added WxFont.clone() and .heading()
+* Added WxStaticText wxST_SELECTABLE and .setHeadingLevel() to Web and Flutter port
+* Added WxWindow.getFont()
+* Changed semantics of WxWindow.setFont() to clone/deepcopy the font
+
 ## 0.9.33
 
 * Published all three ports
