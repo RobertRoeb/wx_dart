@@ -35,36 +35,6 @@
 </head>
 <body>
 
-<!-- The Splash -->
-<div id="mySplash" class="splash">
-
-  <!-- Splash Content (The Image) -->
-  <img class="splash-content" id="splash-content-image" src="Splash.png">
-
-  <!-- Splash Caption (Image Text) -->
-  <div id="splash-caption"></div>
-</div>    
-<script src="https://cdn.jsdelivr.net/gh/Knightro63/flutter_angle/assets/gles_bindings.js"></script>    
-<script>
-  if ((window.location.hash.length == 0) &&
-      (window.location.search.length == 0))
-  {
-      var splash = document.getElementById("mySplash");
-      splash.style.display = "block";
-
-      var splashCap = document.getElementById("splash-caption");
-      splashCap.style.display = "block";
-      splashCap.innerHTML = "<H2>wxDart Native and wxDart Flutter</H2><H1>Dart GUI for desktop and the Web</H1>";
-
-      var splashImg = document.getElementById("splash-content-image");
-      splashImg.style.display = "block";
-
-      setTimeout( function() { 
-          splash.style.display = "none";
-      }, 4000);
-  }
-</script>
-
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

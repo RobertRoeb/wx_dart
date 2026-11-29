@@ -202,7 +202,7 @@ class RestaurantPage extends WxScrolledWindow {
         "Press the PDF button in the toolbar to export, share or save a PDF created in the app."
       );
       paragraph(wx,
-        "wxDart Web does not depend on any external library: this app fits into 140K which ensures "
+        "wxDart Web does not depend on any external library: this app fits into <200K which ensures "
         "fast load times. The use of standard HTML/CSS ensures that the content is searchable, "
         "translatable, accessible and optionally selectable."
       );

@@ -635,15 +635,36 @@
     } else if (w.btnLabel) {
       w.btnLabel.textContent = text;
     } else if (w.kind === 'statictext' || w.kind === 'hyperlink') {
+      (w.textEl || w.el).textContent = text;
+    }
+  }
+
+  // WxStaticText.setHeadingLevel(): the text goes into an <h1> to <h6>
+  // inside the element (for search engines and screen readers), level 0
+  // makes it plain text again; the look stays the same (see wxc.css)
+  function setHeading(id, level) {
+    const w = wins.get(id);
+    if (!w) return;
+    const text = (w.textEl || w.el).textContent;
+    w.textEl = null;
+    w.el.textContent = '';
+    if (level >= 1 && level <= 6) {
+      const h = document.createElement('h' + level);
+      h.className = 'wxc-heading';
+      h.textContent = text;
+      w.el.appendChild(h);
+      w.textEl = h;
+    } else {
       w.el.textContent = text;
     }
   }
 
-  function setTextAlign(id, align, wrap) {
+  function setTextAlign(id, align, wrap, selectable) {
     const w = wins.get(id);
     if (!w) return;
     w.el.style.textAlign = align;
     w.el.classList.toggle('wxc-wrap', !!wrap);
+    w.el.classList.toggle('wxc-selectable', !!selectable);
   }
 
   function show(id, visible) {
@@ -843,6 +864,7 @@
     const cw = host.clientWidth, ch = host.clientHeight;
     if (cw === 0 || ch === 0) { w.needsPaint = true; return; }
     // a scrolled canvas comes back into view together with its new content
+    clampScroll(w);
     if (w.extent && !w.fixedPaint) {
       w.canvas.style.left = host.scrollLeft + 'px';
       w.canvas.style.top = host.scrollTop + 'px';
@@ -1192,6 +1214,23 @@
     // WxDataViewCtrl fit) would also lose the virtual height
     w.extent.style.width = Math.max(1, width) + 'px';
     w.extent.style.height = Math.max(1, height) + 'px';
+    clampScroll(w);
+  }
+
+  // The canvas follows the visible area (left = scrollLeft), so it extends
+  // the scrollable area by itself up to scrollLeft + clientWidth: the
+  // browser never moves the scroll position back when the virtual size
+  // shrinks or the window grows. Limit it to the virtual size, as
+  // wxWidgets does when it adjusts the scroll bars.
+  function clampScroll(w) {
+    if (!w.extent) return;
+    const host = w.client || w.el;
+    const vw = parseFloat(w.extent.style.width) || 0;
+    const vh = parseFloat(w.extent.style.height) || 0;
+    const maxX = Math.max(0, Math.ceil(vw - host.clientWidth));
+    const maxY = Math.max(0, Math.ceil(vh - host.clientHeight));
+    if (host.scrollLeft > maxX) host.scrollLeft = maxX;
+    if (host.scrollTop > maxY) host.scrollTop = maxY;
   }
 
   function scrollTo(id, x, y) {
@@ -3543,7 +3582,7 @@
 
   window.wxc = {
     init, createWindow, destroyWindow, setRect, measure, clientSize, setLabel,
-    setTextAlign, show, enable, setColours, setFont, setToolTip, setFocus, hasFocus,
+    setTextAlign, setHeading, show, enable, setColours, setFont, setToolTip, setFocus, hasFocus,
     setDefaultButton, captureMouse, releaseMouse, showModal, endModal, showModeless,
     enablePaint, refresh, paintContext, loadImage, getImage, freeImage, measureText,
     setMenuBar, updateMenuItem, closeMenus, isDark, setDark, setAccent, dpr,

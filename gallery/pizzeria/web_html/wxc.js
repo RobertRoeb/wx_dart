@@ -864,6 +864,7 @@
     const cw = host.clientWidth, ch = host.clientHeight;
     if (cw === 0 || ch === 0) { w.needsPaint = true; return; }
     // a scrolled canvas comes back into view together with its new content
+    clampScroll(w);
     if (w.extent && !w.fixedPaint) {
       w.canvas.style.left = host.scrollLeft + 'px';
       w.canvas.style.top = host.scrollTop + 'px';
@@ -1213,6 +1214,23 @@
     // WxDataViewCtrl fit) would also lose the virtual height
     w.extent.style.width = Math.max(1, width) + 'px';
     w.extent.style.height = Math.max(1, height) + 'px';
+    clampScroll(w);
+  }
+
+  // The canvas follows the visible area (left = scrollLeft), so it extends
+  // the scrollable area by itself up to scrollLeft + clientWidth: the
+  // browser never moves the scroll position back when the virtual size
+  // shrinks or the window grows. Limit it to the virtual size, as
+  // wxWidgets does when it adjusts the scroll bars.
+  function clampScroll(w) {
+    if (!w.extent) return;
+    const host = w.client || w.el;
+    const vw = parseFloat(w.extent.style.width) || 0;
+    const vh = parseFloat(w.extent.style.height) || 0;
+    const maxX = Math.max(0, Math.ceil(vw - host.clientWidth));
+    const maxY = Math.max(0, Math.ceil(vh - host.clientHeight));
+    if (host.scrollLeft > maxX) host.scrollLeft = maxX;
+    if (host.scrollTop > maxY) host.scrollTop = maxY;
   }
 
   function scrollTo(id, x, y) {
