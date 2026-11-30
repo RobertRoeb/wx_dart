@@ -812,6 +812,13 @@ class WxWindow extends WxEvtHandler {
     // wxMoveEvent
   }
 
+  // True if this window is the target of a [WxScrolledWindow] with
+  // [WxScrolledWindow.setPaintFixed]
+  bool _paintsFixed() {
+    final owner = _scrollOwnerWindow;
+    return (owner is WxScrolledWindow) && owner._paintFixed;
+  }
+
   /// Returns the virtual size set by a scrolled window or the 
   /// client size which ever is bigger
   WxSize getVirtualSize()
@@ -844,7 +851,9 @@ class WxWindow extends WxEvtHandler {
 
   /// Sets the virtual size of the client area in a scrolled window
   void setVirtualSize( WxSize size ) {
+    if ((size.x == _virtualSize.x) && (size.y == _virtualSize.y)) return;
     _virtualSize = size;
+    _setState();
   }
 
   /// Brings window to the front (among its window siblings)
@@ -2271,7 +2280,7 @@ class WxWindow extends WxEvtHandler {
   /// 
   /// see [freeze] and [thaw]
   void refresh() {
-    _setState();
+    _repaintNotifier.value++;
   }
 
   void _setState()

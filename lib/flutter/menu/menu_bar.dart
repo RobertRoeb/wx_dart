@@ -50,7 +50,7 @@ class WxRealMenuBar extends WxWindow {
           if (frame != null) {
             frame.popupMenu(item, pos: WxPoint(x,getSize().y) ).then( (_) { 
               _hover = -1;
-              refresh();
+              _setState();
             }  );
           }
           break;

@@ -133,6 +133,28 @@ class WxScrolledWindow extends WxWindow {
   final ScrollController _horizontalController = ScrollController();
   final ScrollController _verticalController = ScrollController();
 
+  bool _paintFixed = false;
+
+  /// Prevents scrolling of a background picutre while the child windows
+  /// scroll, e.g. a background picture, and paint it in client coordinates
+  /// (without [doPrepareDC]). The window is then not repainted when it
+  /// scrolls.
+  ///
+  /// In wxDart Flutter, the painting lies behind the scroll view in its own
+  /// layer. In wxDart Web, without this, the drawing first scrolls with the
+  /// content and comes back with the repaint in the next frame, which makes
+  /// a fixed background jitter.
+  void setPaintFixed( bool fixed ) {
+    if (_paintFixed == fixed) return;
+    _paintFixed = fixed;
+    _scrollTargetWindow._setState();
+  }
+
+  /// See [setPaintFixed]
+  bool isPaintFixed() {
+    return _paintFixed;
+  }
+
   /// Set size and set up scrollbars
   @override
   void setSizer( WxSizer sizer )
@@ -164,10 +186,6 @@ class WxScrolledWindow extends WxWindow {
       WxSize( _pixelsPerUnitX*noUnitsX, _pixelsPerUnitY*noUnitsY ) );
     // = xPos;  // jumpTo ?
     // = yPos;
-    if (_sizer == null) {
-      // this causes an endless loop if a sizer is there
-      _setState();
-    }
   }
 
   /// Scroll [x] and [y] number of units (not pixels)
@@ -287,22 +305,6 @@ class WxScrolledWindow extends WxWindow {
     return WxPoint( 0, 0 );
   }
 
-  /// Lets what the paint handler draws stay in place while the children
-  /// scroll, e.g. a background picture, and paint it in client coordinates
-  /// (without [doPrepareDC]). The window is then not repainted when it
-  /// scrolls.
-  ///
-  /// In wxDart Web, without this, the drawing first scrolls with the content
-  /// and comes back with the repaint in the next frame, which makes a fixed
-  /// background jitter. Only has an effect in wxDart Web.
-  void setPaintFixed( bool fixed ) {
-  }
-
-  /// See [setPaintFixed]
-  bool isPaintFixed() {
-    return false;
-  }
-
   /// Adapts the [dc] to the amount scrolled
   void doPrepareDC( WxDC dc )
   {
@@ -341,7 +343,10 @@ class WxScrolledWindow extends WxWindow {
       orientation: wxHORIZONTAL, position: hPos );
     event.setPixelOffset(offset.floor() % _pixelsPerUnitX);
     processEvent(event);
-    _setState();
+    // The child windows move with the scroll view by themselves, only
+    // what the target window paints depends on the scroll offset: repaint
+    // it instead of rebuilding the whole app (_setState) for every pixel.
+    if (!_paintFixed) _scrollTargetWindow._repaintNotifier.value++;
   }
   void _handleVerticalControllerNotification()
   {
@@ -355,7 +360,10 @@ class WxScrolledWindow extends WxWindow {
       orientation: wxVERTICAL, position: vPos );
     event.setPixelOffset(offset.floor() % _pixelsPerUnitY);
     processEvent(event);
-    _setState();
+    // The child windows move with the scroll view by themselves, only
+    // what the target window paints depends on the scroll offset: repaint
+    // it instead of rebuilding the whole app (_setState) for every pixel.
+    if (!_paintFixed) _scrollTargetWindow._repaintNotifier.value++;
   }
 
   /// Returns device offset, identical to view start 
