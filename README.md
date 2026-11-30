@@ -32,7 +32,7 @@ A cross-platform GUI library to build native desktop apps, web apps and mobile a
 * [Hello World](#hello-world)
 * [Full Licence](#license-of-wxdart-flutter)
 
-## wxDart Flutter and wxDart Native
+## wxDart Flutter, wxDart Native and wxWeb
 
 wxDart consists of three separate libraries which offer the same API and can be used independently. 
 * 'wxDart Flutter' uses the [Flutter](https://flutter.dev) libary as its backend and is written in pure Dart.
