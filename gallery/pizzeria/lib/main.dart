@@ -645,7 +645,10 @@ class RestaurantFrame extends WxFrame {
           mimeType: "application/pdf", message: "Menu of Pizzeria Da Lucia");
     }, idPdf);
 
-    bindSizeEvent( (event) => page.iterateOverCards( event.getSize().x ) );
+    bindSizeEvent( (event) {
+        page.iterateOverCards( event.getSize().x );
+        event.skip();
+    }  );
   }
 }
 
