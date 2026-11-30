@@ -2,6 +2,10 @@
 
 * Implemented WxWindow.setPaintFixed() for still background images in wxDart Flutter
 * Changed implementation of refresh() to just repaint, don't rebuild the entire Flutter tree
+* Added WxWindow.reparent() in wxDart Web
+* Correct behaviour of WxWindow.refresh() for child windows in wxDart Web
+* Added corrected caching of WxBitmapBundle to WxDart Web and Futter
+* Make WxBitmapBundle.getBitmap() always return a copy to avoid overwriting
 
 ## 0.9.34
 

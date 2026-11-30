@@ -68,7 +68,9 @@ class WxWindow extends WxEvtHandler {
       _position = _toContentPosition(_position);
     }
     _jsCreateWindow(_handle, _parent?._handle ?? 0, _jsKind, _style);
-    _applyRect();
+    // The constructor of a derived class hasn't run yet: don't call methods
+    // it may override (getBestSize, getMinSize), they could use its fields
+    _applyRect(constructing: true);
   }
 
   late final int _handle;
@@ -146,6 +148,25 @@ class WxWindow extends WxEvtHandler {
   @override
   void dispose() {
     super.dispose();
+  }
+
+  /// Removes this window from its current parent and inserts
+  /// it into [newParent]
+  ///
+  /// The position stays the same, now relative to [newParent]. As in
+  /// wxWidgets, the window isn't removed from a sizer it belongs to.
+  void reparent(WxWindow newParent) {
+    if (_isDestroyed || identical(newParent, _parent)) return;
+    if (this is WxTopLevelWindow) return; // lives in its own DOM tree
+    // not into itself or one of its own children
+    for (WxWindow? w = newParent; w != null; w = w._parent) {
+      if (identical(w, this)) return;
+    }
+    _parent?._children.remove(this);
+    newParent._children.add(this);
+    _parent = newParent;
+    _jsReparentWindow(_handle, newParent._handle);
+    _applyRect();
   }
 
   /// Deletes all child windows
@@ -298,7 +319,7 @@ class WxWindow extends WxEvtHandler {
     return WxSize(w, h);
   }
 
-  void _applyRect() {
+  void _applyRect({bool constructing = false}) {
     if (this is WxTopLevelWindow) return;
     if (_containingSizer != null && _rectApplied) {
       // placed by a sizer: let it recalculate
@@ -308,7 +329,7 @@ class WxWindow extends WxEvtHandler {
     int w = _size.x;
     int h = _size.y;
     if ((w == -1) || (h == -1)) {
-      final best = getBestSize();
+      final best = constructing ? (_bestSize ??= _doGetBestSize()) : getBestSize();
       if (w == -1) w = best.x;
       if (h == -1) h = best.y;
     }
@@ -740,7 +761,10 @@ class WxWindow extends WxEvtHandler {
   void setLabel(String label) {
     _label = label;
     _jsSetLabel(_handle, label);
-    _labelOrFontChanged();
+    // Only the size of controls depends on their label. Other windows
+    // (e.g. generic controls, which may not be fully constructed yet when
+    // they set their label) keep their size, as in wxWidgets.
+    if (this is WxControl) _labelOrFontChanged();
   }
 
   /// Returns the current label
@@ -896,11 +920,18 @@ class WxWindow extends WxEvtHandler {
   ///
   /// see [freeze] and [thaw]
   void refresh() {
+    _repaintTree();
+  }
+
+  void _repaintTree() {
     if (_paintEnabled) {
       _jsRefresh(_handle);
     }
+    for (final child in _children) {
+      if (child is! WxTopLevelWindow) child._repaintTree();
+    }
   }
-
+  
   void refreshRect(WxRect rect) {
     refresh();
   }
