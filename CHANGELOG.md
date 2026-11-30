@@ -1,3 +1,8 @@
+## 0.9.35
+
+* Implemented WxWindow.setPaintFixed() for still background images in wxDart Flutter
+* Changed implementation of refresh() to just repaint, don't rebuild the entire Flutter tree
+
 ## 0.9.34
 
 * Corrected gesture test in sample

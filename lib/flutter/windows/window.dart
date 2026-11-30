@@ -1119,6 +1119,19 @@ class WxWindow extends WxEvtHandler {
                   ) ) ) ) 
                   ) );
       }
+
+      // WxScrolledWindow.setPaintFixed(): what the paint handler draws lies
+      // behind the scroll view, has the size of the visible area and isn't
+      // repainted when the content scrolls (both in their own layers)
+      if (_paintsFixed() && ((_eventHandlers != null) || (_onPaintFunc != null))) {
+        child = Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill( child: RepaintBoundary(
+              child: CustomPaint( painter: WxCustomPainter(this, context) ) ) ),
+            RepaintBoundary( child: child ),
+          ] );
+      }
     } 
 
     child = _doBuildDropZone( context, child );
@@ -1847,7 +1860,8 @@ class WxWindow extends WxEvtHandler {
 
   Widget _doBuildSystemEventHandlers( BuildContext context, Widget child )
   {
-    if ((_eventHandlers != null) || (_onPaintFunc != null)) {
+    // with fixed paint, the painting goes behind the scroll view, see _build()
+    if (((_eventHandlers != null) || (_onPaintFunc != null)) && !_paintsFixed()) {
       child = CustomPaint( painter: WxCustomPainter(this, context), child: child );
     }
 
