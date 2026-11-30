@@ -136,6 +136,7 @@ void main() {
   `addSizer(sizer, ...)`, `addSpacer(n)`, `addStretchSpacer()`.
 - Layout is computed from minimum sizes as in wxWidgets; set a size with
   `size:` in the constructor or `setMinSize()`.
+- In wxDart Flutter, items with a proportion share the available space purely according to their proportions; their minimum size is not reserved first. Controls with a fixed natural height, such as a single-line `WxTextCtrl` or a `WxComboBox`, should therefore get proportion 0.
 
 ## Examples
 
