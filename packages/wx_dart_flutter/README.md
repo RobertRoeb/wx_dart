@@ -22,7 +22,8 @@ A cross-platform GUI library to build native desktop apps, web apps and mobile a
     - [Control classes](#control-classes)
     - [Complex control classes](#complex-control-classes)
     - [OpenGL/WebGL classes](#opengl-and-webgl-classes)
-    - [wxDataViewCtrl related classes](#wxdataviewctrl-related-classes)
+    - [WxRibbon related classes](#wxribbon-related-classes)
+    - [WxDataViewCtrl related classes](#wxdataviewctrl-related-classes)
     - [Layout classes](#layout-classes)
     - [Event classes](#event-classes)
     - [Drag and Drop classes](#dnd-classes)
@@ -32,19 +33,19 @@ A cross-platform GUI library to build native desktop apps, web apps and mobile a
 * [Hello World](#hello-world)
 * [Full Licence](#license-of-wxdart-flutter)
 
-## wxDart Flutter, wxDart Native and wxWeb
+## wxDart Flutter, wxDart Native and wxDart Web
 
 wxDart consists of three separate libraries which offer the same API and can be used independently. 
 * 'wxDart Flutter' uses the [Flutter](https://flutter.dev) libary as its backend and is written in pure Dart.
 * 'wxDart Native' uses the [wxWidgets](https://wxwidgets.org) C++ GUI library as its backend using FFI calls.
-* 'wxDart Web' uses pure HTML/Javascript/CSS as its backend to allow fast start-up, SEO, screen accessibility etc.
+* 'wxDart Web' uses pure HTML/CSS/Javascript as its backend to allow fast start-up, SEO, screen accessibility etc.
 
 Since wxDart Flutter is written in pure Dart, it supports [hot reload](https://docs.flutter.dev/tools/hot-reload)
 so that you can play with parameters or sizers while the app in running (also e.g. an iPhone simulator) without
 a full recompile.
 
 wxDart Web only runs in a browser and does not depend on Flutter, Skia or external fonts: a small app
-compiles into 140K of Javascript including the Dart runtime. It supports both a desktop and a mobile
+compiles into < 200K of Javascript including the Dart runtime. It supports both a desktop and a mobile
 interface and its fast start-up solves the biggest issue with Flutter (and other toolkits) on the web.
 Arguably, it also shows the native look and feel for Web apps.
 
@@ -70,19 +71,18 @@ platforms (and on the web). With wxDart Native, the applications will have the n
 wxDart aims to provide Dart bindings to the wxWidgets library very similar to the hugely popular
 [wxPython](https://wxpython.org/) for Python, with additional support for mobile devices and web apps.
 
-If you are coming from the Flutter world, consider wxDart a new toolkit based on the Flutter core (next to [Material UI](https://flutter.dev/docs/development/ui/widgets/material), [Cupertino UI](https://flutter.dev/docs/development/ui/widgets/cupertino), [MacOS UI](https://pub.dev/packages/macos_ui) or [Fluent UI](https://pub.dev/packages/fluent_ui)), but with a fully native twin brother library and a single code base for all of them.
-
 ## Live demos
 
 For a comparison between wxDart Flutter and wxDart Web, you can run the demos
-in the browser side by side by clicking here. They all adapt to desktop and 
-mobile browser screens.
+in the browser side by side by clicking in the table. The demos adapt to desktop and 
+mobile browser screens. The ribbon control is not suitable for mobile screens, however.
 
 | Demo | Flutter | Web |
 | ----------- | ---------- | ---------- |
 | wxDart example | [here](https://wxdesigner-software.com/demo03/) | [here](https://wxdesigner-software.com/demo05/) |
 | Pizzeria homepage | [here](https://wxdesigner-software.com/demo_pizza_flutter/) | [here](https://wxdesigner-software.com/demo_pizza_html/) |
 | Car marketplace | [here](https://wxdesigner-software.com/demo_cars_flutter/) | [here](https://wxdesigner-software.com/demo_cars_html/) |
+| Ribbon control | [here](https://wxdesigner-software.com/demo_ribbon_flutter/) | [here](https://wxdesigner-software.com/demo_ribbon_html/) |
 
 ## Screenshot
 
