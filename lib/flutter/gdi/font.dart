@@ -247,6 +247,7 @@ const int wxFONTWEIGHT_EXTRAHEAVY = 1000;
 /// * [getFamily]
 /// * [getStyle]
 /// * [getWeight]
+/// * [setWeight]
 /// * [getUnderlined]
 /// * [getStrikethrough]
 /// 
