@@ -1254,6 +1254,10 @@ typedef _WxFontGetWeightNative = Int32 Function( Pointer  );
 typedef _WxFontGetWeight = int Function( Pointer  );
 late _WxFontGetWeight _wxFontGetWeight;
 
+typedef _WxFontSetWeightNative = Void Function( Pointer, Int32  );
+typedef _WxFontSetWeight = void Function( Pointer, int  );
+late _WxFontSetWeight _wxFontSetWeight;
+
 typedef _WxFontGetStyleNative = Int32 Function( Pointer  );
 typedef _WxFontGetStyle = int Function( Pointer  );
 late _WxFontGetStyle _wxFontGetStyle;
@@ -1376,6 +1380,10 @@ class WxFont extends WxObject {
 
   int getWeight( ) {
     return _wxFontGetWeight( nativeHandle  );
+  }
+
+  void setWeight( int weight ) {
+    _wxFontSetWeight( nativeHandle, weight );
   }
 
   int getStyle( ) {
@@ -2558,6 +2566,9 @@ void setupWxGdi( DynamicLibrary dylib )
 
   final wxFontGetWeightPtr = dylib.lookup <NativeFunction<_WxFontGetWeightNative>>('wxFontGetWeight');
   _wxFontGetWeight = wxFontGetWeightPtr.asFunction<_WxFontGetWeight>();
+
+  final wxFontSetWeightPtr = dylib.lookup <NativeFunction<_WxFontSetWeightNative>>('wxFontSetWeight');
+  _wxFontSetWeight = wxFontSetWeightPtr.asFunction<_WxFontSetWeight>();
 
   final wxFontGetStylePtr = dylib.lookup <NativeFunction<_WxFontGetStyleNative>>('wxFontGetStyle');
   _wxFontGetStyle = wxFontGetStylePtr.asFunction<_WxFontGetStyle>();

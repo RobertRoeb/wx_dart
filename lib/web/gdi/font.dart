@@ -113,6 +113,12 @@ class WxFont extends WxObject {
     return _weight;
   }
 
+  /// Sets the weight, e.g. wxFONTWEIGHT_SEMIBOLD (or a value from 1 to 1000).
+  void setWeight(int weight) {
+    _weight = weight;
+    _cssCache = null;
+  }
+
   /// Returns true if font is underlined
   bool getUnderlined() {
     return _underline;
