@@ -54,7 +54,38 @@ class WxTimer extends WxNativeTimer {
   {
     bindTimerEvent( (_)=>notify() );
   }
-  WxTimer.withOwner( super.owner, { super.id } ) : super.withOwner();
+
+  /// As in wxDart Flutter and wxDart Web, [notify] is called first and then
+  /// the timer event is sent to [owner].
+  ///
+  /// The native timer belongs to this object, not to [owner]: wxWidgets
+  /// would otherwise send the event directly to [owner], and [notify] of a
+  /// derived class would never be called.
+  WxTimer.withOwner( WxEvtHandler owner, { int id = -1 } ) : _ownerOfTimer = owner, _idOfTimer = id, super()
+  {
+    bindTimerEvent( (event) {
+      notify();
+      final owner = _ownerOfTimer;
+      if (owner != null) {
+        wxTimerEventHandlerList[owner.nativeHandle]?.call( event );
+      }
+    } );
+  }
+
+  WxEvtHandler? _ownerOfTimer;
+  int _idOfTimer = -1;
+
+  /// Sets the [WxEvtHandler] to which the timer event will get sent
+  @override
+  void setOwner( WxEvtHandler owner ) {
+    _ownerOfTimer = owner;
+  }
+
+  /// Returns the ID given in the constructor (only relevant when using events)
+  @override
+  int getId() {
+    return _idOfTimer;
+  }
 
   void notify() {
   }
