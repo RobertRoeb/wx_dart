@@ -540,6 +540,15 @@
     }
   }
 
+  // moves the element of window [id] into the client area of window
+  // [parentId], keeping its position and size (relative to the new parent)
+  function reparentWindow(id, parentId) {
+    const w = wins.get(id);
+    if (!w) return;
+    const target = container(parentId);
+    if (w.el.parentNode !== target) target.appendChild(w.el);
+  }
+
   function destroyWindow(id) {
     const w = wins.get(id);
     if (!w) return;
@@ -3581,7 +3590,7 @@
   }
 
   window.wxc = {
-    init, createWindow, destroyWindow, setRect, measure, clientSize, setLabel,
+    init, createWindow, destroyWindow, reparentWindow, setRect, measure, clientSize, setLabel,
     setTextAlign, setHeading, show, enable, setColours, setFont, setToolTip, setFocus, hasFocus,
     setDefaultButton, captureMouse, releaseMouse, showModal, endModal, showModeless,
     enablePaint, refresh, paintContext, loadImage, getImage, freeImage, measureText,
