@@ -32,7 +32,7 @@ A cross-platform GUI library to build native desktop apps, web apps and mobile a
 * [Hello World](#hello-world)
 * [Full Licence](#license-of-wxdart-flutter)
 
-## wxDart Flutter and wxDart Native
+## wxDart Flutter, wxDart Native and wxWeb
 
 wxDart consists of three separate libraries which offer the same API and can be used independently. 
 * 'wxDart Flutter' uses the [Flutter](https://flutter.dev) libary as its backend and is written in pure Dart.
@@ -52,6 +52,7 @@ All three ports of of wxDart support
 * Asynchronous code using the [async await](https://dart.dev/libraries/async/async-await) paradigm
 * An extensive list of controls from [menus](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxMenuBar-class.html) to [animations](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxAnimationCtrl-class.html)
 * [WxDataViewCtrl](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxDataViewCtrl-class.html) to display and edit complex and large table and tree data
+* Ribbon control similar to the well known menu bar/toolbar/tab bar combination in office software
 * [Dark and light](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxApp/setAppearance.html) mode on all platforms
 * Image formats including [SVG](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxBitmapBundle/WxBitmapBundle.fromSVG.html), PNG and JPG
 * Over 2000 [Material icons](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxBitmapBundle/WxBitmapBundle.fromMaterialIcon.html) built-in
@@ -362,7 +363,19 @@ of the Dart classes as well as the C++ classes which wxDart Native uses internal
 | [WxHeaderCtrl](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxHeaderCtrl-class.html) | [wxHeaderCtrl](https://docs.wxwidgets.org/trunk/classwx_header_ctrl.html) |
 | [WxHtmlWindow](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxHtmlWindow-class.html) | [wxHtmlWindow](https://docs.wxwidgets.org/trunk/classwx_html_window.html) |
 
-## wxDataViewCtrl related classes
+## WxRibbon related classes
+
+| Dart | C++ |
+| ------------------ | ----------------- |
+| [WxRibbonBar](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxRibbonBar-class.html) | [wxRibbonBar](https://docs.wxwidgets.org/trunk/classwx_ribbon_bar.html) |
+| [WxRibbonPage](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxRibbonPage-class.html) | [wxRibbonPage](https://docs.wxwidgets.org/trunk/classwx_ribbon_page.html) |
+| [WxRibbonPanel](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxRibbonPanel-class.html) | [wxRibbonPanel](https://docs.wxwidgets.org/trunk/classwx_ribbon_panel.html) |
+| [WxRibbonButtonBar](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxRibbonButtonBar-class.html) | [wxRibbonButtonBar](https://docs.wxwidgets.org/trunk/classwx_ribbon_button_bar.html) |
+| [WxRibbonToolBar](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxRibbonToolBar-class.html) | [wxRibbonToolBar](https://docs.wxwidgets.org/trunk/classwx_ribbon_tool_bar.html) |
+| [WxRibbonBar](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxRibbonBar-class.html) | [wxRibbonBar](https://docs.wxwidgets.org/trunk/classwx_ribbon_bar.html) |
+| [WxRibbonGallery](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxRibbonGallery-class.html) | [wxRibbonGallery](https://docs.wxwidgets.org/trunk/classwx_ribbon_gallery.html) |
+
+## WxDataViewCtrl related classes
 
 | Dart | C++ |
 | ------------------ | ----------------- |
