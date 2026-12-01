@@ -1,7 +1,7 @@
 name: wx_dart_web
 description: "Web backend of wxDart"
-version: 0.9.34
-homepage: https://github.com/RobertRoeb/wx_dart
+version: 0.9.35
+repository: https://github.com/RobertRoeb/wx_dart
 
 platforms:
   web:
