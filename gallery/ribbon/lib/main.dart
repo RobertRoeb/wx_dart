@@ -202,27 +202,27 @@ class RibbonTestFrame extends WxFrame {
     // ===== Page "Start" ====================================================
     final startPage = WxRibbonPage( ribbon, label: "Start" );
 
-    final filePanel = WxRibbonPanel( startPage, label: "Datei", minimisedIcon: _icon( _svgNew, size: 16 ) );
+    final filePanel = WxRibbonPanel( startPage, label: "File", minimisedIcon: _icon( _svgNew, size: 16 ) );
     final fileTools = WxRibbonToolBar( filePanel );
-    fileTools.addTool( idNew, _iconNew(), helpString: "Neu" );
-    fileTools.addTool( idOpen, _iconOpen(), helpString: "Öffnen" );
-    fileTools.addTool( idSave, _iconSave(), helpString: "Speichern" );
+    fileTools.addTool( idNew, _iconNew(), helpString: "New" );
+    fileTools.addTool( idOpen, _iconOpen(), helpString: "Open" );
+    fileTools.addTool( idSave, _iconSave(), helpString: "Save" );
 
-    final editPanel = WxRibbonPanel( startPage, label: "Bearbeiten", minimisedIcon: _icon( _svgCopy, size: 16 ) );
+    final editPanel = WxRibbonPanel( startPage, label: "Edit", minimisedIcon: _icon( _svgCopy, size: 16 ) );
     final editTools = WxRibbonToolBar( editPanel );
-    editTools.addTool( idUndo, _iconUndo(), helpString: "Rückgängig" );
-    editTools.addTool( idRedo, _iconRedo(), helpString: "Wiederholen" );
+    editTools.addTool( idUndo, _iconUndo(), helpString: "Undo" );
+    editTools.addTool( idRedo, _iconRedo(), helpString: "Redo" );
     editTools.addSeparator();
-    editTools.addTool( idCut, _iconCut(), helpString: "Ausschneiden" );
-    editTools.addTool( idCopy, _iconCopy(), helpString: "Kopieren" );
-    editTools.addTool( idPaste, _iconPaste(), helpString: "Einfügen" );
+    editTools.addTool( idCut, _iconCut(), helpString: "Cut" );
+    editTools.addTool( idCopy, _iconCopy(), helpString: "Copy" );
+    editTools.addTool( idPaste, _iconPaste(), helpString: "Paste" );
 
     final formatPanel = WxRibbonPanel( startPage, label: "Format", minimisedIcon: _icon( _svgBold, size: 16 ) );
     final formatTools = WxRibbonToolBar( formatPanel );
-    formatTools.addToggleTool( idBold, _iconBold(), helpString: "Fett" );
-    formatTools.addToggleTool( idItalic, _iconItalic(), helpString: "Kursiv" );
-    formatTools.addToggleTool( idUnderline, _iconUnderline(), helpString: "Unterstrichen" );
-    formatTools.addDropdownTool( idColour, _iconColour(), helpString: "Schriftfarbe" );
+    formatTools.addToggleTool( idBold, _iconBold(), helpString: "Bold" );
+    formatTools.addToggleTool( idItalic, _iconItalic(), helpString: "Italic" );
+    formatTools.addToggleTool( idUnderline, _iconUnderline(), helpString: "Underline" );
+    formatTools.addDropdownTool( idColour, _iconColour(), helpString: "Colour" );
 
     // Panel with a WxTextCtrl. The panel has a fixed size for its content;
     // if there is not enough room in the ribbon, it is minimised. The children are arranged
@@ -232,20 +232,20 @@ class RibbonTestFrame extends WxFrame {
     final text = WxTextCtrl( textPanel, -1 );
     final textSizer = WxBoxSizer( wxVERTICAL );
     textSizer.addStretchSpacer();
-    textSizer.add( text, proportion: 1, flag: wxLEFT|wxRIGHT|wxEXPAND, border: 5 );
+    textSizer.add( text, flag: wxLEFT|wxRIGHT|wxEXPAND, border: 5 );
     textSizer.addStretchSpacer();
     textSizer.addSpacer( 20 );
     textPanel.setSizer( textSizer );
 
     // Panel with a WxComboBox, also with fixed size.
-    final fontPanel = WxRibbonPanel( startPage, label: "Schrift", minimisedIcon: _icon( _svgBold, size: 16 ) );
+    final fontPanel = WxRibbonPanel( startPage, label: "Typeface", minimisedIcon: _icon( _svgBold, size: 16 ) );
     fontPanel.setFixedClientSize( WxSize( 170, 50 ) );
     final fontCombo = WxComboBox( fontPanel, -1,
         value: "Sans Serif",
         choices: [ "Sans Serif", "Serif", "Monospace", "Cursive" ] );
     final fontSizer = WxBoxSizer( wxVERTICAL );
     fontSizer.addStretchSpacer();
-    fontSizer.add( fontCombo, proportion: 1, flag: wxLEFT|wxRIGHT|wxEXPAND, border: 5 );
+    fontSizer.add( fontCombo, flag: wxLEFT|wxRIGHT|wxEXPAND, border: 5 );
     fontSizer.addStretchSpacer();
     fontSizer.addSpacer( 20 );
     fontPanel.setSizer( fontSizer );
@@ -253,68 +253,68 @@ class RibbonTestFrame extends WxFrame {
     // Panel "Shapes" as in the C++ sample (wxRibbonButtonBar with large buttons)
     final shapesPanel = WxRibbonPanel( startPage, label: "Shapes", minimisedIcon: _bigIcon( _svgPolygon, size: 16 ) );
     final shapes = WxRibbonButtonBar( shapesPanel );
-    shapes.addButton( idCircle, "Circle", _iconCircle(), helpString: "Kreis" );
-    shapes.addButton( idCross, "Cross", _iconCross(), helpString: "Kreuz" );
+    shapes.addButton( idCircle, "Circle", _iconCircle(), helpString: "Circle" );
+    shapes.addButton( idCross, "Cross", _iconCross(), helpString: "Cross" );
     shapes.addHybridButton( idTriangle, "Triangle", _iconTriangle(), helpString: "Dreieck (Hybrid)" );
-    shapes.addButton( idSquare, "Square", _iconSquare(), helpString: "Quadrat" );
+    shapes.addButton( idSquare, "Square", _iconSquare(), helpString: "Square" );
     shapes.addDropdownButton( idPolygon, "Polygon", _iconPolygon(), helpString: "Polygon (Dropdown)" );
 
-    // ===== Page "Ansicht" ==================================================
-    final viewPage = WxRibbonPage( ribbon, label: "Ansicht" );
+    // ===== Page "View" ==================================================
+    final viewPage = WxRibbonPage( ribbon, label: "View" );
 
-    final themePanel = WxRibbonPanel( viewPage, label: "Darstellung", minimisedIcon: _icon( _svgLight, size: 16 ) );
+    final themePanel = WxRibbonPanel( viewPage, label: "View", minimisedIcon: _icon( _svgLight, size: 16 ) );
     final themeTools = WxRibbonToolBar( themePanel );
-    themeTools.addTool( idLight, _iconLight(), helpString: "Heller Modus" );
-    themeTools.addTool( idDark, _iconDark(), helpString: "Dunkler Modus" );
+    themeTools.addTool( idLight, _iconLight(), helpString: "Light mode" );
+    themeTools.addTool( idDark, _iconDark(), helpString: "Dark mode" );
 
     // Three Material icons
-    final actionPanel = WxRibbonPanel( viewPage, label: "Aktionen",
+    final actionPanel = WxRibbonPanel( viewPage, label: "Actions",
         minimisedIcon: WxBitmapBundle.fromMaterialIcon( WxMaterialIcon.settings, WxSize( 16, 16 ) ) );
     final actionTools = WxRibbonToolBar( actionPanel );
-    actionTools.addTool( idSettings, _iconSettings(), helpString: "Einstellungen" );
-    actionTools.addTool( idDelete, _iconDelete(), helpString: "Löschen" );
-    actionTools.addTool( idCycle, _iconCycle(), helpString: "Erneuern" );
+    actionTools.addTool( idSettings, _iconSettings(), helpString: "Settings" );
+    actionTools.addTool( idDelete, _iconDelete(), helpString: "Delete" );
+    actionTools.addTool( idCycle, _iconCycle(), helpString: "Recycle" );
 
     // Choice of the art provider
     final stylePanel = WxRibbonPanel( viewPage, label: "Stil",
         minimisedIcon: _bigIcon( _svgPolygon, size: 16 ) );
     final styleBar = WxRibbonButtonBar( stylePanel );
     styleBar.addButton( idStyleFlat, "Flat", _iconStyleFlat(), helpString: "Flat Art Provider" );
-    styleBar.addButton( idStyleMso, "MSO", _iconStyleMso(), helpString: "Office (MSO) Art Provider" );
+    styleBar.addButton( idStyleMso, "MSO", _iconStyleMso(), helpString: "Office Online Art Provider" );
 
     // --- Content below the ribbon ------------------------------------------
     final body = WxPanel( this, -1 );
-    final info = WxStaticText( body, -1, "Noch nichts angeklickt", pos: WxPoint( 20, 20 ) );
+    final info = WxStaticText( body, -1, "Nothign clicked yet", pos: WxPoint( 20, 20 ) );
 
     // --- Events -----------------------------------------------------------
     void bindTools( WxRibbonToolBar bar, Map<int,String> tools ) {
       tools.forEach( (id, text) {
-        bar.bindRibbonToolBarClickedEvent( (_) => info.setLabel( "$text geklickt" ), id );
+        bar.bindRibbonToolBarClickedEvent( (_) => info.setLabel( "$text clicked" ), id );
       } );
     }
 
-    bindTools( fileTools, { idNew: "Neu", idOpen: "Öffnen", idSave: "Speichern" } );
-    bindTools( editTools, { idUndo: "Rückgängig", idRedo: "Wiederholen",
-        idCut: "Ausschneiden", idCopy: "Kopieren", idPaste: "Einfügen" } );
-    bindTools( formatTools, { idBold: "Fett", idItalic: "Kursiv", idUnderline: "Unterstrichen" } );
+    bindTools( fileTools, { idNew: "New", idOpen: "Open", idSave: "Save" } );
+    bindTools( editTools, { idUndo: "Undo", idRedo: "Redo",
+        idCut: "Cut", idCopy: "Copy", idPaste: "Insert" } );
+    bindTools( formatTools, { idBold: "Bold", idItalic: "Italic", idUnderline: "Underline" } );
 
     {
       final names = { idCircle: "Circle", idCross: "Cross", idTriangle: "Triangle",
           idSquare: "Square", idPolygon: "Polygon" };
       names.forEach( (id, text) {
-        shapes.bindRibbonButtonBarClickedEvent( (_) => info.setLabel( "$text geklickt" ), id );
+        shapes.bindRibbonButtonBarClickedEvent( (_) => info.setLabel( "$text clicked" ), id );
       } );
     }
 
     formatTools.bindRibbonToolBarClickedEvent(
-        (_) => info.setLabel( "Schriftfarbe geklickt" ), idColour );
+        (_) => info.setLabel( "Colour clicked" ), idColour );
     // A dropdown never shows a menu itself: the ribbon only sends the event,
     // the application opens the menu (as in C++ with event.PopupMenu()).
     WxMenu colourMenu() {
       final menu = WxMenu();
-      menu.appendItem( idColourRed, "Rot" );
-      menu.appendItem( idColourGreen, "Grün" );
-      menu.appendItem( idColourBlue, "Blau" );
+      menu.appendItem( idColourRed, "Red" );
+      menu.appendItem( idColourGreen, "Green" );
+      menu.appendItem( idColourBlue, "Blue" );
       return menu;
     }
     formatTools.bindRibbonToolBarDropdownClickedEvent(
@@ -337,22 +337,22 @@ class RibbonTestFrame extends WxFrame {
         bindMenuEvent( (_) => info.setLabel( "$prefix: $text" ), id );
       } );
     }
-    bindMenu( { idColourRed: "Rot", idColourGreen: "Grün", idColourBlue: "Blau" }, "Schriftfarbe" );
-    bindMenu( { idPolyTriangle: "Dreieck", idPolyPentagon: "Fünfeck", idPolyHexagon: "Sechseck" }, "Polygon" );
+    bindMenu( { idColourRed: "Red", idColourGreen: "Green", idColourBlue: "Blue" }, "Font colour" );
+    bindMenu( { idPolyTriangle: "Triangle", idPolyPentagon: "Fünfeck", idPolyHexagon: "Sechseck" }, "Polygon" );
 
     fontCombo.bindComboboxEvent( (_) =>
-        info.setLabel( "Schrift gewählt: ${fontCombo.getValue()}" ), -1 );
+        info.setLabel( "Font chosen: ${fontCombo.getValue()}" ), -1 );
 
     themeTools.bindRibbonToolBarClickedEvent( (_) {
       wxTheApp.setAppearance( _appearanceLight );
-      info.setLabel( "Heller Modus gewählt" );
+      info.setLabel( "Light mode chosen" );
     }, idLight );
     themeTools.bindRibbonToolBarClickedEvent( (_) {
       wxTheApp.setAppearance( wxAPPEARANCE_DARK );
-      info.setLabel( "Dunkler Modus gewählt" );
+      info.setLabel( "Dark mode chosen" );
     }, idDark );
 
-    bindTools( actionTools, { idSettings: "Einstellungen", idDelete: "Löschen", idCycle: "Erneuern" } );
+    bindTools( actionTools, { idSettings: "Settings", idDelete: "Delete", idCycle: "Recycle" } );
 
     // Switch the art provider: afterwards the ribbon has to be realised again.
     void setStyle( WxRibbonArtProvider art, String name ) {
@@ -367,6 +367,8 @@ class RibbonTestFrame extends WxFrame {
         (_) => setStyle( WxRibbonMSOArtProvider(), "MSO" ), idStyleMso );
 
     bindCloseWindowEvent( (_) => destroy() );
+
+    setStyle( WxRibbonMSOArtProvider(), "MSO" );
 
     // --- Layout -----------------------------------------------------------
     // Only realise after all pages and panels have been built.
