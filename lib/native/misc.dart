@@ -608,8 +608,8 @@ class WxNativeTimer extends WxEvtHandler {
     return _wxNativeTimerIsRunning( nativeHandle  );
   }
 
-  bool start( { int milliseconds = -1, bool oneshot = false } ) {
-    return _wxNativeTimerStart( nativeHandle, milliseconds, oneshot );
+  bool start( { int milliseconds = -1, bool oneShot = false } ) {
+    return _wxNativeTimerStart( nativeHandle, milliseconds, oneShot );
   }
 
   void startOnce( { int milliseconds = -1 } ) {
