@@ -146,19 +146,24 @@ class WxBitmapBundle extends WxClass {
     final scale = window.getDPIScaleFactor() * window.getContentScaleFactor();
     if (_isSVG && (scale > 1.25)) {
       final size = WxSize( (_defaultSize.x*scale).round(), (_defaultSize.y*scale).round() );
-      if (_bigBitmap != null) {
-        // Did we already create the right one?
-        if ((_bigBitmap!.getWidth() == size.x) && (_bigBitmap!.getHeight() == size.y)) {
-          return _bigBitmap!;
-        }
-        _bigBitmap = WxBitmap._withNewSizeAndScale( _bitmap, size.x, size.y, scale );
-        return _bigBitmap!;
-      }
+      return _derivedBitmap( size.x, size.y, scale );
     }
     if ((scale > 1.25) && (_bigBitmap != null)) {
       return _bigBitmap!;
     }
     return _bitmap;
+  }
+
+  /// Bitmaps derived from [_bitmap] by pixel size and scale factor (null:
+  /// derived from the height). All of them are kept: a control may ask
+  /// for several sizes (e.g. large and small ribbon buttons from one
+  /// bundle) on every paint, and a new bitmap is only ready asynchronously.
+  final Map<(int, int, double?), WxBitmap> _derived = {};
+
+  WxBitmap _derivedBitmap( int width, int height, double? scale ) {
+    return _derived[(width, height, scale)] ??= (scale == null)
+        ? WxBitmap._withNewSize( _bitmap, width, height )
+        : WxBitmap._withNewSizeAndScale( _bitmap, width, height, scale );
   }
 
   /// Returns bitmap for given size taking the window's DPI into
@@ -177,40 +182,41 @@ class WxBitmapBundle extends WxClass {
       return _bitmap;
     }
 
+    // the second bitmap of fromBitmaps()
     if (_bigBitmap != null) {
-      // Did we already create the right one?
       if ((_bigBitmap!.getWidth() == sz.x) && (_bigBitmap!.getHeight() == sz.y) && (_bigBitmap!.getScaleFactor() == scale)) {
         return _bigBitmap!;
       }
     }
 
     // We know size AND scale
-    _bigBitmap = WxBitmap._withNewSizeAndScale( _bitmap, sz.x, sz.y, scale );
-    return _bigBitmap!;
+    return _derivedBitmap( sz.x, sz.y, scale );
   }
 
   /// Returns bitmap of the specified size, creating a new bitmap if necessary.
   /// It also calculates the scaling factor of the new bitmap based on the 
   /// height ratio.
+  ///
+  /// For a given size, the bitmap is not the one of the bundle itself, but
+  /// a copy kept by the bundle: as with a wxBitmap in wxWidgets, which is
+  /// copied when changed, the caller may change it (e.g. with
+  /// [WxBitmap.setScaleFactor]) without changing the bundle.
   WxBitmap getBitmap( WxSize size )
   {
-    final sz = (size == wxDefaultSize) ? WxSize( _bitmap.getWidth(), _bitmap.getHeight() ) : size;
-
-    // original size?
-    if ((sz.x == _bitmap.getWidth()) && (sz.y == _bitmap.getHeight())) {
+    if (size == wxDefaultSize) {
       return _bitmap;
     }
+    final sz = size;
 
+    // the second bitmap of fromBitmaps()
     if (_bigBitmap != null) {
-      // Did we already create the right one?
       if ((_bigBitmap!.getWidth() == sz.x) && (_bigBitmap!.getHeight() == sz.y)) {
         return _bigBitmap!;
       }
     }
 
     // We know the new pixel size, figure out the scale
-    _bigBitmap = WxBitmap._withNewSize( _bitmap, sz.x, sz.y );
-    return _bigBitmap!;
+    return _derivedBitmap( sz.x, sz.y, null );
   }
 
   /// Returns the size of the unscaled smallest bitmap (at 100% DPI)

@@ -118,21 +118,15 @@ class WxBitmapBundle extends WxClass {
     return _bitmap;
   }
 
-  // the last scaled copy (getBitmapForSize, getBitmap)
-  WxBitmap? _scaledBitmap;
-  WxSize _scaledPixels = WxSize.zero;
-  double? _scaledScale;
+  // the scaled copies (getBitmapForSize, getBitmap) by pixel size and scale
+  // factor (null: derived from the height). All of them are kept: a control
+  // may ask for several sizes (e.g. large and small ribbon buttons from one
+  // bundle) on every paint, and a new copy is only ready asynchronously.
+  final Map<(int, int, double?), WxBitmap> _scaledCopies = {};
 
   WxBitmap _scaledCopy(int width, int height, double? scale) {
-    final cached = _scaledBitmap;
-    if (cached != null && _scaledPixels.x == width && _scaledPixels.y == height && _scaledScale == scale) {
-      return cached;
-    }
-    final copy = WxBitmap._scaled(_bitmap, width, height, scale);
-    _scaledBitmap = copy;
-    _scaledPixels = WxSize(width, height);
-    _scaledScale = scale;
-    return copy;
+    return _scaledCopies[(width, height, scale)] ??=
+        WxBitmap._scaled(_bitmap, width, height, scale);
   }
 
   /// Returns bitmap for given size taking the window's DPI into
@@ -156,11 +150,13 @@ class WxBitmapBundle extends WxClass {
   /// Returns bitmap of the specified size, creating a new bitmap if necessary.
   /// It also calculates the scaling factor of the new bitmap based on the
   /// height ratio.
+  ///
+  /// For a given size, the bitmap is not the one of the bundle itself, but
+  /// a copy kept by the bundle: as with a wxBitmap in wxWidgets, which is
+  /// copied when changed, the caller may change it (e.g. with
+  /// [WxBitmap.setScaleFactor]) without changing the bundle.
   WxBitmap getBitmap(WxSize size) {
     if (size.x <= 0 || size.y <= 0) return _bitmap;    // wxDefaultSize
-    if (_bitmap.isOk() && _bitmap.getWidth() == size.x && _bitmap.getHeight() == size.y) {
-    return _bitmap;
-  }
     return _scaledCopy(size.x, size.y, null);
   }
 
