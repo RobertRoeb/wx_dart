@@ -10,10 +10,10 @@
 
 part of '../wx_dart.dart';
 
-/// Settings of the art provider (C++: enum wxRibbonArtSetting).
-/// The values are the running indices from art.h (master), 111 entries.
-/// Metrics (...Size) belong to getMetric/setMetric, ...Font to getFont/setFont,
-/// ...Colour to getColour/setColour.
+/// Settings of the art provider:
+/// * Metrics (...Size) belong to getMetric/setMetric
+/// * ...Font to getFont/setFont,
+/// * ...Colour to getColour/setColour.
 abstract final class WxRibbonArt {
   static const int tabSeparationSize = 0;
   static const int pageBorderLeftSize = 1;
