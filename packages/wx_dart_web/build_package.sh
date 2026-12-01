@@ -12,6 +12,7 @@ mkdir -p lib/common_non_native/events
 mkdir -p lib/common_non_native/gdi
 # mkdir -p lib/common_non_native/misc
 mkdir -p lib/dataview
+mkdir -p lib/ribbon
 mkdir -p lib/generic
 mkdir -p lib/web/art
 mkdir -p lib/web/books
@@ -36,6 +37,7 @@ cp ../../lib/common_non_native/gdi/*.dart ./lib/common_non_native/gdi
 # cp ../../lib/common_non_native/misc/*.dart ./lib/common_non_native/misc
 cp ../../lib/generic/*.dart ./lib/generic
 cp ../../lib/dataview/*.dart ./lib/dataview
+cp ../../lib/ribbon/*.dart ./lib/ribbon
 cp ../../lib/web/*.dart ./lib/web
 cp ../../lib/web/art/*.dart ./lib/web/art
 cp ../../lib/web/books/*.dart ./lib/web/books

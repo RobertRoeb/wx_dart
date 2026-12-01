@@ -12,6 +12,7 @@ mkdir -p lib/common_non_native/events
 mkdir -p lib/common_non_native/gdi
 # mkdir -p lib/common_non_native/misc
 mkdir -p lib/dataview
+mkdir -p lib/ribbon
 mkdir -p lib/generic
 mkdir -p lib/flutter/art
 mkdir -p lib/flutter/books
@@ -36,6 +37,7 @@ cp ../../lib/common_non_native/gdi/*.dart ./lib/common_non_native/gdi
 # cp ../../lib/common_non_native/misc/*.dart ./lib/common_non_native/misc
 cp ../../lib/generic/*.dart ./lib/generic
 cp ../../lib/dataview/*.dart ./lib/dataview
+cp ../../lib/ribbon/*.dart ./lib/ribbon
 cp ../../lib/flutter/art/*.dart ./lib/flutter/art
 cp ../../lib/flutter/books/*.dart ./lib/flutter/books
 cp ../../lib/flutter/controls/*.dart ./lib/flutter/controls

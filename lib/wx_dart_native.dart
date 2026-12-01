@@ -58,6 +58,25 @@ part 'dataview/dataview_tree_ctrl.dart';
 part 'dataview/dataview_chapter_ctrl.dart';
 part 'dataview/databook.dart';
 
+
+part 'ribbon/ribbon_event.dart';
+part 'ribbon/ribbon_art_flat.dart';
+part 'ribbon/ribbon_art_internal.dart';
+part 'ribbon/ribbon_art_mso.dart';
+part 'ribbon/ribbon_art.dart';
+part 'ribbon/ribbon_bar.dart';
+part 'ribbon/ribbon_buttonbar_event.dart';
+part 'ribbon/ribbon_buttonbar.dart';
+part 'ribbon/ribbon_control.dart';
+part 'ribbon/ribbon_gallery_event.dart';
+part 'ribbon/ribbon_gallery.dart';
+part 'ribbon/ribbon_page.dart';
+part 'ribbon/ribbon_panel_event.dart';
+part 'ribbon/ribbon_panel.dart';
+part 'ribbon/ribbon_toolbar_event.dart';
+part 'ribbon/ribbon_toolbar.dart';
+part 'ribbon/ribbon_types.dart';
+
 part 'native/opengl/opengl_header.dart';
 part 'native/opengl/opengl_library.dart';
 part 'native/opengl/opengl_init.dart';

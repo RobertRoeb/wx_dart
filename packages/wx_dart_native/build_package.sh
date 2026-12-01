@@ -8,6 +8,7 @@ mkdir -p lib
 mkdir -p lib/common
 mkdir -p lib/common/pdf
 mkdir -p lib/dataview
+mkdir -p lib/ribbon
 mkdir -p lib/generic
 mkdir -p lib/native
 mkdir -p lib/native/opengl
@@ -21,4 +22,5 @@ cp ../../lib/native/*.dart ./lib/native
 cp ../../lib/native/opengl/*.dart ./lib/native/opengl
 cp ../../lib/generic/*.dart ./lib/generic
 cp ../../lib/dataview/*.dart ./lib/dataview
+cp ../../lib/ribbon/*.dart ./lib/ribbon
 echo "Done."
