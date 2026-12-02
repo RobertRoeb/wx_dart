@@ -59,6 +59,7 @@ class WxMessageDialog extends WxDialog {
     _mainSizer.addSizer( row, proportion: 1, flag: wxEXPAND|wxALL, border: 20 );
     _mainSizer.addSizer( createStdDialogButtonSizer( style ), flag: wxEXPAND|wxLEFT|wxRIGHT|wxBOTTOM, border: 16 );
     _updateLabels();
+    _wrapTexts();
     setSizerAndFit( _mainSizer );
   }
 
@@ -109,7 +110,8 @@ class WxMessageDialog extends WxDialog {
   /// Sets the message of the message box
   void setMessage( String message ) {
     _message.setLabel( message );
-    layout();
+    _wrapTexts();
+    fit();
   }
 
   /// Sets the extended (extra) message of the message box
@@ -121,14 +123,23 @@ void setExtendedMessage( String message ) {
       _texts.add( _extendedMessage!, flag: wxTOP, border: 8 );
       _message.setFont( WxFont( wxNORMAL_FONT.getPointSize() * 1.2, weight: wxFONTWEIGHT_BOLD ) );
     }
-    // fit() makes the dialog as large as its best size, and a text with only
-    // wxST_WRAP reports its unwrapped width there (the width isn't known yet).
-    // So, as the message dialogs of wxWidgets, wrap the texts at a fixed
-    // width: the dialog becomes 500 pixels wide, narrower on small screens.
-    final width = _wrapWidth();
-    _message.wrap( width );
-    _extendedMessage!.wrap( width );
+    _wrapTexts();
     fit();
+  }
+
+  /// fit() makes the dialog as large as its best size, and a text with only
+  /// wxST_WRAP reports its unwrapped width there (the width isn't known yet).
+  /// So, as the message dialogs of wxWidgets, wrap the texts at a fixed
+  /// width: the dialog becomes at most 500 pixels wide, narrower on small
+  /// screens. With an extended message, both texts are always wrapped (the
+  /// dialog gets its full width); a short message alone keeps its width.
+  void _wrapTexts() {
+    final width = _wrapWidth();
+    final extended = _extendedMessage;
+    if ((extended != null) || (_message.getBestSize().x > width)) {
+    _message.wrap( width );
+    }
+    extended?.wrap( width );
   }
 
   /// The width of the texts for a dialog of at most 500 pixels: minus the

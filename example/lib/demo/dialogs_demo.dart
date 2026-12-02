@@ -25,9 +25,8 @@ class MyMessageDialog extends WxMessageDialog {
   MyMessageDialog( WxWindow parent ) : super ( parent, "Information message here", style: wxOK|wxICON_INFORMATION, caption: "Info" )
   {
 
-    setExtendedMessage("This is a very long message that will\n"
-                    "span across several lines\n"
-                    "Many lines:\n"
+    setExtendedMessage("This is a very long extended message that will span across several lines. "
+                    "Indeed, many lines:\n"
                     "\n"
                     "wxGetStandardPaths().getResourcesDir()\n"
                     "${wxGetStandardPaths().getResourcesDir()}\n"

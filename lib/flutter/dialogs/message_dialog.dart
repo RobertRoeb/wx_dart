@@ -70,7 +70,18 @@ class WxMessageDialog extends WxDialog {
       _mainSizer.add( WxStaticBitmap(this, -1, bundle ), flag: wxALL, border: 10 );
     } 
 
-    _message = WxStaticText( this, -1, message );
+    if (_initialSize.x < 2) {
+      final width = getTextExtent( message).x;
+      if (width > 400) {
+        _initialSize = WxSize( 450, _initialSize.y );
+        _message = WxStaticText( this, -1, message, style: wxST_WRAP );
+      } else {
+        _message = WxStaticText( this, -1, message );
+      }
+    } else {
+      _message = WxStaticText( this, -1, message, style: wxST_WRAP );
+    }
+
     _mainSizer.add( _message, flag: wxALL, border: 10 );
 
     _mainSizer.addSizer( createStdDialogButtonSizer(style), flag: wxTOP|wxLEFT, border: 10 );

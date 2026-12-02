@@ -59,6 +59,7 @@ const idChapterDialog = 229;
 const idDrawerFrame = 230;
 const idInfobar = 231;
 const idInfobarAction = 232;
+const idInfo2 = 233;
 
 const idRunApp = 240;
 const idTutorialList = 241;
@@ -100,6 +101,7 @@ class MyMainFrame extends WxAdaptiveFrame {
     filemenu.appendItem( idSaveDialog, "Save as...", help: "Save file" );
     filemenu.appendItem( idDirDialog, "Choose dir...", help: "Choose folder" );
     filemenu.appendItem( idInfo, "Info message...", help: "A very long message" );
+    filemenu.appendItem( idInfo2, "Info message 2...", help: "A very long extended message" );
     filemenu.appendItem( idError, "Error message...", help: "An error ocurred" );
     filemenu.appendSeparator();
     filemenu.appendItem( idInfobar, "Show info bar", help: "Show info bar" );
@@ -332,6 +334,13 @@ class MyMainFrame extends WxAdaptiveFrame {
         dialog.showModal( null );
     }, idInfo );
 
+    // Testing wrapping and line breaks in both message and extended message
+    final msg = "This is a very long message that will surely span across several lines. Really very long.\nAnd a new paragraph here.";
+    bindMenuEvent((_) {
+      final dialog = WxMessageDialog( this, msg, style: wxOK|wxICON_HAND, caption: "Info" );
+      dialog.showModal(null);
+    }, idInfo2 );
+
     bindMenuEvent((_) {
       showInfoBar("Quick message!", duration: 1000 );
     }, idInfobar );
@@ -341,7 +350,7 @@ class MyMainFrame extends WxAdaptiveFrame {
 
     bindMenuEvent((_) {
       final dialog = WxMessageDialog( this, "An error occurred", style: wxOK|wxHELP|wxICON_ERROR, caption: "Error" );
-      dialog.setExtendedMessage("This is a very long message that may potentially span across several lines." );
+      dialog.setExtendedMessage( msg );
       dialog.showModal(null);
     }, idError );
 
