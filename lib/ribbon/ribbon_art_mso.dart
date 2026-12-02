@@ -320,7 +320,8 @@ class _WxRibbonMsoPainter {
 
 // ------------------------------- Sizes (DIP) ------------------------------
 
-const int _msoBarButtonSize = 24;
+// Touch mode: see _ribbonTouch()
+int get _msoBarButtonSize => _msoTouch() ? 44 : 24;
 const int _msoBarButtonVertSpace = 2;
 
 const int _msoTabTopPadding = 5;
@@ -342,13 +343,24 @@ const int _msoTabUnderlineHoverExtension = 9;
 
 const int _msoTabCtrlHeightWithoutTabs = 2;
 
+// Touch mode (wxTheApp.isTouch()): classic tabs instead of underlined labels,
+// at least as large as a finger needs (see _ribbonTouchTarget).
+const int _msoTouchTarget = _ribbonTouchTarget;
+const int _msoTouchTabTopMargin = 4;
+const int _msoTouchTabVertPadding = 12;
+const int _msoTouchTabHorzPadding = 16;
+const int _msoTouchTabRadius = 8;
+
+/// All elements for fingers instead of a mouse
+bool _msoTouch() => _ribbonTouch();
+
 const int _msoPageCardInset = 3;
 const int _msoPageCardRadius = 6;
 
 const int _msoCornerRadius = 4;
 const int _msoSmallCornerRadius = 2;
 
-const int _msoScrollButtonSize = 14;
+int get _msoScrollButtonSize => _msoTouch() ? 40 : 14;
 const int _msoScrollButtonInset = 1;
 const int _msoScrollButtonTabVertInset = 4;
 
@@ -360,7 +372,7 @@ const int _msoPanelHorzPadding = 4;
 const int _msoPanelTopPadding = 2;
 const int _msoPanelLabelGap = 2;
 const int _msoPanelBottomPadding = 2;
-const int _msoPanelExtButtonSize = 14;
+int get _msoPanelExtButtonSize => _msoTouch() ? 28 : 14;
 const int _msoPanelSeparatorInset = 4;
 const int _msoPanelSeparatorInsetVertical = 6;
 
@@ -373,12 +385,12 @@ const int _msoMinimisedPanelPadding =
     _msoMinimisedPanelHighlightInset + _msoMinimisedPanelContentPadding;
 const int _msoMinimisedPanelChevronGap = 4;
 
-const int _msoGalleryButtonWidth = 15;
+int get _msoGalleryButtonWidth => _msoTouch() ? _msoTouchTarget : 21;
 const int _msoGalleryPadding = 2;
 const int _msoGalleryButtonInset = 2;
 const int _msoGalleryItemFrameWidth = 3;
 
-const int _msoDropdownWidth = 12;
+int get _msoDropdownWidth => _msoTouch() ? 24 : 12;
 const int _msoChevronExtraWidth = 12;
 
 const int _msoLargeButtonTopPadding = 4;
@@ -1152,6 +1164,11 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
       }
     }
 
+    if (_msoTouch()) {
+      // Classic tabs that can be hit with a finger
+      _tabCtrlHeight = dc.fromDIP( _msoTouchTabTopMargin ) + max( dc.fromDIP( _msoTouchTarget ),
+          max( textHeight, iconHeight ) + 2 * dc.fromDIP( _msoTouchTabVertPadding ) );
+    } else {
     // Do not waste space around the content and the underline, but make
     // sure that the toggle and help buttons fit into the row of the tabs.
     _tabCtrlHeight = max( textHeight, iconHeight ) +
@@ -1159,6 +1176,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
         _msoTabUnderlineTopGap( dc ) +
         dc.fromDIP( _msoTabUnderlineHeight ) +
         dc.fromDIP( _msoTabUnderlineBottomGap );
+    }
     if ((_flags & (WxRibbonBarOption.showToggleButton | WxRibbonBarOption.showHelpButton)) != 0) {
       _tabCtrlHeight = max( _tabCtrlHeight,
           _barButtonSize() + dc.fromDIP( _msoBarButtonVertSpace ) );
@@ -1187,6 +1205,18 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     if ((_flags & WxRibbonBarOption.showPageIcons) != 0 && hasBitmap) {
       width += bitmap.getLogicalWidth().round();
       minimum += bitmap.getLogicalWidth().round();
+    }
+
+    if (_msoTouch()) {
+      // Never narrower than a finger: rather scroll the tabs
+      final target = dc.fromDIP( _msoTouchTarget );
+      final padded = max( target, width + 2 * dc.fromDIP( _msoTouchTabHorzPadding ) );
+      return (
+        ideal: padded,
+        smallBeginNeedSeparator: padded,
+        smallMustHaveSeparator: max( target, width + dc.fromDIP( _msoTabSmallHorzPadding ) ),
+        minimum: max( target, minimum ),
+      );
     }
 
     return (
@@ -1234,6 +1264,11 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     var label = '';
     if ((_flags & WxRibbonBarOption.showPageLabels) != 0) {
       label = page.getLabel();
+    }
+
+    if (_msoTouch()) {
+      _drawTouchTab( dc, wnd, tab, page, icon, label );
+      return;
     }
 
     final saved = _WxRibbonDcTextState( dc );
@@ -1328,6 +1363,80 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     }
   }
 
+  /// A classic tab for touch mode: no hover effect and no underline, the
+  /// active tab has the colour of the page and merges with it (see
+  /// [drawPageBackground]).
+  void _drawTouchTab( WxDC dc, WxWindow wnd, WxRibbonPageTabInfo tab, WxRibbonPage page,
+      WxBitmap? icon, String label ) {
+    _hoverProgress( wnd, page, false );   // no hover animation without a mouse
+
+    final top = tab.rect.y + dc.fromDIP( _msoTouchTabTopMargin );
+    final bottom = _msoBottom( tab.rect );
+    if (tab.active) {
+      // Rounded at the top only: the lower corners lie below the tab and are clipped
+      final radius = dc.fromDIP( _msoTouchTabRadius );
+      final shape = WxRect( tab.rect.x, top, tab.rect.width, bottom + 1 - top + radius + 2 );
+      WxRibbonFlatArtProvider._withClip( dc, WxRect( tab.rect.x, top, tab.rect.width, bottom + 1 - top ), () {
+        _WxRibbonMsoPainter( dc ).roundedRect( shape, radius.toDouble(),
+            _pageBackgroundColour, _pageBorderPen.getColour() );
+      } );
+    }
+
+    final saved = _WxRibbonDcTextState( dc );
+    try {
+      dc.setFont( tab.active ? _tabLabelFont.bold() : _msoSemiboldFont( _tabLabelFont ) );
+      var textWidth = 0;
+      var textHeight = 0;
+      if (label.isNotEmpty) {
+        final ext = dc.getTextExtent( label );
+        textWidth = ext.x;
+        textHeight = ext.y;
+      }
+      var contentWidth = textWidth;
+      if (icon != null) {
+        contentWidth += icon.getLogicalWidth().round();
+        if (label.isNotEmpty) contentWidth += dc.fromDIP( _msoTabIconGap );
+      }
+      final available = tab.rect.width - dc.fromDIP( 2 * _msoTabContentMargin );
+      var x = tab.rect.x + (tab.rect.width - min( contentWidth, available )) ~/ 2;
+      final height = bottom + 1 - top;
+
+      if (icon != null) {
+        dc.drawBitmap( icon, x, top + (height - icon.getLogicalHeight().round()) ~/ 2 );
+        x += icon.getLogicalWidth().round() + dc.fromDIP( _msoTabIconGap );
+      }
+      if (label.isNotEmpty) {
+        final colour = tab.highlight ? _tabHighlightColour
+            : (tab.active ? _tabActiveLabelColour : _tabLabelColour);
+        dc.setTextForeground( colour );
+        dc.setBackgroundMode( wxBRUSHSTYLE_TRANSPARENT );
+        final y = top + (height - textHeight) ~/ 2;
+        final space = _msoRight( tab.rect ) - x - dc.fromDIP( _msoTabContentMargin );
+        dc.drawText( space < textWidth ? _msoFitLabel( dc, label, space, _WxRibbonShorten.truncate ) : label, x, y );
+      }
+    } finally {
+      saved.restore();
+    }
+  }
+
+  /// In touch mode, the top border of the page card is left out under the
+  /// active tab, so that tab and page form one shape.
+  void _openCardUnderActiveTab( WxDC dc, WxWindow wnd ) {
+    if (wnd is! WxRibbonPage) return;
+    final bar = wnd.getParent();
+    if (bar is! WxRibbonBar) return;
+    final current = bar._currentPage;
+    if (current < 0 || current >= bar._pages.length) return;
+    final info = bar._pages[current];
+    if (info.page != wnd) return;
+    final border = _msoBorderWidth( dc );
+    final x = info.rect.x - wnd.getPosition().x + border;
+    final width = info.rect.width - 2 * border;
+    if (width > 0) {
+      _msoFillRect( dc, WxRect( x, 0, width, border ), _pageBackgroundColour );
+    }
+  }
+
   @override
   void drawTabSeparator( WxDC dc, WxWindow wnd, WxRect rect, double visibility ) {
     if (visibility <= 0.0) {
@@ -1351,6 +1460,10 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     _WxRibbonMsoPainter( dc, _highlightBorderColour ).roundedRect(
         _getPageCardRect( dc, rect ), dc.fromDIP( _msoPageCardRadius ).toDouble(),
         _pageBackgroundColour, _pageBorderPen.getColour() );
+
+    if (_msoTouch()) {
+      _openCardUnderActiveTab( dc, wnd );
+    }
   }
 
   /// The rectangle of the "card" that represents the page
@@ -1873,7 +1986,9 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     // The glyphs only take up the middle half of their square. They become
     // smaller if the button does not have enough room for them.
     final size = min(
-        glyph == _WxRibbonGlyph.more
+        _msoTouch()
+            ? dc.fromDIP( _msoGlyphSize + _msoGlyphSize ~/ 2 ).toDouble()   // larger for fingers
+            : glyph == _WxRibbonGlyph.more
             ? dc.fromDIP( _msoGlyphSize ).toDouble()
             : dc.fromDIP( _msoSmallGlyphSize ).toDouble(),
         2.0 * (min( rect.width, rect.height ) - 2) );
@@ -2004,7 +2119,10 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
         break;
     }
 
-    return (buttonSize: buttonSize, normalRegion: normalRegion, dropdownRegion: dropdownRegion);
+    final result = (buttonSize: buttonSize, normalRegion: normalRegion, dropdownRegion: dropdownRegion);
+    if (!_msoTouch()) return result;
+    return _ribbonTouchButton( result, dc.fromDIP( _msoTouchTarget ),
+        (size & WxRibbonButtonBarButtonState.sizeMask) != WxRibbonButtonBarButtonState.medium );
   }
 
   @override
@@ -2281,7 +2399,8 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
       }
     }
 
-    return (size: WxSize( w, h ), dropdownRegion: dropdown);
+    final result = (size: WxSize( w, h ), dropdownRegion: dropdown);
+    return _msoTouch() ? _ribbonTouchTool( result, dc.fromDIP( _msoTouchTarget ) ) : result;
   }
 
   @override

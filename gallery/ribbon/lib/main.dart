@@ -9,8 +9,9 @@
 //                   Panels "Text" (WxTextCtrl) and "Schrift" (WxComboBox), both with fixed size
 //                   Panel "Shapes" (button bar as in the C++ sample: Circle, Cross,
 //                                   Triangle (hybrid), Square, Polygon (dropdown))
-// Page "Ansicht":   Panel "Darstellung" (light, dark)
-//                   Panel "Aktionen" (3 Material icons: settings, delete, renew)
+// Page "View":      Panel "View" (light, dark)
+//                   Panel "Actions" (3 Material icons: settings, delete, renew)
+//                   Panel "Colours" (WxRibbonGallery with 12 colour swatches)
 //                   Panel "Stil" (art provider: Flat or MSO)
 // ---------------------------------------------------------------------------
 
@@ -47,6 +48,8 @@ const int idDark = 1031;
 const int idSettings = 1070;
 const int idDelete = 1071;
 const int idCycle = 1072;
+const int idColourGallery = 1080;
+const int idSwatchFirst = 1100;   // + index in _swatches
 
 // Value for setAppearance(): wxAPPEARANCE_DARK switches to dark, any other
 // value to light (see documentation of WxApp.setAppearance).
@@ -174,6 +177,18 @@ WxBitmapBundle _iconStyleMso() => _bigIcon(
     '<rect x="4" y="6" width="24" height="20" rx="5" fill="#ffffff" stroke="#185abd" stroke-width="2"/>'
     '<rect x="8" y="10" width="16" height="3" rx="1.5" fill="#185abd"/>' );
 
+// Colours of the gallery: name and SVG colour
+const List<(String, String)> _swatches = [
+  ( "Red", "#c0392b" ), ( "Orange", "#e67e22" ), ( "Yellow", "#f1c40f" ),
+  ( "Green", "#27ae60" ), ( "Teal", "#16a085" ), ( "Blue", "#2980b9" ),
+  ( "Indigo", "#3f51b5" ), ( "Purple", "#8e44ad" ), ( "Pink", "#e91e63" ),
+  ( "Brown", "#795548" ), ( "Grey", "#7f8c8d" ), ( "Black", "#2c3e50" ),
+];
+
+// A colour swatch for the gallery: all items of a gallery must have the same size
+WxBitmapBundle _swatch( String colour ) => _bigIcon(
+    '<rect x="3" y="3" width="26" height="26" rx="4" fill="$colour" stroke="#00000040" stroke-width="1.5"/>' );
+
 void main()
 {
   final myApp = RibbonTestApp();
@@ -275,6 +290,18 @@ class RibbonTestFrame extends WxFrame {
     actionTools.addTool( idDelete, _iconDelete(), helpString: "Delete" );
     actionTools.addTool( idCycle, _iconCycle(), helpString: "Recycle" );
 
+    // Gallery with colour swatches. If not all fit, the gallery can be scrolled
+    // with the buttons on the right; the third button (the extension button)
+    // sends a clicked event without an item.
+    final colourPanel = WxRibbonPanel( viewPage, label: "Colours",
+        minimisedIcon: _icon( '<rect x="2" y="2" width="12" height="12" rx="2" fill="#2980b9"/>', size: 16 ) );
+    final colourGallery = WxRibbonGallery( colourPanel, id: idColourGallery );
+    for (int i = 0; i < _swatches.length; i++) {
+      final (name, colour) = _swatches[i];
+      colourGallery.append( _swatch( colour ), idSwatchFirst + i, label: name, clientData: colour );
+    }
+    colourGallery.setSelection( colourGallery.getItem( 5 ) );
+
     // Choice of the art provider
     final stylePanel = WxRibbonPanel( viewPage, label: "Stil",
         minimisedIcon: _bigIcon( _svgPolygon, size: 16 ) );
@@ -353,6 +380,17 @@ class RibbonTestFrame extends WxFrame {
     }, idDark );
 
     bindTools( actionTools, { idSettings: "Settings", idDelete: "Delete", idCycle: "Recycle" } );
+
+    // Clicked is sent for every click on an item, Selected only if the
+    // selection changes.
+    colourGallery.bindRibbonGalleryClickedEvent( (event) {
+      final item = event.getGalleryItem()!;
+      info.setLabel( "Colour chosen: ${item.getLabel()} (${item.getClientData()})" );
+    }, idColourGallery );
+    // The extension button (the lowest of the three buttons) sends a button
+    // event. A real application would show all items in a larger popup here.
+    colourGallery.bindButtonEvent( (_) =>
+        info.setLabel( "Gallery extension button clicked" ), idColourGallery );
 
     // Switch the art provider: afterwards the ribbon has to be realised again.
     void setStyle( WxRibbonArtProvider art, String name ) {

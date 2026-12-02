@@ -302,12 +302,16 @@ class WxRibbonPanel extends WxRibbonControl {
   }
 
   void _onMouseLeave( WxMouseEvent evt ) {
-    _testPositionForHover( evt.getPosition() );
+    // A finger leaves the panel where it was lifted, that is inside of it:
+    // without a mouse, leaving always ends the hover.
+    _testPositionForHover( _ribbonTouch() ? const WxPoint( -1, -1 ) : evt.getPosition() );
   }
 
   void _onMouseLeaveChild( WxMouseEvent evt ) {
     final child = evt.getEventObject();
-    if (child is WxWindow) {
+    if (_ribbonTouch()) {
+      _testPositionForHover( const WxPoint( -1, -1 ) );
+    } else if (child is WxWindow) {
       final p = evt.getPosition();
       final cp = child.getPosition();
       _testPositionForHover( WxPoint( p.x + cp.x, p.y + cp.y ) );

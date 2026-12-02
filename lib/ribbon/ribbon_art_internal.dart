@@ -323,3 +323,65 @@ WxWindow _ribbonTopLevel( WxWindow window ) {
   }
   return top;
 }
+
+// ---------------------------------------------------------------------------
+// Touch mode
+// ---------------------------------------------------------------------------
+
+/// True if the ribbon is operated with fingers (see [WxApp.isTouch]): the
+/// art providers then make all elements at least [_ribbonTouchTarget] large.
+bool _ribbonTouch() => wxTheApp.isTouch();
+
+/// The minimum size of an element that is hit with a finger (in DIPs).
+/// This is kMinInteractiveDimension of Flutter.
+const int _ribbonTouchTarget = 48;
+
+/// Enlarges a button of a [WxRibbonButtonBar] to [target] pixels in touch
+/// mode: the height always, the width if [growWidth] (small and large
+/// buttons; medium buttons are wide enough because of their label). The
+/// extra width goes to the normal part of a hybrid button.
+({WxSize buttonSize, WxRect normalRegion, WxRect dropdownRegion}) _ribbonTouchButton(
+    ({WxSize buttonSize, WxRect normalRegion, WxRect dropdownRegion}) r,
+    int target, bool growWidth ) {
+  final size = r.buttonSize;
+  final dh = max( 0, target - size.y );
+  final dw = growWidth ? max( 0, target - size.x ) : 0;
+  if (dh == 0 && dw == 0) return r;
+  WxRect grow( WxRect rect, int dx, int extraWidth ) {
+    if (rect.width <= 0 || rect.height <= 0) return rect;
+    // regions that span the whole height grow with the button
+    final h = (rect.y == 0 && rect.height == size.y) ? rect.height + dh : rect.height;
+    return WxRect( rect.x + dx, rect.y, rect.width + extraWidth, h );
+  }
+  final normal = r.normalRegion;
+  final drop = r.dropdownRegion;
+  final dropOnly = normal.width <= 0;
+  return (
+    buttonSize: WxSize( size.x + dw, size.y + dh ),
+    normalRegion: grow( normal, 0, dw ),
+    dropdownRegion: dropOnly ? grow( drop, 0, dw ) : grow( drop, dw, 0 ),
+  );
+}
+
+/// The same for a tool of a [WxRibbonToolBar]
+({WxSize size, WxRect dropdownRegion}) _ribbonTouchTool(
+    ({WxSize size, WxRect dropdownRegion}) r, int target ) {
+  final size = r.size;
+  final dh = max( 0, target - size.y );
+  final dw = max( 0, target - size.x );
+  if (dh == 0 && dw == 0) return r;
+  var drop = r.dropdownRegion;
+  if (drop.width > 0) {
+    drop = (drop.x == 0 && drop.width == size.x)
+        ? WxRect( 0, 0, size.x + dw, size.y + dh )                       // dropdown only
+        : WxRect( drop.x + dw, drop.y, drop.width, drop.height + dh );   // hybrid
+  }
+  return (size: WxSize( size.x + dw, size.y + dh ), dropdownRegion: drop);
+}
+
+/// In touch mode, the glyph of a small button (designed for [glyph] pixels)
+/// is drawn in the centre of its larger area.
+WxRect _ribbonTouchGlyphRect( WxRect area, int glyph ) {
+  if (area.width <= glyph && area.height <= glyph) return area;
+  return WxRect( area.x + (area.width - glyph) ~/ 2, area.y + (area.height - glyph) ~/ 2, glyph, glyph );
+}

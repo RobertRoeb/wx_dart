@@ -69,8 +69,8 @@ enum _GalleryActiveRect { none, up, down, extension, item }
 ///
 /// If not all items fit, the gallery shows buttons to scroll up and down. A
 /// third button, the extension button, sends a
-/// [RibbonGalleryClicked](/wxdart/wxGetRibbonGalleryClickedEventType.html) event with no item, e.g. to show
-/// all items in a larger popup.
+/// [Button](/wxdart/wxGetButtonEventType.html) event with the id of the gallery (as in wxWidgets),
+/// e.g. to show all items in a larger popup.
 ///
 /// Example usage:
 /// ```dart
@@ -113,7 +113,7 @@ enum _GalleryActiveRect { none, up, down, extension, item }
 /// | void bindRibbonGallerySelectedEvent( void function( [WxRibbonGalleryEvent] event ), int id ) |
 /// | void unbindRibbonGallerySelectedEvent( int id ) |
 ///
-/// [RibbonGalleryClicked](/wxdart/wxGetRibbonGalleryClickedEventType.html) event gets sent when an item or the extension button has been clicked. |
+/// [RibbonGalleryClicked](/wxdart/wxGetRibbonGalleryClickedEventType.html) event gets sent when an item has been clicked, even if it was already selected. |
 /// | ----------------- |
 /// | void bindRibbonGalleryClickedEvent( void function( [WxRibbonGalleryEvent] event ), int id ) |
 /// | void unbindRibbonGalleryClickedEvent( int id ) |
@@ -122,6 +122,11 @@ enum _GalleryActiveRect { none, up, down, extension, item }
 /// | ----------------- |
 /// | void bindRibbonGalleryHoverChangedEvent( void function( [WxRibbonGalleryEvent] event ), int id ) |
 /// | void unbindRibbonGalleryHoverChangedEvent( int id ) |
+///
+/// [Button](/wxdart/wxGetButtonEventType.html) event gets sent when the extension button has been clicked. |
+/// | ----------------- |
+/// | void bindButtonEvent( void function( [WxCommandEvent] event ), int id ) |
+/// | void unbindButtonEvent( int id ) |
 class WxRibbonGallery extends WxRibbonControl {
   /// Creates the gallery in the panel [parent]
   WxRibbonGallery( WxWindow parent,
@@ -890,20 +895,35 @@ class WxRibbonGallery extends WxRibbonControl {
 
     final dc = WxInfoDC( this );
     final r = art.getGalleryClientSize( dc, this, getSize() );
-    final origin = r.clientOffset;
-    final clientSize = r.size;
+    var origin = r.clientOffset;
+    var clientSize = r.size;
     _scrollUpButtonRect = r.scrollUpButton;
     _scrollDownButtonRect = r.scrollDownButton;
     _extensionButtonRect = r.extensionButton;
-    _clientRect = WxRect( origin.x, origin.y, clientSize.width, clientSize.height );
-
-    int xCursor = 0;
-    int yCursor = 0;
 
     final itemCount = _items.length;
     final vertical = (art.flags & WxRibbonBarOption.flowVertical) != 0;
     final pw = _bitmapPaddedSize.width;
     final ph = _bitmapPaddedSize.height;
+
+    // Not in C++: the gallery often gets more room than its rows need (the
+    // panel is as high as the page). Show only whole rows (columns) and
+    // centre them, instead of a cut-off row at the bottom.
+    if (vertical) {
+      if (pw > 0 && clientSize.width > pw) {
+        final used = (clientSize.width ~/ pw) * pw;
+        origin = WxPoint( origin.x + (clientSize.width - used) ~/ 2, origin.y );
+        clientSize = WxSize( used, clientSize.height );
+      }
+    } else if (ph > 0 && clientSize.height > ph) {
+      final used = (clientSize.height ~/ ph) * ph;
+      origin = WxPoint( origin.x, origin.y + (clientSize.height - used) ~/ 2 );
+      clientSize = WxSize( clientSize.width, used );
+    }
+    _clientRect = WxRect( origin.x, origin.y, clientSize.width, clientSize.height );
+
+    int xCursor = 0;
+    int yCursor = 0;
     int i;
     for (i = 0; i < itemCount; ++i) {
       final item = _items[i];

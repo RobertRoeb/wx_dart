@@ -1246,6 +1246,10 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     }
   }
 
+  /// Size of the toggle and help buttons in touch mode (they lie in the
+  /// row of the tabs, which is [_ribbonTouchTarget] high)
+  static const int _touchBarButton = _ribbonTouchTarget - 4;
+
   static WxPen _penW( WxColour colour, int width ) => WxPen( colour, width: width );
 
   static WxRect _copyRect( WxRect r ) => WxRect( r.x, r.y, r.width, r.height );
@@ -1637,7 +1641,10 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
 
   /// C++: DrawDropdownArrow
   void _drawDropdownArrow( WxDC dc, int x, int y, WxColour colour ) {
-    final pts = [ WxPoint( 1, 2 ), WxPoint( -2, -1 ), WxPoint( 4, -1 ) ];
+    // twice as large for fingers, with the same centre
+    final pts = _ribbonTouch()
+        ? [ WxPoint( 1, 4 ), WxPoint( -5, -2 ), WxPoint( 7, -2 ) ]
+        : [ WxPoint( 1, 2 ), WxPoint( -2, -1 ), WxPoint( 4, -1 ) ];
     dc.setPen( wxTRANSPARENT_PEN );
     dc.setBrush( WxBrush( colour ) );
     _drawPolygonAt( dc, pts, x, y );
@@ -1838,15 +1845,17 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     dc.setTextForeground( _panelMinimisedLabelColour );
     dc.drawText( wnd.getLabel(), xpos, ypos );
 
+    // twice as large for fingers
+    final a = _ribbonTouch() ? 6 : 3;
     List<WxPoint> arrow;
     if (vertical) {
       xpos += labelWidth;
-      final p0 = WxPoint( xpos + 5, ypos + labelHeight ~/ 2 );
-      arrow = [ p0, WxPoint( p0.x - 3, p0.y + 3 ), WxPoint( p0.x - 3, p0.y - 3 ) ];
+      final p0 = WxPoint( xpos + 2 + a, ypos + labelHeight ~/ 2 );
+      arrow = [ p0, WxPoint( p0.x - a, p0.y + a ), WxPoint( p0.x - a, p0.y - a ) ];
     } else {
       ypos += labelHeight;
-      final p0 = WxPoint( trueRect.width ~/ 2, ypos + 5 );
-      arrow = [ p0, WxPoint( p0.x - 3, p0.y - 3 ), WxPoint( p0.x + 3, p0.y - 3 ) ];
+      final p0 = WxPoint( trueRect.width ~/ 2, ypos + 2 + a );
+      arrow = [ p0, WxPoint( p0.x - a, p0.y - a ), WxPoint( p0.x + a, p0.y - a ) ];
     }
 
     dc.setPen( wxTRANSPARENT_PEN );
@@ -1866,9 +1875,9 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
       dc.setPen( wxTRANSPARENT_PEN );
       dc.setBrush( _galleryHoverBackgroundBrush );
       if ((_flags & WxRibbonBarOption.flowVertical) != 0) {
-        dc.drawRectangle( rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 16 );
+        dc.drawRectangle( rect.x + 1, rect.y + 1, rect.width - 2, rect.height - (_galleryButtonSize + 1) );
       } else {
-        dc.drawRectangle( rect.x + 1, rect.y + 1, rect.width - 16, rect.height - 2 );
+        dc.drawRectangle( rect.x + 1, rect.y + 1, rect.width - (_galleryButtonSize + 1), rect.height - 2 );
       }
     }
 
@@ -1890,10 +1899,10 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
 
     if ((_flags & WxRibbonBarOption.flowVertical) != 0) {
       // Separator line between items and buttons
-      dc.drawLine( rect.x, rect.y + rect.height - 15, rect.x + rect.width,
-          rect.y + rect.height - 15 );
+      dc.drawLine( rect.x, rect.y + rect.height - _galleryButtonSize, rect.x + rect.width,
+          rect.y + rect.height - _galleryButtonSize );
 
-      upBtn = WxRect( rect.x, rect.y + rect.height - 15, rect.width ~/ 3, 15 );
+      upBtn = WxRect( rect.x, rect.y + rect.height - _galleryButtonSize, rect.width ~/ 3, _galleryButtonSize );
 
       downBtn = WxRect( upBtn.x + upBtn.width, upBtn.y, upBtn.width, upBtn.height );
       dc.drawLine( downBtn.x, downBtn.y, downBtn.x, downBtn.y + downBtn.height - 1 );
@@ -1902,10 +1911,10 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
           rect.width - upBtn.width - downBtn.width - 1, upBtn.height );
       dc.drawLine( extBtn.x, extBtn.y, extBtn.x, extBtn.y + extBtn.height - 1 );
     } else {
-      dc.drawLine( rect.x + rect.width - 15, rect.y, rect.x + rect.width - 15,
+      dc.drawLine( rect.x + rect.width - _galleryButtonSize, rect.y, rect.x + rect.width - _galleryButtonSize,
           rect.y + rect.height );
 
-      upBtn = WxRect( rect.x + rect.width - 15, rect.y, 15, rect.height ~/ 3 );
+      upBtn = WxRect( rect.x + rect.width - _galleryButtonSize, rect.y, _galleryButtonSize, rect.height ~/ 3 );
 
       downBtn = WxRect( upBtn.x, upBtn.y + upBtn.height, upBtn.width, upBtn.height );
       dc.drawLine( downBtn.x, downBtn.y, downBtn.x + downBtn.width - 1, downBtn.y );
@@ -1955,7 +1964,49 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     dc.setBrush( WxBrush( btnColour ) );
     dc.drawRectangle( x, y, w, h );
 
+    if (_ribbonTouch()) {
+      // the arrows of the bitmaps are too small for fingers
+      _drawTouchGalleryGlyph( dc, x + w ~/ 2, y + h ~/ 2, state, bundles );
+    } else {
     dc.drawBitmap( btnBitmap, x + w ~/ 2 - 2, y + (h ~/ 2) - 2 );
+    }
+  }
+
+  /// Width of the column with the gallery buttons (height if the flow is vertical)
+  int get _galleryButtonSize => _ribbonTouch() ? _ribbonTouchTarget : 15;
+
+  /// The arrow of a gallery button in touch mode, three times as large as the bitmap
+  void _drawTouchGalleryGlyph( WxDC dc, int cx, int cy, WxRibbonGalleryButtonState state,
+      List<WxBitmapBundle?> bundles ) {
+    final WxColour colour;
+    switch (state) {
+      case WxRibbonGalleryButtonState.normal: colour = _galleryButtonFaceColour; break;
+      case WxRibbonGalleryButtonState.hovered: colour = _galleryButtonHoverFaceColour; break;
+      case WxRibbonGalleryButtonState.active: colour = _galleryButtonActiveFaceColour; break;
+      case WxRibbonGalleryButtonState.disabled: colour = _galleryButtonDisabledFaceColour; break;
+    }
+    final vertical = (_flags & WxRibbonBarOption.flowVertical) != 0;
+    const a = 6;
+    List<WxPoint> pts;
+    if (identical( bundles, _galleryUpBundle )) {
+      pts = vertical
+          ? [ WxPoint( cx - a ~/ 2, cy ), WxPoint( cx + a ~/ 2, cy - a ), WxPoint( cx + a ~/ 2, cy + a ) ]
+          : [ WxPoint( cx, cy - a ~/ 2 ), WxPoint( cx - a, cy + a ~/ 2 ), WxPoint( cx + a, cy + a ~/ 2 ) ];
+    } else {
+      pts = vertical
+          ? [ WxPoint( cx + a ~/ 2, cy ), WxPoint( cx - a ~/ 2, cy - a ), WxPoint( cx - a ~/ 2, cy + a ) ]
+          : [ WxPoint( cx, cy + a ~/ 2 ), WxPoint( cx - a, cy - a ~/ 2 ), WxPoint( cx + a, cy - a ~/ 2 ) ];
+    }
+    dc.setPen( wxTRANSPARENT_PEN );
+    dc.setBrush( WxBrush( colour ) );
+    if (identical( bundles, _galleryExtensionBundle )) {
+      // arrow with a bar above it
+      final shifted = [ for (final p in pts) WxPoint( p.x, p.y + 2 ) ];
+      dc.drawPolygon( shifted );
+      dc.drawRectangle( cx - a, cy - a ~/ 2 - 3, 2 * a + 1, 2 );
+    } else {
+      dc.drawPolygon( pts );
+    }
   }
 
   @override
@@ -2093,7 +2144,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
           _drawBmp( dc, bitmapLarge,
               rect.x + (rect.width - _bmpW( bitmapLarge )) ~/ 2, rect.y + padding );
           int ypos = rect.y + padding + _bmpH( bitmapLarge ) + padding;
-          final arrowWidth = kind == WxRibbonButtonKind.normal ? 0 : 8;
+          final arrowWidth = kind == WxRibbonButtonKind.normal ? 0 : _arrowWidth;
           var ext = dc.getTextExtent( label );
           if (ext.x + 2 * padding <= rect.width) {
             dc.drawText( label, rect.x + (rect.width - ext.x) ~/ 2, ypos );
@@ -2117,7 +2168,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
                   final iX = rect.x + (rect.width - lw) ~/ 2;
                   dc.drawText( labelBottom, iX, ypos );
                   if (arrowWidth != 0) {
-                    _drawDropdownArrow( dc, iX + 2 + lw - arrowWidth,
+                    _drawDropdownArrow( dc, iX + lw - arrowWidth + arrowWidth ~/ 2 - 2,
                         ypos + ext.y ~/ 2 + 1, arrowColour );
                   }
                   break;
@@ -2145,8 +2196,8 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
         {
           int availWidth = rect.width;
           if (kind != WxRibbonButtonKind.normal) {
-            availWidth -= 8;
-            _drawDropdownArrow( dc, rect.x + availWidth + 4, rect.y + rect.height ~/ 2,
+            availWidth -= _dropWidth;
+            _drawDropdownArrow( dc, rect.x + availWidth + _dropWidth ~/ 2, rect.y + rect.height ~/ 2,
                 arrowColour );
           }
           final xCursor = rect.x + (availWidth - _bmpW( bitmapSmall )) ~/ 2;
@@ -2215,9 +2266,9 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
       WxRect nonrect;
       if ((state & (WxRibbonToolBarToolState.dropdownHovered |
           WxRibbonToolBarToolState.dropdownActive)) != 0) {
-        nonrect = WxRect( bg.x, bg.y, bg.width - 8, bg.height );
+        nonrect = WxRect( bg.x, bg.y, bg.width - _dropWidth, bg.height );
       } else {
-        nonrect = WxRect( bg.x + bg.width - 8, bg.y, 8, bg.height );
+        nonrect = WxRect( bg.x + bg.width - _dropWidth, bg.y, _dropWidth, bg.height );
       }
       dc.setPen( wxTRANSPARENT_PEN );
       dc.setBrush( WxBrush( _toolHoverBackgroundTopColour ) );
@@ -2241,13 +2292,19 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     // Foreground
     int availWidth = bg.width;
     if ((kind & WxRibbonButtonKind.dropdown) != 0) {
-      availWidth -= 8;
+      availWidth -= _dropWidth;
       if (isSplitHybrid) {
         dc.drawLine( rect.x + availWidth + 1, rect.y,
             rect.x + availWidth + 1, rect.y + rect.height );
       }
+      if (_ribbonTouch()) {
+        // the arrow of the bitmap is too small for fingers
+        _drawDropdownArrow( dc, bg.x + availWidth + _dropWidth ~/ 2 - 1, bg.y + bg.height ~/ 2,
+            _toolFaceColour );
+      } else {
       dc.drawBitmap( _toolbarDropBundle!.getBitmapFor( wnd ),
           bg.x + availWidth + 2, bg.y + (bg.height ~/ 2) - 2 );
+      }
     }
     dc.drawBitmap( bitmap, bg.x + (availWidth - _bmpW( bitmap )) ~/ 2,
         bg.y + (bg.height - _bmpH( bitmap )) ~/ 2 );
@@ -2259,6 +2316,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
   void drawToggleButton( WxDC dc, WxRibbonBar wnd, WxRect rect, WxRibbonDisplayMode mode ) {
     dc.destroyClippingRegion();
     dc.setClippingRegion( rect.x, rect.y, rect.width, rect.height );
+    rect = _ribbonTouchGlyphRect( rect, 20 );
 
     final isHovered = wnd.isToggleButtonHovered();
     if (isHovered) {
@@ -2302,6 +2360,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
   void drawHelpButton( WxDC dc, WxRibbonBar wnd, WxRect rect ) {
     dc.destroyClippingRegion();
     dc.setClippingRegion( rect.x, rect.y, rect.width, rect.height );
+    rect = _ribbonTouchGlyphRect( rect, 20 );
 
     final isHovered = wnd.isHelpButtonHovered();
     if (isHovered) {
@@ -2373,6 +2432,16 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
       width += _bmpW( bitmap! );
       minW += _bmpW( bitmap );
     }
+    if (_ribbonTouch()) {
+      // Never narrower than a finger: rather scroll the tabs
+      const t = _ribbonTouchTarget;
+      return (
+        ideal: max( t, width + 32 ),
+        smallBeginNeedSeparator: max( t, width + 24 ),
+        smallMustHaveSeparator: max( t, width + 12 ),
+        minimum: max( t, minW ),
+      );
+    }
     return (
       ideal: width + 30,
       smallBeginNeedSeparator: width + 20,
@@ -2404,12 +2473,22 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
         }
       }
     }
+    if (_ribbonTouch()) {
+      // Large enough for fingers, and for the toggle and help buttons
+      return max( _ribbonTouchTarget, max( textHeight, iconHeight ) + 12 );
+    }
     return max( textHeight, iconHeight );
   }
 
   @override
   WxSize getScrollButtonMinimumSize( WxReadOnlyDC dc, WxWindow wnd, int style ) =>
-      WxSize( 12, 12 );
+      _ribbonTouch() ? const WxSize( 40, 40 ) : const WxSize( 12, 12 );
+
+  /// Width of the dropdown part of buttons and tools
+  int get _dropWidth => _ribbonTouch() ? 20 : 8;
+
+  /// Room for the dropdown arrow behind the label of a large button
+  int get _arrowWidth => _ribbonTouch() ? 14 : 8;
 
   @override
   ({WxSize size, WxPoint clientOffset}) getPanelSize(
@@ -2478,9 +2557,9 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     int h = clientSize.y + 1;
     if ((_flags & WxRibbonBarOption.flowVertical) != 0) {
       w += 1;                   // Gap right / bottom
-      h += 16;
+      h += _galleryButtonSize + 1;
     } else {
-      w += 16;
+      w += _galleryButtonSize + 1;
       h += 1;
     }
     return WxSize( w, h );
@@ -2496,22 +2575,22 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     if ((_flags & WxRibbonBarOption.flowVertical) != 0) {
       // Flow is vertical: buttons at the bottom
       final upW = (size.x + 2) ~/ 3;
-      scrollUp = WxRect( 0, size.y - 15, upW, 15 );
-      scrollDown = WxRect( scrollUp.x + scrollUp.width, scrollUp.y, upW, 15 );
+      scrollUp = WxRect( 0, size.y - _galleryButtonSize, upW, _galleryButtonSize );
+      scrollDown = WxRect( scrollUp.x + scrollUp.width, scrollUp.y, upW, _galleryButtonSize );
       extension = WxRect( scrollDown.x + scrollDown.width, scrollDown.y,
-          size.x - scrollUp.width - scrollDown.width, 15 );
+          size.x - scrollUp.width - scrollDown.width, _galleryButtonSize );
       w -= 1;
-      h -= 16;
+      h -= _galleryButtonSize + 1;
       w -= 2;
       h -= 1;
     } else {
       // Flow is horizontal: buttons on the right
       final upH = (size.y + 2) ~/ 3;
-      scrollUp = WxRect( size.x - 15, 0, 15, upH );
-      scrollDown = WxRect( scrollUp.x, scrollUp.y + scrollUp.height, 15, upH );
-      extension = WxRect( scrollDown.x, scrollDown.y + scrollDown.height, 15,
+      scrollUp = WxRect( size.x - _galleryButtonSize, 0, _galleryButtonSize, upH );
+      scrollDown = WxRect( scrollUp.x, scrollUp.y + scrollUp.height, _galleryButtonSize, upH );
+      extension = WxRect( scrollDown.x, scrollDown.y + scrollDown.height, _galleryButtonSize,
           size.y - scrollUp.height - scrollDown.height );
-      w -= 16;
+      w -= _galleryButtonSize + 1;
       h -= 1;
       w -= 2;
       h -= 1;
@@ -2555,8 +2634,19 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
   ({WxSize buttonSize, WxRect normalRegion, WxRect dropdownRegion})?
       getButtonBarButtonSize( WxReadOnlyDC dc, WxWindow wnd, int kind, int size,
           String label, int textMinWidth, WxSize bitmapSizeLarge, WxSize bitmapSizeSmall ) {
-    const dropButtonWidth = 8;
+    final dropButtonWidth = _dropWidth;
     dc.setFont( _buttonBarLabelFont );
+    final r = _getButtonBarButtonSize( dc, kind, size, label, textMinWidth,
+        bitmapSizeLarge, bitmapSizeSmall, dropButtonWidth );
+    if (!_ribbonTouch()) return r;
+    return _ribbonTouchButton( r, _ribbonTouchTarget,
+        (size & WxRibbonButtonBarButtonState.sizeMask) != WxRibbonButtonBarButtonState.medium );
+  }
+
+  ({WxSize buttonSize, WxRect normalRegion, WxRect dropdownRegion})
+      _getButtonBarButtonSize( WxReadOnlyDC dc, int kind, int size,
+          String label, int textMinWidth, WxSize bitmapSizeLarge, WxSize bitmapSizeSmall,
+          int dropButtonWidth ) {
 
     // Small bitmap, no label (also used by MEDIUM)
     ({WxSize buttonSize, WxRect normalRegion, WxRect dropdownRegion}) small() {
@@ -2611,7 +2701,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
           if (bestWidth < textMinWidth) bestWidth = textMinWidth;
           int lastLineExtraWidth = 0;
           if (kind != WxRibbonButtonKind.normal && kind != WxRibbonButtonKind.toggle) {
-            lastLineExtraWidth += 8;
+            lastLineExtraWidth += _arrowWidth;
           }
           for (int i = 0; i < label.length; ++i) {
             if (_ribbonCanLabelBreakAtPosition( label, i )) {
@@ -2697,18 +2787,23 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     if (isLast) w += 1;
     WxRect drop = WxRect( 0, 0, 0, 0 );
     if ((kind & WxRibbonButtonKind.dropdown) != 0) {
-      w += 8;
+      w += _dropWidth;
       if (kind == WxRibbonButtonKind.dropdown) {
         drop = WxRect( 0, 0, w, h );
       } else {
-        drop = WxRect( w - 8, 0, 8, h );
+        drop = WxRect( w - _dropWidth, 0, _dropWidth, h );
       }
     }
-    return (size: WxSize( w, h ), dropdownRegion: drop);
+    final result = (size: WxSize( w, h ), dropdownRegion: drop);
+    return _ribbonTouch() ? _ribbonTouchTool( result, _ribbonTouchTarget ) : result;
   }
 
   @override
   WxRect getBarToggleButtonArea( WxRect rect ) {
+    if (_ribbonTouch()) {
+      final n = (_flags & WxRibbonBarOption.showHelpButton) != 0 ? 2 : 1;
+      return WxRect( rect.width - n * (_touchBarButton + 2), 2, _touchBarButton, _touchBarButton );
+    }
     final out = WxRect( rect.width - _toggleButtonOffset, 2, 20, 20 );
     if (_toggleButtonOffset == 22 && _helpButtonOffset == 22) {
       _helpButtonOffset += 22;
@@ -2718,6 +2813,9 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
 
   @override
   WxRect getRibbonHelpButtonArea( WxRect rect ) {
+    if (_ribbonTouch()) {
+      return WxRect( rect.width - (_touchBarButton + 2), 2, _touchBarButton, _touchBarButton );
+    }
     final out = WxRect( rect.width - _helpButtonOffset, 2, 20, 20 );
     if (_toggleButtonOffset == 22 && _helpButtonOffset == 22) {
       _toggleButtonOffset += 22;
