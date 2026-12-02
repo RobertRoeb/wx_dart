@@ -133,6 +133,17 @@ final wxITALIC_FONT = WxFont( 13, style: wxFONTSTYLE_ITALIC );
     return (list.first, list.sublist(1));
   }
 
+/// The strut for text drawn or measured with [font]: as in wxWidgets, the
+/// height of a line and the position of the baseline only depend on the
+/// font, not on fallback fonts used for some characters (e.g. CJK, emoji),
+/// which would otherwise move a line with such characters down.
+StrutStyle? _convertStrutStyle( WxFont? font )
+{
+  final style = _convertTextStyle( null, font );
+  if (style == null) return null;
+  return StrutStyle.fromTextStyle( style, forceStrutHeight: true );
+}
+
   TextStyle? _convertTextStyle( WxColour? colour, WxFont? font )
   {
     if ((font == null) && (colour == null)) {

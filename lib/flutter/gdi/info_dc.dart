@@ -80,6 +80,7 @@ class WxReadOnlyDC extends WxObject {
         text: TextSpan(
             text: text, 
             style: _convertTextStyle(null, _font)), 
+            strutStyle: _convertStrutStyle(_font),
             textDirection: TextDirection.ltr)
       ..layout(minWidth: 0, maxWidth: double.infinity);
   }
