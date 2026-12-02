@@ -226,8 +226,15 @@ class WxDropSource extends WxClass {
   void _onUp() {
     int result = wxDRAG_RESULT_NONE;
     final (winUnderMouse, pos) = _hitTest();
+    final dropping = _accepts( winUnderMouse ) && !_isNoEntry;
+    // as in wxWidgets and wxDart Flutter, the drop target gets no
+    // DropLeave event before DropDrop
+    if (dropping && (_oldWindowUnderMouse == winUnderMouse)) {
+      _oldWindowUnderMouse = null;
+    } else {
     _sendLeave();
-    if (_accepts( winUnderMouse ) && !_isNoEntry) {
+    }
+    if (dropping) {
       final win = winUnderMouse!;
       if (_wxDoDrop( win, win._dropTarget!, _dataObject, pos.x, pos.y )) {
         result = _isMove ? wxDRAG_RESULT_MOVE : wxDRAG_RESULT_COPY;

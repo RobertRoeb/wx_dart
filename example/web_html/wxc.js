@@ -2529,7 +2529,12 @@
   // the cursor duplicated it); kind is 'copy', 'move', 'none', 'hidden' or
   // '' (end); 'hidden' leaves the feedback to the application
 
+  // the feedback of a drag within the app ('copy', 'move', 'none' or
+  // 'hidden'), '' when no drag is running
+  let dragKind = '';
+
   function dragFeedback(kind) {
+    dragKind = kind || '';
     const html = document.documentElement;
     html.classList.remove('wxc-drag-copy', 'wxc-drag-move', 'wxc-drag-none');
     if (kind && kind !== 'hidden') html.classList.add('wxc-drag-' + kind);
@@ -2599,8 +2604,9 @@
       e.stopPropagation();
       const accepted = last && last.ok;
       depth = 0; last = null;
-      send(ev('dndleave', id, local(e)));
-      if (!accepted) return;
+      // as in wxWidgets and wxDart Flutter, an accepted drop gets no
+      // DropLeave event before DropDrop, only a rejected one
+      if (!accepted) { send(ev('dndleave', id, local(e))); return; }
       e.preventDefault();
       const dt = e.dataTransfer;
       const p = local(e);
