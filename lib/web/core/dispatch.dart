@@ -63,6 +63,13 @@ JSBoolean _dispatchFromJsUnguarded(JSObject raw) {
     case 'keyup':
       handled = _dispatchKeyUp(e);
       break;
+    case 'imecomp':
+    case 'imecommit':
+    case 'imeinsert':
+    case 'imedelete':
+      _windowFromHandle(e.id)?._onTextInput(e.type, e.text, e.x, e.y);
+      handled = true;
+      break;
     case 'button':
       handled = _dispatchButton(e);
       break;

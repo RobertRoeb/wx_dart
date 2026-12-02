@@ -456,6 +456,15 @@ external void _jsSetCursor(int id, String css);
 @JS('wxc.setCanFocus')
 external void _jsSetCanFocus(int id, bool canFocus);
 
+@JS('wxc.textInputEnable')
+external void _jsTextInputEnable(int id, bool on);
+
+@JS('wxc.textInputUpdate')
+external void _jsTextInputUpdate(int id, int x, int y, int w, int h);
+
+@JS('wxc.textInputReset')
+external void _jsTextInputReset(int id);
+
 @JS('wxc.screenSize')
 external _JsSize _jsScreenSize();
 

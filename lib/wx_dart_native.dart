@@ -17,6 +17,7 @@ part 'common/geometry.dart';
 part 'common/pen.dart';
 part 'common/brush.dart';
 part 'common/colour.dart';
+part 'common/text_input_client.dart';
 
 part 'common/pdf/pdf_document.dart';
 part 'common/pdf/pdf_graphics_bitmap.dart';

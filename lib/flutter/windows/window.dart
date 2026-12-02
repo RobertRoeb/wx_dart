@@ -512,6 +512,7 @@ class WxWindow extends WxEvtHandler {
   @override
   void dispose() {
     _doubleClickTimer?.cancel();
+    _textInputConnection?.detach();
     if (_focusNode != null) {
       _focusNode!.dispose();
     }
@@ -940,13 +941,17 @@ class WxWindow extends WxEvtHandler {
     return (_font ?? wxNORMAL_FONT);
   }
 
-  /// Returns the size if [text] when using the current font
+  /// Returns the size of [text] when using the font of the window
+  /// (see [getFont]), measured in the same way as [WxReadOnlyDC.getTextExtent]
   WxSize getTextExtent( String text )
   {
+    final font = getFont();
     TextPainter textPainter = TextPainter(
-        text: TextSpan(text: text, style: null), maxLines: 1, textDirection: TextDirection.ltr)
+        text: TextSpan(text: text, style: _convertTextStyle(null, font)),
+        strutStyle: _convertStrutStyle(font),
+        textDirection: TextDirection.ltr)
       ..layout(minWidth: 0, maxWidth: double.infinity);
-    final returnValue = WxSize( textPainter.size.width.floor(), textPainter.size.height.floor() );
+    final returnValue = WxSize( textPainter.size.width.ceil(), textPainter.size.height.ceil() );
     textPainter.dispose();
     return returnValue;
   }
@@ -1874,11 +1879,13 @@ class WxWindow extends WxEvtHandler {
         onFocusChange: (enter) {
           if (enter) {
             _hasFocus2 = true;
+            _textInputConnection?.attach();
             final event = WxFocusEvent( wxGetSetFocusEventType(), getId() );
             event.setEventObject( this );
             processEvent(event);
           } else {
             _hasFocus2 = false;
+            _textInputConnection?.detach();
             final event = WxFocusEvent( wxGetKillFocusEventType(), getId() );
             event.setEventObject( this );
             processEvent(event);
@@ -1931,7 +1938,12 @@ class WxWindow extends WxEvtHandler {
             if (processEvent(wxevent)) {
               return KeyEventResult.handled;
             }
+            // the text arrives from the input method, see _WxTextInputConnection
+            if (_isTextInputKey(event)) {
+              return KeyEventResult.ignored;
+            }
             wxevent.setEventType(wxGetCharEventType());
+            wxevent._unicode = _getUnicodeFromKeyEvent( event );
             if (processEvent(wxevent)) {
               return KeyEventResult.handled;
             }
@@ -1950,6 +1962,9 @@ class WxWindow extends WxEvtHandler {
             wxevent.setKeyCode( _getKeyCodeFromKeyEvent( event ) );
             if (processEvent(wxevent)) {
               return KeyEventResult.handled;
+            }
+            if (_isTextInputKey(event)) {
+              return KeyEventResult.ignored;
             }
           }
           // return event.logicalKey == LogicalKeyboardKey.tab ? KeyEventResult.ignored : KeyEventResult.handled;
@@ -2420,6 +2435,69 @@ class WxWindow extends WxEvtHandler {
     _disableAcceptsFocusFromKeyboard = true;
   }
 
+  // ------------------------- text input ----------------------
+
+  WxTextInputClient? _textInputClient;
+  _WxTextInputConnection? _textInputConnection;
+
+  /// Lets [client] receive the text input of the system (input methods,
+  /// accent choosers, on-screen keyboards) while this window has the
+  /// focus. Pass null to stop. See [WxTextInputClient].
+  void setTextInputClient( WxTextInputClient? client ) {
+    _textInputClient = client;
+    if (client == null) {
+      _textInputConnection?.detach();
+      _textInputConnection = null;
+    } else {
+      _textInputConnection ??= _WxTextInputConnection( this );
+      if (_hasFocus2) _textInputConnection!.attach();
+    }
+  }
+
+  /// Returns the client set with [setTextInputClient]
+  WxTextInputClient? getTextInputClient( ) => _textInputClient;
+
+  /// Tells the system that the text, the selection or the position of
+  /// the cursor of the [WxTextInputClient] changed.
+  void updateTextInputState( ) {
+    _textInputConnection?.sync();
+  }
+
+  /// Discards a running composition of the input method, e.g. after the
+  /// whole text of the [WxTextInputClient] was replaced.
+  void resetTextInput( ) {
+    final connection = _textInputConnection;
+    if (connection != null && connection.isAttached) {
+      connection.detach();
+      connection.attach();
+    }
+    _textInputClient?.endComposition();
+  }
+
+  /// Sends confirmed text as char events, as if it was typed
+  void _sendTextAsChars( String text ) {
+    for (final rune in text.runes) {
+      final event = WxKeyEvent( wxGetCharEventType() );
+      event.setId( getId() );
+      event.setEventObject( this );
+      event._unicode = rune;
+      event._keyCode = rune < 0x10000 ? rune : WXK_NONE;
+      processEvent( event );
+    }
+  }
+
+  /// With a text input client, keys that produce text go to the input
+  /// method (which may compose with them) instead of becoming char events
+  bool _isTextInputKey( KeyEvent event ) {
+    if (_textInputConnection == null || !_textInputConnection!.isAttached) return false;
+    final character = event.character;
+    if (character == null || character.isEmpty) return false;
+    final c = character.runes.first;
+    if (c < 32 || c == 127) return false;
+    final keyboard = HardwareKeyboard.instance;
+    return !keyboard.isControlPressed && !keyboard.isMetaPressed;
+  }
+
   /// Not implemented in wxDart yet
   /// 
   bool acceptsFocusRecursively( ) {
@@ -2446,11 +2524,13 @@ class WxWindow extends WxEvtHandler {
     _setState();
           if (enter) {
             _hasFocus2 = true;
+            _textInputConnection?.attach();
             final event = WxFocusEvent( wxGetSetFocusEventType(), getId() );
             event.setEventObject( this );
             processEvent(event);
           } else {
             _hasFocus2 = false;
+            _textInputConnection?.detach();
             final event = WxFocusEvent( wxGetKillFocusEventType(), getId() );
             event.setEventObject( this );
             processEvent(event);
@@ -2569,8 +2649,9 @@ class WxWindow extends WxEvtHandler {
 
 int _getUnicodeFromKeyEvent ( KeyEvent event ) 
 {
-  int unicode = 0;
-  return unicode;
+  final character = event.character;
+  if (character == null || character.isEmpty) return 0;
+  return character.runes.first;
 }
 
 int _getKeyCodeFromKeyEvent( KeyEvent event )

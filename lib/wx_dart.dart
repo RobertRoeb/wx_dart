@@ -37,6 +37,7 @@ part 'common/geometry.dart';
 part 'common/pen.dart';
 part 'common/brush.dart';
 part 'common/colour.dart';
+part 'common/text_input_client.dart';
 
 part 'common/pdf/pdf_document.dart';
 part 'common/pdf/pdf_graphics_bitmap.dart';
@@ -81,6 +82,7 @@ part 'flutter/misc/timer.dart';
 part 'flutter/misc/data_object.dart';
 part 'flutter/misc/drop_source.dart';
 part 'flutter/misc/drop_target.dart';
+part 'flutter/misc/text_input_connection.dart';
 
 part 'flutter/windows/window.dart';
 part 'flutter/windows/panel.dart';

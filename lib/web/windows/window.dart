@@ -1178,6 +1178,79 @@ class WxWindow extends WxEvtHandler {
     _disableAcceptsFocusFromKeyboard = true;
   }
 
+  // ------------------------- text input ----------------------
+
+  WxTextInputClient? _textInputClient;
+
+  /// Lets [client] receive the text input of the system (input methods,
+  /// accent choosers, on-screen keyboards) while this window has the
+  /// focus. Pass null to stop. See [WxTextInputClient].
+  void setTextInputClient(WxTextInputClient? client) {
+    _textInputClient = client;
+    _jsTextInputEnable(_handle, client != null);
+    if (client != null) updateTextInputState();
+  }
+
+  /// Returns the client set with [setTextInputClient]
+  WxTextInputClient? getTextInputClient() => _textInputClient;
+
+  /// Tells the system that the text, the selection or the position of
+  /// the cursor of the [WxTextInputClient] changed.
+  void updateTextInputState() {
+    final client = _textInputClient;
+    if (client == null) return;
+    final (_, end) = client.getTextSelection();
+    final r = client.getTextRect(end, 0);
+    _jsTextInputUpdate(_handle, r.x, r.y, max(1, r.width), max(1, r.height));
+  }
+
+  /// Discards a running composition of the input method, e.g. after the
+  /// whole text of the [WxTextInputClient] was replaced.
+  void resetTextInput() {
+    if (_textInputClient == null) return;
+    _jsTextInputReset(_handle);
+    _textInputClient!.endComposition();
+  }
+
+  /// Text input arriving from wxc.js (see _dispatchTextInput)
+  void _onTextInput(String type, String text, int a, int b) {
+    final client = _textInputClient;
+    switch (type) {
+      case 'imecomp':
+        client?.setComposition(text, a);
+        break;
+      case 'imecommit':
+        client?.endComposition();
+        _sendTextAsChars(text);
+        break;
+      case 'imeinsert':
+        _sendTextAsChars(text);
+        break;
+      case 'imedelete':
+        if (client == null) return;
+        var (start, end) = client.getTextSelection();
+        if (start > end) (start, end) = (end, start);
+        if (start == end) {
+          start = max(0, start - a);
+          end = min(client.getTextLength(), end + b);
+        }
+        if (end > start) client.replaceText(start, end - start, '');
+        break;
+    }
+  }
+
+  /// Sends confirmed text as char events, as if it was typed
+  void _sendTextAsChars(String text) {
+    for (final rune in text.runes) {
+      final event = WxKeyEvent(wxGetCharEventType());
+      event.setId(getId());
+      event.setEventObject(this);
+      event._unicode = rune;
+      event._keyCode = rune < 0x10000 ? rune : WXK_NONE;
+      processEvent(event);
+    }
+  }
+
   /// Sets the window to have the [cursor] or fall back to the default one
   void setCursor(WxCursor? cursor) {
     _cursor = cursor;

@@ -494,6 +494,18 @@ class WxWindow extends WxEvtHandler {
     ownsHandle = false;
     _postCreation();
   }
+  void setTextInputClient( WxTextInputClient? client ) {
+  }
+
+  WxTextInputClient? getTextInputClient( ) {
+    return null;
+  }
+
+  void updateTextInputState( ) {
+  }
+
+  void resetTextInput( ) {
+  }
 
   int getChildCount( ) {
     return _wxWindowGetChildCount( nativeHandle  );
