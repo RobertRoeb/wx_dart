@@ -289,7 +289,7 @@ class RibbonTestFrame extends WxFrame {
     actionTools.addTool( idSettings, _iconSettings(), helpString: "Settings" );
     actionTools.addTool( idDelete, _iconDelete(), helpString: "Delete" );
     actionTools.addTool( idCycle, _iconCycle(), helpString: "Recycle" );
-
+/*
     // Gallery with colour swatches. If not all fit, the gallery can be scrolled
     // with the buttons on the right; the third button (the extension button)
     // sends a clicked event without an item.
@@ -301,7 +301,7 @@ class RibbonTestFrame extends WxFrame {
       colourGallery.append( _swatch( colour ), idSwatchFirst + i, label: name, clientData: colour );
     }
     colourGallery.setSelection( colourGallery.getItem( 5 ) );
-
+*/
     // Choice of the art provider
     final stylePanel = WxRibbonPanel( viewPage, label: "Stil",
         minimisedIcon: _bigIcon( _svgPolygon, size: 16 ) );
@@ -380,7 +380,7 @@ class RibbonTestFrame extends WxFrame {
     }, idDark );
 
     bindTools( actionTools, { idSettings: "Settings", idDelete: "Delete", idCycle: "Recycle" } );
-
+/*
     // Clicked is sent for every click on an item, Selected only if the
     // selection changes.
     colourGallery.bindRibbonGalleryClickedEvent( (event) {
@@ -391,7 +391,7 @@ class RibbonTestFrame extends WxFrame {
     // event. A real application would show all items in a larger popup here.
     colourGallery.bindButtonEvent( (_) =>
         info.setLabel( "Gallery extension button clicked" ), idColourGallery );
-
+*/
     // Switch the art provider: afterwards the ribbon has to be realised again.
     void setStyle( WxRibbonArtProvider art, String name ) {
       ribbon.setArtProvider( art );
