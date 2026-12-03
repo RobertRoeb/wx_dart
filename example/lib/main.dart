@@ -22,7 +22,7 @@ import 'demo/gesture_demo.dart';
 import 'demo/fireworks_demo.dart';
 import 'demo/gl_demo.dart';
 import 'demo/async_demo.dart';
-
+import 'demo/paragraph_demo.dart';
 
 // ------------------------- Ids ----------------------
 
@@ -183,6 +183,8 @@ class MyMainFrame extends WxAdaptiveFrame {
     wxLoadStringFromResource( "ClassesByCategory.md", (text) {
       classes.setPage( md.markdownToHtml(text, blockSyntaxes: [md.TableSyntax()]) );
     });
+
+    databook.appendPage( chapter1, "Ribbon and IME", MyImeTestFrame(databook) );
 
 
     databook.appendPage( chapter1, "OpenGL", MyGLPage(databook) );
