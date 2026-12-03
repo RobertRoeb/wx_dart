@@ -210,10 +210,19 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
     show( show: false );
   }
 
+  bool _isDesktop() {
+    if (wxIsWeb()) return false;
+    return wxIsLinux() || wxIsMac() || wxIsMSW();
+  }
+
   /// Sets the title of the window, usually displayed above the window.
   void setTitle( String title ) {
     _title = title;
     _setState();
+    if (_isDesktop()) {
+      // Does not exist yet
+      // DesktopWindow.setTitle();
+    }
   }
 
   /// Returns the title of the window
@@ -296,9 +305,10 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
   /// Instructs window manager to set minimum size of toplevel window.
   /// 
   /// This will not have any effect on mobile devices and the web.
+  @override
   void setMinSize( WxSize minSize )
   {
-    if (theTLW == this) {
+    if ((theTLW == this) && _isDesktop()) {
       DesktopWindow.setMinWindowSize(Size(minSize.x.toDouble(), minSize.y.toDouble()));
     }
   }
@@ -308,7 +318,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
   /// This will not have any effect on mobile devices and the web.
   void setMaxSize( WxSize maxSize )
   {
-    if (theTLW == this) {
+    if ((theTLW == this) && _isDesktop()) {
       DesktopWindow.setMaxWindowSize(Size(maxSize.x.toDouble(), maxSize.y.toDouble()));
     }
   }
@@ -319,7 +329,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
   @override
   void setSize( WxSize size )
   {
-    if (theTLW == this) {
+    if ((theTLW == this) && _isDesktop()) {
       DesktopWindow.setWindowSize(Size(size.x.toDouble(), size.y.toDouble()));
     }
   }
@@ -383,7 +393,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
 /// | wxFULLSCREEN_ALL | all of them |
   void showFullScreen( { bool enable = true, int flags = wxFULLSCREEN_ALL } )
   {
-    if (theTLW == this) {
+    if ((theTLW == this) && _isDesktop()) {
       DesktopWindow.setFullScreen( enable );
       _isFullScreen = true;
       _fullScreenFlags = enable ? flags : 0;
@@ -399,7 +409,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
   /// wxDart Native: request user attention
   void requestUserAttention( { int flags = wxUSER_ATTENTION_INFO } )
   {
-    if (theTLW == this) {
+    if ((theTLW == this) && _isDesktop()) {
       DesktopWindow.focus();
     }
   }
