@@ -490,6 +490,7 @@ class WxWindow extends WxEvtHandler {
   bool _hasRecentlyClicked = false;
   bool _hasFocus2 = false; // 2 in order to avoid accidentally overriding it
   FocusNode? _focusNode;
+  bool _focusPending = false;   // setFocus() was called before the focus node existed
   bool _disableAcceptsFocusFromKeyboard = false;
   bool _acceptsFocus = true;
   bool _lastButtonWasright = false;
@@ -1872,7 +1873,17 @@ class WxWindow extends WxEvtHandler {
 
     if (acceptsFocus())
     {
-      _focusNode ??= FocusNode();
+      if (_focusNode == null) {
+        _focusNode = FocusNode();
+        if (_focusPending) {
+          _focusPending = false;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!_hasFocus2) {
+              _focusNode?.requestFocus();
+            }
+          });
+        }
+      }
       final focusCtrl = Focus (
         focusNode: _focusNode,
         autofocus: false,
@@ -1896,7 +1907,12 @@ class WxWindow extends WxEvtHandler {
           if (!_focusNode!.hasPrimaryFocus)
           {
             WxWindow? primaryFocus = _findAncestorWithPrimaryFocus(this);
-            if (primaryFocus != null)
+            // A window whose own focus node has the primary focus got the key
+            // event itself already (see below); only send it if the focus is
+            // in a Flutter widget inside of the window (e.g. its text field).
+            // Key up events must not become key down events.
+            final alreadySent = primaryFocus?._focusNode?.hasPrimaryFocus ?? false;
+            if (primaryFocus != null && !alreadySent && event is! KeyUpEvent)
             {
               final wxevent = WxKeyEvent(wxGetKeyDownEventType());
               wxevent.setEventObject(primaryFocus);
@@ -1956,7 +1972,8 @@ class WxWindow extends WxEvtHandler {
             if (processEvent(wxevent)) {
               return KeyEventResult.handled;
             }
-          } if (event is KeyRepeatEvent) {
+          } else 
+          if (event is KeyRepeatEvent) {
             final wxevent = WxKeyEvent(wxGetKeyDownEventType());
             wxevent.setEventObject(this);
             wxevent.setKeyCode( _getKeyCodeFromKeyEvent( event ) );
@@ -2396,12 +2413,10 @@ class WxWindow extends WxEvtHandler {
         _focusNode!.requestFocus();
       }
     } else {
-      // Request focus before creation
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!_hasFocus2) {
-          _focusNode!.requestFocus();
-        }
-      });
+      // Request focus before creation: done when the focus node has been
+      // created, which may be later than the next frame (e.g. on a page
+      // of a notebook that is not shown yet), see _doBuildSystemEventHandlers()
+      _focusPending = true;
     }
   }
 

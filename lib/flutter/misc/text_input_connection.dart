@@ -27,6 +27,8 @@ class _WxTextInputConnection with TextInputClient implements DeltaTextInputClien
   TextEditingValue _value = TextEditingValue.empty;
   String _composition = '';
 
+  bool get isComposing => _composition.isNotEmpty;
+
   bool get isAttached => _connection != null && _connection!.attached;
 
   WxTextInputClient? get _client => _window._textInputClient;

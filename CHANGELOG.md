@@ -1,7 +1,14 @@
+## 0.9.36
+
+* Adapted WxRibbon to mobile touch interfaces
+* Aligned vertical text justification across ports if text includes Asian or Emoji characters
+* Added unicode return value in EVT_CHAR in wxDart Flutter
+* Added international text input method support to wxDart Flutter and wxDart Web, stub in Native
+* Added paragraph example
+
 ## 0.9.35
 
 * Added WxRibbon (ported from C++)
-* Adapted WxRibbon to mobile touch interfaces
 * Implemented WxWindow.setPaintFixed() for still background images in wxDart Flutter
 * Changed implementation of refresh() to just repaint, don't rebuild the entire Flutter tree
 * Added WxWindow.reparent() in wxDart Web
@@ -9,10 +16,6 @@
 * Added corrected caching of WxBitmapBundle to WxDart Web and Futter
 * Make WxBitmapBundle.getBitmap() always return a copy to avoid overwriting
 * Added WxFont.setWeight()
-* Aligned vertical text justification across ports if text includes Asian or Emoji characters
-* Added unicode return value in EVT_CHAR in wxDart Flutter
-* Added international text input method support to wxDart Flutter and wxDart Web, stub in Native
-* Added paragraph example
 
 ## 0.9.34
 
