@@ -106,7 +106,7 @@
       // clicks on the scroll bars of a scroll container are not for the app
       if (e.target === target && (e.offsetX >= target.clientWidth || e.offsetY >= target.clientHeight)) return;
       lastPointerId = e.pointerId;
-      if (w.kind === 'window') target.focus({ preventScroll: true });
+      if (w.kind === 'window') (w.ime || target).focus({ preventScroll: true });
       const p = pos(e); p.button = e.button;
       if (send(ev('mousedown', w.id, p)) && custom) e.preventDefault();
     });
@@ -142,7 +142,11 @@
     const focusTarget = w.kind === 'checkbox' || w.kind === 'slider' ? null : target;
     if (focusTarget) {
       focusTarget.addEventListener('focus', () => send(ev('setfocus', w.id)));
-      focusTarget.addEventListener('blur', () => send(ev('killfocus', w.id)));
+      focusTarget.addEventListener('blur', (e) => {
+        // passing the focus on to the text input element is no loss of focus
+        if (w.ime && e.relatedTarget === w.ime) return;
+        send(ev('killfocus', w.id));
+      });
     }
   }
 
@@ -729,7 +733,109 @@
 
   function setFocus(id) {
     const w = wins.get(id);
-    if (w) (w.textInput || w.cpHead || w.client || w.el).focus({ preventScroll: true });
+    if (w) (w.ime || w.textInput || w.cpHead || w.client || w.el).focus({ preventScroll: true });
+  }
+
+  // ----------------------------------------------------------- text input
+
+  // A window with a WxTextInputClient gets an invisible <textarea> which has
+  // the focus instead of the window, so that input methods, accent choosers
+  // and on-screen keyboards work. Its value stays empty: compositions and
+  // inserted text are forwarded to Dart, typed keys arrive as key events.
+  function textInputEnable(id, on) {
+    const w = wins.get(id);
+    if (!w) return;
+    const host = mouseTargetOf(w);
+    if (!on) {
+      if (w.ime) {
+        const hadFocus = document.activeElement === w.ime;
+        w.ime.remove();
+        w.ime = null;
+        if (hadFocus) host.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (w.ime) return;
+    const ta = document.createElement('textarea');
+    ta.className = 'wxc-ime';
+    ta.tabIndex = -1;
+    ta.autocomplete = 'off';
+    ta.spellcheck = false;
+    ta.setAttribute('autocorrect', 'off');
+    ta.setAttribute('autocapitalize', 'off');
+    ta.setAttribute('aria-hidden', 'true');
+    host.appendChild(ta);
+    w.ime = ta;
+    let composing = false;
+
+    ta.addEventListener('focus', (e) => {
+      if (w.imeResetting) return;
+      if (e.relatedTarget !== host) send(ev('setfocus', w.id));
+    });
+    ta.addEventListener('blur', (e) => {
+      if (w.imeResetting) return;
+      if (composing) {
+        composing = false;
+        send(ev('imecommit', w.id, { text: '' }));
+      }
+      ta.value = '';
+      if (e.relatedTarget !== host) send(ev('killfocus', w.id));
+    });
+    // the window passes the focus on (e.g. when it got it by the Tab key)
+    host.addEventListener('focus', () => { if (w.ime) w.ime.focus({ preventScroll: true }); });
+
+    ta.addEventListener('compositionstart', () => { composing = true; });
+    ta.addEventListener('compositionend', (e) => {
+      composing = false;
+      ta.value = '';
+      send(ev('imecommit', w.id, { text: e.data || '' }));
+    });
+    ta.addEventListener('input', (e) => {
+      if (composing || e.isComposing) {
+        send(ev('imecomp', w.id, { text: ta.value, x: ta.selectionEnd }));
+        return;
+      }
+      // text that did not come as a key event, e.g. from on-screen keyboards
+      if (ta.value) {
+        const text = ta.value;
+        ta.value = '';
+        send(ev('imeinsert', w.id, { text: text }));
+      }
+    });
+    ta.addEventListener('beforeinput', (e) => {
+      if (composing || e.isComposing) return;
+      let before = 0, after = 0;
+      if (e.inputType === 'deleteContentBackward') before = 1;
+      else if (e.inputType === 'deleteContentForward') after = 1;
+      else return;
+      e.preventDefault();
+      send(ev('imedelete', w.id, { x: before, y: after }));
+    });
+  }
+
+  // places the text input element at the cursor of the text input client,
+  // where the input method shows its windows
+  function textInputUpdate(id, x, y, width, height) {
+    const w = wins.get(id);
+    if (!w || !w.ime) return;
+    const host = mouseTargetOf(w);
+    const s = w.ime.style;
+    s.left = (x + host.scrollLeft) + 'px';
+    s.top = (y + host.scrollTop) + 'px';
+    s.height = height + 'px';
+    s.fontSize = Math.max(8, Math.round(height * 0.8)) + 'px';
+  }
+
+  // drops a running composition by taking the focus away for a moment
+  function textInputReset(id) {
+    const w = wins.get(id);
+    if (!w || !w.ime) return;
+    w.ime.value = '';
+    if (document.activeElement !== w.ime) return;
+    w.imeResetting = true;
+    w.ime.blur();
+    w.ime.focus({ preventScroll: true });
+    w.imeResetting = false;
   }
 
   function hasFocus(id) {
@@ -2318,6 +2424,8 @@
   }
 
   function onKeyDown(e) {
+    // keys of a composition belong to the input method
+    if (e.isComposing || e.keyCode === 229) return;
     if (menu.frame) { handleMenuKey(e); return; }
     if (comboKey(e)) return;
     // Alt+mnemonic opens a menu of the main frame
@@ -2337,6 +2445,7 @@
   }
 
   function onKeyUp(e) {
+    if (e.isComposing || e.keyCode === 229) return;
     if (menu.frame) return;
     const id = keyTarget();
     if (!id) return;
@@ -3606,7 +3715,7 @@
     sliderSet, gaugeSet, imageFromRGBA, scaleImage, imageToRGBA,
     setScrollTarget, setVirtualSize, scrollTo, setPaintFixed, scrollPos, toolbarSet, attachToolBar, popupMenu,
     listboxSet, listboxSelect, listboxScroll, listboxTopItem, listboxPerPage: lbPerPage, iconFromPaths,
-    setCursor, setCanFocus, screenSize,
+    setCursor, setCanFocus, screenSize, textInputEnable, textInputUpdate, textInputReset,
     memCanvas, statusBarSet, popupTransient, consoleLog,
     buttonSetBitmap, toggleSet, staticBitmapSet, staticBoxChrome, radioSetGroup, radioboxSet, radioboxSelect,
     spinSet, searchSet, comboSetItems, comboSelect, comboOpen: comboOpenId, comboClose: comboCloseId, collapsibleSet, collapsibleHeader,

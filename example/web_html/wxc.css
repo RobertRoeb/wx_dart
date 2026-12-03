@@ -754,3 +754,11 @@ html.wxc-touch .wxc-tool-arrow { min-width: 24px; }
 .wxc-infobar-action:hover, .wxc-infobar-close:hover { background: rgba(255,255,255,0.12); }
 .wxc-dark .wxc-infobar { background: #e8e8e8; color: #202020; }
 .wxc-dark .wxc-infobar-action:hover, .wxc-dark .wxc-infobar-close:hover { background: rgba(0,0,0,0.08); }
+
+/* invisible element at the cursor of a WxTextInputClient, see textInputEnable() */
+.wxc-ime {
+  position: absolute; left: 0; top: 0; width: 2px; height: 16px;
+  margin: 0; padding: 0; border: 0; outline: none; resize: none;
+  overflow: hidden; white-space: nowrap; opacity: 0; pointer-events: none;
+  color: transparent; background: transparent; caret-color: transparent;
+}
