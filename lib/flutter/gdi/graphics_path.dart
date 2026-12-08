@@ -41,6 +41,17 @@ part of '../../wx_dart.dart';
 ///    gc.strokePath(path);    
 ///  }
 /// ```
+/// 
+/// Main interface:
+/// * [moveTo]
+/// * [addLineTo]
+/// * [addPath]
+/// * [closeSubpath]
+/// * [addRectangle]
+/// * [addRoundedRectangle]
+/// * [addCircle]
+/// * [addEllipse]
+/// * [addArc]
 class WxGraphicsPath extends WxGraphicsObject {
 
   // Needed for overriding WxGraphicsClasses in native and non-native ports

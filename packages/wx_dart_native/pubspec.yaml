@@ -1,6 +1,6 @@
 name: wx_dart_native
 description: "Native backend of wxDart"
-version: 0.9.35
+version: 0.9.36
 repository: https://github.com/RobertRoeb/wx_dart
 
 platforms:
