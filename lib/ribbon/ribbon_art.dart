@@ -163,6 +163,11 @@ abstract final class WxRibbonToolBarToolState {
   static const int stateMask = 0x1F8;
 }
 
+/// States of an item of the sidebar of a [WxRibbonBackstage]
+abstract final class WxRibbonBackstageItemState {
+  static const int normal = 0, hovered = 1, selected = 2, disabled = 4;
+}
+
 /// The .index serves as index into the bitmap arrays, as in C++
 enum WxRibbonGalleryButtonState { normal, hovered, active, disabled }
 
@@ -214,6 +219,117 @@ abstract class WxRibbonArtProvider {
 
   /// Not abstract: false = not implemented, the caller then draws a default keytip
   bool drawKeyTip( WxDC dc, WxWindow wnd, WxRect rect, String keytip ) => false;
+
+
+  // --- Backstage ---
+  //
+  // These methods are not abstract: all art providers get a working
+  // backstage that uses the colours of the provider. A provider can override
+  // them to give the backstage a different look.
+
+  /// Width of the tab that opens the backstage ("File"), including its padding
+  int getBackstageTabWidth( WxReadOnlyDC dc, WxWindow wnd, String label ) {
+    final old = dc.getFont();
+    dc.setFont( getFont( WxRibbonArt.tabLabelFont ).bold() );
+    final width = dc.getTextExtent( label ).x;
+    dc.setFont( old );
+    return width + 2 * wnd.fromDIP( 18 );
+  }
+
+  /// Draws the tab that opens the backstage: filled with the accent colour
+  /// of the ribbon, darker while the backstage is open.
+  void drawBackstageTab( WxDC dc, WxWindow wnd, WxRect rect, String label,
+      bool hovered, bool open )
+  {
+    var fill = getColour( WxRibbonArt.tabBorderColour );
+    final white = WxColour( 255, 255, 255 );
+    final black = WxColour( 0, 0, 0 );
+    if (open) {
+      fill = _ribbonAverageColour( fill, black );
+    } else if (hovered) {
+      fill = _ribbonAverageColour( fill, white );
+    }
+    dc.setPen( WxPen( fill ) );
+    dc.setBrush( WxBrush( fill ) );
+    dc.drawRectangle( rect.x, rect.y, rect.width, rect.height );
+
+    dc.setFont( getFont( WxRibbonArt.tabLabelFont ).bold() );
+    dc.setTextForeground( _getContrastingFgColour( white, fill ) );
+    final ext = dc.getTextExtent( label );
+    dc.drawText( label, rect.x + (rect.width - ext.x) ~/ 2,
+        rect.y + (rect.height - ext.y) ~/ 2 );
+  }
+
+  /// Draws the background of the backstage: the sidebar of the width
+  /// [sidebarWidth] on the left, the content area next to it.
+  void drawBackstageBackground( WxDC dc, WxWindow wnd, WxRect rect, int sidebarWidth ) {
+    final content = getColour( WxRibbonArt.pageBackgroundColour );
+    final sidebar = getColour( WxRibbonArt.tabCtrlBackgroundColour );
+    dc.setPen( WxPen( content ) );
+    dc.setBrush( WxBrush( content ) );
+    dc.drawRectangle( rect.x, rect.y, rect.width, rect.height );
+
+    dc.setPen( WxPen( sidebar ) );
+    dc.setBrush( WxBrush( sidebar ) );
+    dc.drawRectangle( rect.x, rect.y, sidebarWidth, rect.height );
+
+    dc.setPen( WxPen( getColour( WxRibbonArt.pageBorderColour ) ) );
+    dc.drawLine( rect.x + sidebarWidth, rect.y, rect.x + sidebarWidth, rect.y + rect.height );
+  }
+
+  /// Height of an item in the sidebar of the backstage
+  int getBackstageItemHeight( WxReadOnlyDC dc, WxWindow wnd ) {
+    final old = dc.getFont();
+    dc.setFont( getFont( WxRibbonArt.tabLabelFont ) );
+    final textHeight = dc.getTextExtent( 'Hg' ).y;
+    dc.setFont( old );
+    return max( textHeight + 2 * wnd.fromDIP( 10 ), wnd.fromDIP( _ribbonTouch() ? _ribbonTouchTarget : 36 ) );
+  }
+
+  /// Draws an item of the sidebar (or a row of a list, [label] empty):
+  /// [state] is a combination of [WxRibbonBackstageItemState] flags.
+  void drawBackstageItem( WxDC dc, WxWindow wnd, WxRect rect, String label,
+      WxBitmap? icon, int state )
+  {
+    final selected = (state & WxRibbonBackstageItemState.selected) != 0;
+    final hovered = (state & WxRibbonBackstageItemState.hovered) != 0;
+    final disabled = (state & WxRibbonBackstageItemState.disabled) != 0;
+
+    var background = getColour( WxRibbonArt.tabCtrlBackgroundColour );
+    if (selected) {
+      background = getColour( WxRibbonArt.buttonBarActiveBackgroundColour );
+    } else if (hovered && !disabled) {
+      background = getColour( WxRibbonArt.buttonBarHoverBackgroundColour );
+    }
+    if (selected || (hovered && !disabled)) {
+      dc.setPen( WxPen( background ) );
+      dc.setBrush( WxBrush( background ) );
+      dc.drawRectangle( rect.x, rect.y, rect.width, rect.height );
+    }
+    if (selected) {
+      // Accent bar at the left edge
+      final accent = getColour( WxRibbonArt.tabBorderColour );
+      dc.setPen( WxPen( accent ) );
+      dc.setBrush( WxBrush( accent ) );
+      dc.drawRectangle( rect.x, rect.y, wnd.fromDIP( 3 ), rect.height );
+    }
+
+    if (label.isEmpty) return;
+
+    final pad = wnd.fromDIP( 14 );
+    var x = rect.x + pad;
+    if (icon != null && _ribbonBitmapReady( dc, icon )) {
+      final h = icon.getLogicalHeight().round();
+      dc.drawBitmap( icon, x, rect.y + (rect.height - h) ~/ 2 );
+      x += icon.getLogicalWidth().round() + wnd.fromDIP( 10 );
+    }
+    final textColour = getColour( WxRibbonArt.tabLabelColour );
+    dc.setFont( getFont( WxRibbonArt.tabLabelFont ) );
+    dc.setTextForeground( disabled
+        ? _ribbonAverageColour( textColour, background ) : textColour );
+    final ext = dc.getTextExtent( label );
+    dc.drawText( label, x, rect.y + (rect.height - ext.y) ~/ 2 );
+  }
 
   // --- Measuring / geometry ---
   ({int ideal, int smallBeginNeedSeparator, int smallMustHaveSeparator, int minimum})

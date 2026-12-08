@@ -51,6 +51,13 @@ const int idCycle = 1072;
 const int idColourGallery = 1080;
 const int idSwatchFirst = 1100;   // + index in _swatches
 
+const int idBackstageNew = 1150;
+const int idBackstageOpen = 1151;
+const int idBackstageSave = 1152;
+const int idBackstageExit = 1153;
+const int idListNew = 1154;
+const int idListRecent = 1155;
+
 // Value for setAppearance(): wxAPPEARANCE_DARK switches to dark, any other
 // value to light (see documentation of WxApp.setAppearance).
 const int _appearanceLight = 0;
@@ -311,9 +318,39 @@ class RibbonTestFrame extends WxFrame {
 
     // --- Content below the ribbon ------------------------------------------
     final body = WxPanel( this, -1 );
-    final info = WxStaticText( body, -1, "Nothign clicked yet", pos: WxPoint( 20, 20 ) );
+    final info = WxStaticText( body, -1, "Nothing clicked yet", pos: WxPoint( 20, 20 ) );
+
+    // --- Backstage (= file menu) ------------------------------------------------
+    // Created after the body, so that it lies above it.
+    final backstage = WxRibbonBackstage( ribbon );
+
+    final templates = WxRibbonBackstageList( backstage, id: idListNew, title: "New" );
+    templates.addEntry( "Empty document", subtitle: "Create an empty, new document", icon: _iconNew() );
+    templates.addEntry( "Letter", subtitle: "Template with address", icon: _iconNew() );
+    templates.addEntry( "Report", subtitle: "Templage with title page and table of contents", icon: _iconNew() );
+
+    final recent = WxRibbonBackstageList( backstage, id: idListRecent, title: "Last used" );
+    recent.addEntry( "Batman.docx", subtitle: "/home/alfred/Dokumente/Batman.docx" );
+    recent.addEntry( "Notes.txt", subtitle: "/home/alfred/Dokumente/Notes.txt" );
+    recent.addEntry( "Offer_2026.docx", subtitle: "/home/alfred/city_bribes/mayor/Offer_2026.docx" );
+    recent.addEntry( "Gotham_city.docx", subtitle: "/home/alfred/Dokumente/Gotham_city.docx" );
+
+    backstage.addItem( idBackstageNew, "New", icon: _iconNew(), page: templates );
+    backstage.addItem( idBackstageOpen, "Open", icon: _iconOpen(), page: recent );
+    backstage.addItem( idBackstageSave, "Save", icon: _iconSave() );
+    backstage.addSeparator();
+    backstage.addItem( idBackstageExit, "Quit" );
+    ribbon.setBackstage( backstage, label: "File" );
 
     // --- Events -----------------------------------------------------------
+
+    templates.bindRibbonBackstageListClickedEvent(
+        (evt) => info.setLabel( "New from template: ${evt.getEntry()!.title}" ), idListNew );
+    recent.bindRibbonBackstageListClickedEvent(
+        (evt) => info.setLabel( "Open: ${evt.getEntry()!.subtitle}" ), idListRecent );
+    bindRibbonBackstageItemClickedEvent( (_) => info.setLabel( "Saved" ), idBackstageSave );
+    bindRibbonBackstageItemClickedEvent( (_) => destroy(), idBackstageExit );
+
     void bindTools( WxRibbonToolBar bar, Map<int,String> tools ) {
       tools.forEach( (id, text) {
         bar.bindRibbonToolBarClickedEvent( (_) => info.setLabel( "$text clicked" ), id );

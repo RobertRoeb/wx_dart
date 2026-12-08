@@ -15,7 +15,7 @@ part of '../wx_dart.dart';
 //
 // PORT STATUS: bar.cpp ported except for:
 //
-// * Backstage (wxBackstage, setBackstage..., drawBackstageTab etc.)
+// * (Backstage: own design, see [WxRibbonBackstage] and [setBackstage])
 // * Keytips (showKeyTips, doBuildKeyTipTargets, ...)
 // * Keyboard navigation (onKeyDown, onPageKeyDown, focusPageItem, ...)
 // * Accessibility (wxRibbonBarAccessible)
@@ -260,6 +260,12 @@ class WxRibbonBar extends WxRibbonControl {
   bool _helpButtonHovered = false;
   WxRibbonDisplayMode _ribbonState = WxRibbonDisplayMode.pinned;
 
+  // Backstage
+  WxRibbonBackstage? _backstage;
+  String _backstageLabel = 'File';
+  WxRect _backstageTabRect = WxRect( 0, 0, 0, 0 );
+  bool _backstageHovered = false;
+
   // ----------------------- Helpers for WxRect (wx semantics) ----------------
 
   static bool _contains( WxRect r, int x, int y ) =>
@@ -270,6 +276,10 @@ class WxRibbonBar extends WxRibbonControl {
 
   static WxRect _withWidth( WxRect r, int width ) =>
       WxRect( r.x, r.y, width, r.height );
+
+  /// The space left of the tabs: the margin, or the backstage tab and a small gap
+  int get _marginLeft => _backstage == null
+      ? _tabMarginLeft : _backstageTabRect.width + _art!.getMetric( WxRibbonArt.tabSeparationSize ) + 8;
 
   // --------------------------- Stubs (later) -----------------------------
 
@@ -442,6 +452,7 @@ class WxRibbonBar extends WxRibbonControl {
     }
 
     _tabHeight = _art!.getTabCtrlHeight( dcTemp, this, _pages );
+    _updateBackstageTab();
 
     _recalculateMinSize();
     recalculateTabSizes();
@@ -485,6 +496,14 @@ class WxRibbonBar extends WxRibbonControl {
         _pages[_currentHoveredPage].hovered = true;
       }
       refreshTabs = true;
+    }
+
+    if (_backstage != null) {
+      final overBackstage = _contains( _backstageTabRect, x, y );
+      if (overBackstage != _backstageHovered) {
+        _backstageHovered = overBackstage;
+        refreshTabs = true;
+      }
     }
 
     if (_tabScrollButtonsShown) {
@@ -531,6 +550,10 @@ class WxRibbonBar extends WxRibbonControl {
     const hovered = WxRibbonScrollButtonStyle.hovered;
     bool refreshTabs = false;
 
+    if (_backstageHovered) {
+      _backstageHovered = false;
+      refreshTabs = true;
+    }
     if (_currentHoveredPage != wxNOT_FOUND) {
       _pages[_currentHoveredPage].hovered = false;
       _currentHoveredPage = wxNOT_FOUND;
@@ -734,9 +757,9 @@ class WxRibbonBar extends WxRibbonControl {
     final numtabs = _pages.length;
     if (numtabs == 0) return;
 
-    int width = getSize().width - _tabMarginLeft - _tabMarginRight;
+    int width = getSize().width - _marginLeft - _tabMarginRight;
     final tabsep = _art!.getMetric( WxRibbonArt.tabSeparationSize );
-    int x = _tabMarginLeft;
+    int x = _marginLeft;
     const int y = 0;
 
     if (width >= _tabsTotalWidthIdeal) {
@@ -769,14 +792,14 @@ class WxRibbonBar extends WxRibbonControl {
 
         // Attention: as in the original, the old width of the right button is still used here
         int rightButtonPos = getClientSize().width - _tabMarginRight - _tabScrollRightButtonRect.width;
-        if (rightButtonPos < _tabMarginLeft) {
-          rightButtonPos = _tabMarginLeft;
+        if (rightButtonPos < _marginLeft) {
+          rightButtonPos = _marginLeft;
         }
 
         final leftWidth = _art!.getScrollButtonMinimumSize( tempDc, this,
             WxRibbonScrollButtonStyle.left | WxRibbonScrollButtonStyle.normal |
             WxRibbonScrollButtonStyle.forTabs ).width;
-        _tabScrollLeftButtonRect = WxRect( _tabMarginLeft, 0, leftWidth, _tabHeight );
+        _tabScrollLeftButtonRect = WxRect( _marginLeft, 0, leftWidth, _tabHeight );
 
         final rightWidth = _art!.getScrollButtonMinimumSize( tempDc, this,
             WxRibbonScrollButtonStyle.right | WxRibbonScrollButtonStyle.normal |
@@ -936,7 +959,7 @@ class WxRibbonBar extends WxRibbonControl {
       }
     }
 
-    // updateBackstageColours(): backstage deferred
+    _backstage?.setArtProvider( art );
   }
 
   // ------------------------------ Panels ---------------------------------
@@ -950,6 +973,60 @@ class WxRibbonBar extends WxRibbonControl {
     if (_ribbonState == WxRibbonDisplayMode.expanded) {
       hidePanels();
     }
+  }
+
+  // ------------------------------ Backstage -------------------------------
+
+  /// Sets the backstage that opens with a click on a special tab at the left
+  /// of the tab row, labelled [label] (usually "File"). null removes it.
+  /// Call [realize] afterwards.
+  void setBackstage( WxRibbonBackstage? backstage, { String label = 'File' } ) {
+    if (!identical( _backstage, backstage ) && isBackstageShown()) {
+      hideBackstage();
+    }
+    _backstage = backstage;
+    _backstageLabel = label;
+    _backstageHovered = false;
+    backstage?.setArtProvider( _art! );
+    _updateBackstageTab();
+    recalculateTabSizes();
+    refresh();
+  }
+
+  /// Returns the backstage or null
+  WxRibbonBackstage? getBackstage() => _backstage;
+
+  /// Returns true if the backstage is currently shown
+  bool isBackstageShown() => _backstage != null && _backstage!.isShown();
+
+  /// Shows the backstage over the pages of the ribbon
+  void showBackstage() {
+    final backstage = _backstage;
+    if (backstage == null || backstage.isShown()) return;
+    hideKeyTips();
+    dismissExpandedPanel();
+    backstage._doOpen();
+    refresh();
+  }
+
+  /// Hides the backstage
+  void hideBackstage() {
+    final backstage = _backstage;
+    if (backstage == null || !backstage.isShown()) return;
+    backstage._doClose();
+    refresh();
+  }
+
+  /// Returns the height of the row of tabs
+  int getTabHeight() => _tabHeight;
+
+  void _updateBackstageTab() {
+    if (_backstage == null) {
+      _backstageTabRect = WxRect( 0, 0, 0, 0 );
+      return;
+    }
+    final width = _art!.getBackstageTabWidth( WxInfoDC( this ), this, _backstageLabel );
+    _backstageTabRect = WxRect( 0, 0, width, _tabHeight );
   }
 
   /// Returns true if the mouse is over the toggle button
@@ -1048,13 +1125,21 @@ class WxRibbonBar extends WxRibbonControl {
     double sepVisibility = 0.0;
     bool drawSep = false;
     final clientWidth = getClientSize().width;
-    int tabsX = _tabMarginLeft;
-    int tabsWidth = clientWidth - _tabMarginLeft - _tabMarginRight;
+    int tabsX = _marginLeft;
+    int tabsWidth = clientWidth - _marginLeft - _tabMarginRight;
     if (_tabScrollButtonsShown) {
       tabsX += _tabScrollLeftButtonRect.width;
       tabsWidth -= _tabScrollLeftButtonRect.width + _tabScrollRightButtonRect.width;
     }
     final tabsRect = WxRect( tabsX, 0, tabsWidth, _tabHeight );
+
+    final backstageOpen = isBackstageShown();
+    if (_backstage != null && _backstageTabRect.width > 0) {
+      final r = _backstageTabRect;
+      dc.destroyClippingRegion();
+      dc.setClippingRegion( r.x, r.y, r.width, r.height );
+      art.drawBackstageTab( dc, this, r, _backstageLabel, _backstageHovered, backstageOpen );
+    }
 
     for (int i = 0; i < numtabs; ++i) {
       final info = _pages[i];
@@ -1067,8 +1152,11 @@ class WxRibbonBar extends WxRibbonControl {
       }
       // As in wxWidgets the second region intersects with the first
       dc.setClippingRegion( info.rect.x, info.rect.y, info.rect.width, info.rect.height );
-      // Backstage tab (drawBackstageTab) deferred
+      // While the backstage is open, no page tab is shown as active
+      final wasActive = info.active;
+      if (backstageOpen) info.active = false;
       art.drawTab( dc, this, info );
+      info.active = wasActive;
 
       if (info.rect.width < info.smallBeginNeedSeparatorWidth) {
         drawSep = true;
@@ -1141,6 +1229,7 @@ class WxRibbonBar extends WxRibbonControl {
       _repositionPage( _pages[_currentPage].page! );
     }
     _refreshTabBar();
+    if (isBackstageShown()) _backstage!._reposition();
 
     evt.skip();
   }
@@ -1166,7 +1255,7 @@ class WxRibbonBar extends WxRibbonControl {
   void _onSysColourChanged( WxSysColourChangedEvent event ) {
     event.skip();
     _art?.updateColoursFromSystem();
-    // updateBackstageColours(): backstage deferred
+    _backstage?.refresh();
   }
 
   // ---------------------------- Hit tests ---------------------------------
@@ -1175,8 +1264,8 @@ class WxRibbonBar extends WxRibbonControl {
   /// (C++ returns the pointer to the tab info and the index via out parameter;
   /// the tab info is _pages[index] here.)
   int _hitTestTabs( WxPoint position ) {
-    int tabsX = _tabMarginLeft;
-    int tabsWidth = getClientSize().width - _tabMarginLeft - _tabMarginRight;
+    int tabsX = _marginLeft;
+    int tabsWidth = getClientSize().width - _marginLeft - _tabMarginRight;
     if (_tabScrollButtonsShown) {
       tabsX += _tabScrollLeftButtonRect.width;
       tabsWidth -= _tabScrollLeftButtonRect.width + _tabScrollRightButtonRect.width;
@@ -1224,7 +1313,17 @@ class WxRibbonBar extends WxRibbonControl {
   void _onMouseLeftDown( WxMouseEvent evt ) {
     hideKeyTips();
 
-    // Backstage tab (isBackstageTabHit): deferred
+    final clickPos = evt.getPosition();
+    if (_backstage != null && _contains( _backstageTabRect, clickPos.x, clickPos.y )) {
+      if (isBackstageShown()) {
+        hideBackstage();
+      } else {
+        showBackstage();
+      }
+      return;
+    }
+    // A click on the ribbon closes the backstage and then acts as usual
+    hideBackstage();
 
     final index = _hitTestTabs( evt.getPosition() );
     final tabHit = index != wxNOT_FOUND;
@@ -1325,7 +1424,10 @@ class WxRibbonBar extends WxRibbonControl {
   }
 
   void _onMouseDoubleClick( WxMouseEvent evt ) {
-    // Backstage tab (isBackstageTabHit): deferred
+    final clickPos = evt.getPosition();
+    if (_backstage != null && _contains( _backstageTabRect, clickPos.x, clickPos.y )) {
+      return;
+    }
 
     final index = _hitTestTabs( evt.getPosition() );
     setFocus();
@@ -1410,7 +1512,7 @@ class WxRibbonBar extends WxRibbonControl {
   void scrollTabBar( int amount ) {
     bool showLeft = true;
     bool showRight = true;
-    final available = getClientSize().width - _tabMarginLeft - _tabMarginRight;
+    final available = getClientSize().width - _marginLeft - _tabMarginRight;
 
     if (_tabScrollAmount + amount <= 0) {
       amount = -_tabScrollAmount;

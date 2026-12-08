@@ -183,4 +183,6 @@ part 'ribbon/ribbon_panel_event.dart';
 part 'ribbon/ribbon_panel.dart';
 part 'ribbon/ribbon_toolbar_event.dart';
 part 'ribbon/ribbon_toolbar.dart';
+part 'ribbon/ribbon_backstage_event.dart';
+part 'ribbon/ribbon_backstage.dart';
 part 'ribbon/ribbon_types.dart';
