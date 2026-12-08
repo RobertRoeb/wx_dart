@@ -1,10 +1,14 @@
 ## 0.9.36
 
 * Adapted WxRibbon to mobile touch interfaces
+* Added backstage tab (= File menu) to WxRibbon
 * Aligned vertical text justification across ports if text includes Asian or Emoji characters
 * Added unicode return value in EVT_CHAR in wxDart Flutter
 * Added international text input method support to wxDart Flutter and wxDart Web, stub in Native
 * Added paragraph example
+* Corrected WxWindow.lower() and .raise() in Flutter and Web
+* Allow to add freely positioned windows next to sizer controlled ones in wxDart Flutter
+* Corrected WxWindow.hide() that sometimes updated painting too late in wxDart Flutter
 
 ## 0.9.35
 
