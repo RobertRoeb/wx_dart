@@ -48,7 +48,7 @@ class WxPopupWindow extends WxNonOwnedWindow {
     } else {
       theTLW!._popup = null;
       _controller.hide();
-      _setState();
+      _setState( ignoreOwnVisibility: true );
     }
   }  
 

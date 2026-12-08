@@ -103,6 +103,7 @@ abstract class WxControl extends WxWindow {
 
   Widget _buildControl( BuildContext context, Widget control )
   {
+    _hasBeenBuiltWithinSizer = true;
     return _doBuildBackgroundAndBorder(context, 
       ReportSize( 
         key: _getWidgetKey(),

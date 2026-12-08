@@ -150,6 +150,25 @@ class WxWindow extends WxEvtHandler {
     super.dispose();
   }
 
+  /// Brings the window to the top among its sibling windows, e.g. a
+  /// window that is positioned freely over windows laid out by a sizer
+  void raise() {
+    final parent = _parent;
+    if (parent == null) return;
+    parent._children.remove(this);
+    parent._children.add(this);
+    _jsRaiseWindow(_handle, true);
+  }
+
+  /// Brings the window to the back among its sibling windows
+  void lower() {
+    final parent = _parent;
+    if (parent == null) return;
+    parent._children.remove(this);
+    parent._children.insert(0, this);
+    _jsRaiseWindow(_handle, false);
+  }
+
   /// Removes this window from its current parent and inserts
   /// it into [newParent]
   ///

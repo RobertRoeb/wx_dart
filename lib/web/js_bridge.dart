@@ -33,6 +33,9 @@ external void _jsDestroyWindow(int id);
 @JS('wxc.reparentWindow')
 external void _jsReparentWindow(int id, int parentId);
 
+@JS('wxc.raiseWindow')
+external void _jsRaiseWindow(int id, bool top);
+
 @JS('wxc.setRect')
 external void _jsSetRect(int id, int x, int y, int width, int height);
 

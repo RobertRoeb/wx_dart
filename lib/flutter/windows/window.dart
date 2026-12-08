@@ -477,6 +477,7 @@ class WxWindow extends WxEvtHandler {
   bool _hidden = false;
   bool _disabled = false;
   bool _frozen = false;
+  bool _hasBeenBuiltWithinSizer = false;
   WxCursor ?_cursor;
   bool _captureMouse = false;
   WxSizer? _sizer;
@@ -866,7 +867,7 @@ class WxWindow extends WxEvtHandler {
       final children = _parent!._children;
       final index = children.indexOf(this);
       children.removeAt( index );
-      children.insert( 0, this );
+      children.add( this );
       _parent!._setState();
     }
   }
@@ -879,7 +880,7 @@ class WxWindow extends WxEvtHandler {
       final children = _parent!._children;
       final index = children.indexOf(this);
       children.removeAt( index );
-      children.add( this );
+      children.insert( 0, this );
       _parent!._setState();
     }
   }
@@ -1022,10 +1023,10 @@ class WxWindow extends WxEvtHandler {
     );
   }
 
-  /// Wraps the scroll view built by [scrollView] so that the content of a
-  /// scroll target without sizer is at least as big as the visible area,
-  /// see [_doBuildChildrenNoSizer]. [horizontal] tells if the scroll view
-  /// also scrolls horizontally.
+  // Wraps the scroll view built by [scrollView] so that the content of a
+  // scroll target without sizer is at least as big as the visible area,
+  // see [_doBuildChildrenNoSizer]. [horizontal] tells if the scroll view
+  // also scrolls horizontally.
   Widget _withViewportMinSize( bool horizontal, Widget content,
                                Widget Function(Widget content) scrollView )
   {
@@ -1041,6 +1042,7 @@ class WxWindow extends WxEvtHandler {
 
   Widget _build( BuildContext context )
   {
+    _hasBeenBuiltWithinSizer = true;
     Widget child = _doBuildChildrenWithOrWithoutSizer( context ); 
 
     if ((_dropSource != null) && (_dropSource!._isInDrag())) {
@@ -2045,19 +2047,48 @@ class WxWindow extends WxEvtHandler {
   {
     if (_sizer != null)
     {
+      for (final child in _children) {
+        child._hasBeenBuiltWithinSizer = false;
+      }
       Widget finalWidget = _sizer!._build( context, this );
 
-/*
-      if ((this is! WxNonOwnedWindow) && ((_initialSize.x > 0) || (_initialSize.y > 0)))
-      {
-        print("_doBuildChildrenWithOrWithoutSizer ${this.runtimeType}" );
-        final minWidth = _initialSize.x > 0 ? _initialSize.x.toDouble() : 0.0;
-        final minHeight = _initialSize.y > 0 ? _initialSize.y.toDouble() : 0.0;
-        finalWidget =  ConstrainedBox(
-          constraints: BoxConstraints( minWidth: minWidth, minHeight: minHeight ),
-          child: finalWidget );
-      } 
-*/
+      List<WxWindow> floatingChildren = [];
+      for (final child in _children) {
+        if (child._hasBeenBuiltWithinSizer) continue;
+        if (child._hidden) continue;
+        if (child is WxNonOwnedWindow) continue;
+        floatingChildren.add( child );
+      }
+      if (floatingChildren.isNotEmpty) {
+
+        Stack stack = Stack( children: <Widget>[] );
+
+        // add sizer widget first
+        stack.children.add( 
+          Positioned(
+            top: 0,
+            left: 0,
+            bottom: 0,
+            right: 0,
+            child: finalWidget ) );
+
+        // paint other windows over
+        for (WxWindow child in floatingChildren)
+        {
+          if (!child.isShown()) continue;
+          if (child is WxNonOwnedWindow) continue;
+          WxPoint pos = child._position;  // don't use getPosition to avoid correction for scrolling
+          WxSize childSize = child._initialSize;
+            stack.children.add( 
+              Positioned(
+                top: pos.y.toDouble(),
+                left: pos.x.toDouble(),
+                width: childSize.x > 0 ? childSize.x.toDouble() : null,
+                height: childSize.y > 0 ? childSize.y.toDouble() : null,
+                child: child._build( context ) ) );
+        }
+        finalWidget = stack;
+      }
 
       return finalWidget;
     } 
@@ -2065,17 +2096,6 @@ class WxWindow extends WxEvtHandler {
     {
       Widget finalWidget = _doBuildChildrenNoSizer(context);
 
-/*
-      if ((this is! WxNonOwnedWindow) && ((_initialSize.x > 0) || (_initialSize.y > 0)))
-      {
-        print("adding minSize to noSizer wwindow ${this.runtimeType}" );
-        final minWidth = _initialSize.x > 0 ? _initialSize.x.toDouble() : 0.0;
-        final minHeight = _initialSize.y > 0 ? _initialSize.y.toDouble() : 0.0;
-        finalWidget =  ConstrainedBox(
-          constraints: BoxConstraints( minWidth: minWidth, minHeight: minHeight ),
-          child: finalWidget );
-      } 
-*/
       return finalWidget;
     }
   }
@@ -2270,19 +2290,21 @@ class WxWindow extends WxEvtHandler {
   void show( { bool show = true } )
   {
     _hidden = !show;
-    if (_children.isNotEmpty && (show==false))
+    if (_children.isNotEmpty && (show==false) && (_scrollOwnerWindow != null))
     {
       // required to not make TwoDimensionalScrollView crash with this:
       // flutter: Null check operator used on a null value
       // flutter: #0      RenderObject.invokeLayoutCallback (package:flutter/src/rendering/object.dart:2893)
       // flutter: #1      RenderTwoDimensionalViewport.performLayout (package:flutter/src/widgets/two_dimensional_viewport.dart:1252)
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _setState();
+        _setState( ignoreOwnVisibility: true );
       });
+      // a post frame callback alone does not cause a frame
+      WidgetsBinding.instance.scheduleFrame();
     }
     else
     {
-        _setState();
+      _setState( ignoreOwnVisibility: true );
     }
   }
 
@@ -2329,13 +2351,17 @@ class WxWindow extends WxEvtHandler {
     _repaintNotifier.value++;
   }
 
-  void _setState()
+  ///
+  /// Changes of a hidden window need no rebuild, except the change of its
+  /// own visibility ([ignoreOwnVisibility], used by [show]): hiding a window
+  /// must remove it from the screen.
+  void _setState( { bool ignoreOwnVisibility = false } )
   {
     if (_frozen) return;
 
-    bool hidden = !isShown();
+    bool hidden = !ignoreOwnVisibility && !isShown();
     WxWindow? current = this;
-    while (!hidden && (this is! WxNonOwnedWindow)) {
+    while (!hidden && (current is! WxNonOwnedWindow)) {
       current = current!.getParent();
       if (current == null) break;
       hidden = !current.isShown();

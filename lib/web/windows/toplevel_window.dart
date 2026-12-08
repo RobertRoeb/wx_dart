@@ -162,11 +162,13 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
   }
 
   /// Brings window to the top (among its window siblings)
+  @override
   void raise() {
     if (isShown()) _jsShow(_handle, true);
   }
 
   /// Brings window to the back (among its window siblings)
+  @override
   void lower() {}
 
   /// Maximizes window
