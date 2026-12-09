@@ -1,3 +1,7 @@
+## 0.9.37
+
+* Trying to regenerate docs
+
 ## 0.9.36
 
 * Adapted WxRibbon to mobile touch interfaces
