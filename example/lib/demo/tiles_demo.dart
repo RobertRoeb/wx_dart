@@ -52,7 +52,7 @@ class MyTileSizerWindow extends WxScrolledWindow {
 class MyTileDataView extends WxPanel {
   MyTileDataView( WxWindow parent ) : super( parent, -1 )
   {
-    _mainSizer = WxBoxSizer( wxHORIZONTAL );
+    _mainSizer = WxRow();
     setSizer(_mainSizer);
 
     _dataview = WxDataViewTileListCtrl( this, -1, size: WxSize(300,-1)  );
@@ -64,6 +64,7 @@ class MyTileDataView extends WxPanel {
     }
     else
     {
+      _mainSizer.addStretchSpacer();
       _item = _mainSizer.add( _dataview, flag: wxEXPAND );
       _mainSizer.addStretchSpacer();
     }
@@ -113,12 +114,14 @@ class MyTileDataView extends WxPanel {
       {
         _item.setProportion( 1 );
         _dataview.setSize( WxSize(-1,-1) );
+        _mainSizer.remove(2);
         _mainSizer.remove(1);
       }
       else
       {
         _item.setProportion( 0 );
         _dataview.setSize( WxSize(300,-1) );
+        _mainSizer.prependStretchSpacer();
         _mainSizer.addStretchSpacer();
       }
     }
