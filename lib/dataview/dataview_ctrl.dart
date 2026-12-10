@@ -4432,7 +4432,7 @@ class WxDataViewCtrl extends WxScrolledWindow {
     }
     setTargetWindow(_clientArea);
 
-    final sizer = WxBoxSizer( wxVERTICAL );
+    final sizer = WxColumn();
     if (_headerArea != null) {
       sizer.add( _headerArea!, flag: wxEXPAND );
     }
