@@ -347,10 +347,92 @@ class WxDialog extends WxTopLevelWindow {
     return titleBar;
   }
 
+  // standard buttons shown in the title bar of a bottom sheet (cancelling
+  // ones on the left, confirming ones on the right), see _takeSheetButtons()
+  final List<WxButton> _sheetButtonsLeft = [];
+  final List<WxButton> _sheetButtonsRight = [];
+  WxButton? _sheetHelpButton;
+
+  /// In a bottom sheet, the standard buttons (OK, Cancel, ...) are shown in
+  /// its title bar, so that they stay visible when the content scrolls.
+  /// The buttons themselves are hidden; a tap in the title bar presses them.
+  void _takeSheetButtons()
+  {
+    _sheetButtonsLeft.clear();
+    _sheetButtonsRight.clear();
+    _sheetHelpButton = null;
+    void take( int id, List<WxButton> list ) {
+      final button = findWindow( id );
+      if (button is! WxButton || !button.isShown()) return;
+      if (_sheetButtonsLeft.contains(button) || _sheetButtonsRight.contains(button)) return;
+      list.add( button );
+      button.hide();
+    }
+    take( getEscapeId(), _sheetButtonsLeft );
+    take( wxID_NO, _sheetButtonsLeft );
+    // help as a "?" icon after the cancelling buttons
+    take( wxID_HELP, _sheetButtonsLeft );
+    if (_sheetButtonsLeft.isNotEmpty && _sheetButtonsLeft.last.getId() == wxID_HELP) {
+      _sheetHelpButton = _sheetButtonsLeft.last;
+    }
+    take( wxID_APPLY, _sheetButtonsRight );
+    take( getAffirmativeId(), _sheetButtonsRight );
+    take( wxID_YES, _sheetButtonsRight );
+  }
+
+  Widget _sheetAction( WxButton button, Color colour )
+  {
+    void press() {
+      if (!button.isEnabled()) return;
+      final event = WxCommandEvent( wxGetButtonEventType(), button.getId() );
+      event.setEventObject( button );
+      event.setString( button.getLabelText() );
+      button.processEvent( event );
+    }
+    if (button == _sheetHelpButton) {
+      return IconButton(
+        icon: const Icon( Icons.help_outline ),
+        color: colour,
+        tooltip: button.getLabelText(),
+        constraints: const BoxConstraints( minWidth: 44, minHeight: 44 ),
+        onPressed: press,
+      );
+    }
+    return TextButton(
+      style: TextButton.styleFrom( minimumSize: const Size(48, 44), foregroundColor: colour ),
+      onPressed: press,
+      child: Text( button.getLabelText(), style: const TextStyle( fontWeight: FontWeight.w600 ) ),
+    );
+  }
+
   Widget _buildTitleBarTouch()
   {
     final p = wxTheApp.getPrimaryAccentColour();
     Color accent = Color.fromARGB( p.alpha, p.red, p.green, p.blue );
+    final textColour = wxTheApp.isDark() ? Colors.white : Colors.black;
+
+    if (_sheetButtonsLeft.isNotEmpty || _sheetButtonsRight.isNotEmpty) {
+      return Container(
+        height: 44,
+        decoration: (hasFlag(wxCAPTION)) ? BoxDecoration(
+          color: accent,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(8.0),
+            topRight: Radius.circular(8.0),
+          ),
+        ) : null,
+        padding: const EdgeInsets.symmetric( horizontal: 2 ),
+        child: CustomMultiChildLayout( delegate: _SheetTitleLayout(), children: [
+          LayoutId( id: _SheetTitleLayout.left, child: Row( mainAxisSize: MainAxisSize.min,
+            children: [ for (final b in _sheetButtonsLeft) _sheetAction( b, textColour ) ] ) ),
+          LayoutId( id: _SheetTitleLayout.right, child: Row( mainAxisSize: MainAxisSize.min,
+            children: [ for (final b in _sheetButtonsRight) _sheetAction( b, textColour ) ] ) ),
+          LayoutId( id: _SheetTitleLayout.title, child: Text( _title,
+            maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
+            style: TextStyle( color: textColour, fontWeight: FontWeight.w600 ) ) ),
+        ] ),
+      );
+    }
 
     Widget titleBar = 
           MouseRegion(
@@ -447,10 +529,13 @@ class WxDialog extends WxTopLevelWindow {
     {
       final double screenWidth = MediaQuery.sizeOf(parentContext).width;
       double windowWidth = screenWidth-10;
+      _takeSheetButtons();
 
       await showModalBottomSheet<void>(
           context: parentContext,
+          // the sheet may become as high as the screen below the status bar
           isScrollControlled: true,
+          useSafeArea: true,
           backgroundColor: Colors.transparent,
           builder: (BuildContext context)
           {
@@ -461,7 +546,10 @@ class WxDialog extends WxTopLevelWindow {
               processEvent( event );
               _hasSentInitEvent = true;
             }
-            return Container(
+            // An on-screen keyboard pushes the sheet up instead of covering it
+            return Padding(
+              padding: EdgeInsets.only( bottom: MediaQuery.viewInsetsOf(context).bottom ),
+              child: Container(
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.only(
                         topRight: Radius.circular(15.0),
@@ -481,16 +569,23 @@ class WxDialog extends WxTopLevelWindow {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // the title bar (with OK/Cancel) stays at the top
                         _buildTitleBarTouch(),
-                        _initialSize.y == -1 
+                        // The content is as high as it needs, at most as high
+                        // as the rest of the screen; if it is higher, it scrolls
+                        Flexible(
+                          child: SingleChildScrollView(
+                            child: _initialSize.y == -1
                           ? super._build(context)
                           : SizedBox( height: _initialSize.y.toDouble(), child: super._build(context) ),
-//                          : Expanded( child: super._build(context) ),
-                        SizedBox(height:30)
+                          ),
+                        ),
+                        // room for the home indicator / gesture bar
+                        SizedBox( height: max( 30.0, MediaQuery.paddingOf(context).bottom ) )
                       ]
                     )
                     
-                    ));
+                    )));
           }).whenComplete( () {
             if (_retCode == 0) {
               _retCode = wxID_CANCEL;
@@ -615,4 +710,39 @@ class WxDialog extends WxTopLevelWindow {
         ) 
     );
   }
+}
+
+
+/// Lays out the title bar of a bottom sheet: buttons on the left and on the
+/// right, the title centred if possible, otherwise in the space between them,
+/// shortened with an ellipsis if it doesn't fit.
+class _SheetTitleLayout extends MultiChildLayoutDelegate
+{
+  static const left = 'left';
+  static const right = 'right';
+  static const title = 'title';
+
+  @override
+  void performLayout( Size size )
+  {
+    final loose = BoxConstraints.loose( size );
+    final l = layoutChild( left, loose );
+    final r = layoutChild( right, loose );
+    positionChild( left, Offset( 0, (size.height - l.height) / 2 ) );
+    positionChild( right, Offset( size.width - r.width, (size.height - r.height) / 2 ) );
+
+    const gap = 4.0;
+    final side = max( l.width, r.width ) + gap;
+    final free = max( 0.0, size.width - l.width - r.width - 2 * gap );
+    final t = layoutChild( title, BoxConstraints( maxWidth: free, maxHeight: size.height ) );
+    double x = (size.width - t.width) / 2;
+    if (x < side) {
+      // not enough room to centre it: put it between the buttons
+      x = l.width + gap + (free - t.width) / 2;
+    }
+    positionChild( title, Offset( x, (size.height - t.height) / 2 ) );
+  }
+
+  @override
+  bool shouldRelayout( _SheetTitleLayout oldDelegate ) => false;
 }
