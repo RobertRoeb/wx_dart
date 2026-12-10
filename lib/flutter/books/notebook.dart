@@ -271,7 +271,7 @@ Widget _buildTabbedView( BuildContext context)
        !hasFlag( wxNB_CLASSIC_THEME )
         ? TabbedViewThemeData.underline(
             brightness: wxTheApp.isDark() ? Brightness.dark : Brightness.light,
-            underlineColorSet:  MaterialColor( seedColor.toARGB32(), {} )
+            // underlineColorSet:  MaterialColor( seedColor.toARGB32(), {} )
           ) 
         : TabbedViewThemeData.classic(
             tabRadius: 4,
