@@ -2080,13 +2080,17 @@ class WxWindow extends WxEvtHandler {
           if (child is WxNonOwnedWindow) continue;
           WxPoint pos = child._position;  // don't use getPosition to avoid correction for scrolling
           WxSize childSize = child._initialSize;
-            stack.children.add( 
-              Positioned(
-                top: pos.y.toDouble(),
-                left: pos.x.toDouble(),
-                width: childSize.x > 0 ? childSize.x.toDouble() : null,
-                height: childSize.y > 0 ? childSize.y.toDouble() : null,
-                child: child._build( context ) ) );
+          if (((childSize.x < 1) || (childSize.y < 1)) && (child is! WxControl)) {
+            // Cannot place a custom window with size anywhere
+            continue;
+          }
+          stack.children.add( 
+            Positioned(
+              top: pos.y.toDouble(),
+              left: pos.x.toDouble(),
+              width: childSize.x > 0 ? childSize.x.toDouble() : null,
+              height: childSize.y > 0 ? childSize.y.toDouble() : null,
+              child: child._build( context ) ) );
         }
         finalWidget = stack;
       }
@@ -2161,13 +2165,17 @@ class WxWindow extends WxEvtHandler {
       if (child is WxNonOwnedWindow) continue;
       WxPoint pos = child._position;  // don't use getPosition to avoid correction for scrolling
       WxSize childSize = child._initialSize;
-        stack.children.add( 
-          Positioned(
-            top: pos.y.toDouble(),
-            left: pos.x.toDouble(),
-            width: childSize.x > 0 ? childSize.x.toDouble() : null,
-            height: childSize.y > 0 ? childSize.y.toDouble() : null,
-            child: child._build( context ) ) );
+      if (((childSize.x < 1) || (childSize.y < 1)) && (child is! WxControl)) {
+        // Cannot place a custom window with size anywhere
+        continue;
+      }
+      stack.children.add( 
+        Positioned(
+          top: pos.y.toDouble(),
+          left: pos.x.toDouble(),
+          width: childSize.x > 0 ? childSize.x.toDouble() : null,
+          height: childSize.y > 0 ? childSize.y.toDouble() : null,
+          child: child._build( context ) ) );
     }
 
     return SizedBox( width: w, height: h, child: stack );
