@@ -405,7 +405,7 @@ class WxAdaptiveFrame extends WxFrame {
 
     children.add(
       Expanded( child: 
-        _drawerWindow!._build( context )
+        SizedBox( width: double.infinity, child: _drawerWindow!._build( context ) )
       )
     );
 
