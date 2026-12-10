@@ -140,9 +140,11 @@ class WxSpinCtrlDouble extends WxControl {
           // isDense: true,
           // fillColor: Colors.grey,
           qtyStyle: wxTheApp.isTouch() ? QtyStyle.classic : QtyStyle.btnOnRight,
+          /*
           border: (hasFlag( wxBORDER_NONE ) || hasFlag( wxBORDER_SIMPLE )) 
             ? InputBorder.none 
             : UnderlineInputBorder(),
+          */
             /*
             : OutlineInputBorder( 
               borderRadius: BorderRadius.circular(3.0),
