@@ -952,6 +952,33 @@
     (btn || w.client).focus({ preventScroll: true });
   }
 
+  // Buttons in the title bar of a bottom sheet (see WxDialog), which press
+  // the hidden standard buttons of the dialog
+  function setSheetActions(id, json) {
+    const w = wins.get(id);
+    if (!w || !w.title) return;
+    const bar = w.title.parentNode;
+    bar.querySelectorAll('.wxc-sheet-actions').forEach((e) => e.remove());
+    const actions = JSON.parse(json);
+    bar.classList.toggle('wxc-has-actions', actions.length > 0);
+    const sides = [document.createElement('div'), document.createElement('div')];
+    sides[0].className = 'wxc-sheet-actions wxc-sheet-actions-left';
+    sides[1].className = 'wxc-sheet-actions wxc-sheet-actions-right';
+    for (const a of actions) {
+      const b = document.createElement('button');
+      b.className = a.help ? 'wxc-sheet-action wxc-sheet-help' : 'wxc-sheet-action';
+      b.textContent = a.help ? '?' : a.label;
+      if (a.help) { b.title = a.label; b.setAttribute('aria-label', a.label); }
+      b.tabIndex = -1;
+      // not a drag of the sheet
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', () => send(ev('button', a.handle)));
+      sides[a.side ? 1 : 0].appendChild(b);
+    }
+    bar.appendChild(sides[0]);
+    bar.appendChild(sides[1]);
+  }
+
   function endModal(id) {
     const i = modalStack.indexOf(id);
     if (i >= 0) modalStack.splice(i, 1);
@@ -3741,7 +3768,7 @@
     sliderSet, gaugeSet, imageFromRGBA, scaleImage, imageToRGBA,
     setScrollTarget, setVirtualSize, scrollTo, setPaintFixed, scrollPos, toolbarSet, attachToolBar, popupMenu,
     listboxSet, listboxSelect, listboxScroll, listboxTopItem, listboxPerPage: lbPerPage, iconFromPaths,
-    setCursor, setCanFocus, screenSize, textInputEnable, textInputUpdate, textInputReset, raiseWindow,
+    setCursor, setCanFocus, screenSize, textInputEnable, textInputUpdate, textInputReset, raiseWindow, setSheetActions,
     memCanvas, statusBarSet, popupTransient, consoleLog,
     buttonSetBitmap, toggleSet, staticBitmapSet, staticBoxChrome, radioSetGroup, radioboxSet, radioboxSelect,
     spinSet, searchSet, comboSetItems, comboSelect, comboOpen: comboOpenId, comboClose: comboCloseId, collapsibleSet, collapsibleHeader,

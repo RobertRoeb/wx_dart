@@ -51,8 +51,10 @@ const int _kSheetFullWidthUpTo = 450;
 /// Space of a bottom sheet around its client area (see wxc.css)
 const int _kSheetPaddingX = 10;
 const int _kSheetPaddingY = 35;
+/// Height of the title bar of a bottom sheet (large enough for fingers, see wxc.css)
+const int _kSheetTitleHeight = 44;
 /// Space a bottom sheet leaves free above it at least
-const int _kSheetTopGap = 40;
+const int _kSheetTopGap = 12;
 
 class WxDialog extends WxTopLevelWindow {
   /// Creates a dialog with the given [id] and [title].
@@ -73,6 +75,7 @@ class WxDialog extends WxTopLevelWindow {
   int _escapeId = wxID_CANCEL;
   bool _isModal = false;
   bool _asSheet = false;   // shown as a bottom sheet
+  int? _sheetContentHeight; // height of the content of a sheet that is higher than the screen
   bool _hasSentInitEvent = false;
   void Function(int, dynamic)? _onReturn;
 
@@ -282,19 +285,58 @@ class WxDialog extends WxTopLevelWindow {
     int ch;
     final sizer = _sizer;
     if (_size.y != -1) {
-      ch = _size.y - _kDialogTitleHeight;
+      ch = _size.y - _kSheetTitleHeight;
     } else if (sizer != null) {
       sizer.informFirstDirection(wxHORIZONTAL, cw, -1);
       ch = sizer.getMinSize().y;
     } else {
       ch = _kDefaultDialogHeight;
     }
-    if (_minSize.y != -1) ch = max(ch, _minSize.y - _kDialogTitleHeight);
-    // never higher than the screen
-    ch = min(ch, screen.h - _kDialogTitleHeight - _kSheetPaddingY - _kSheetTopGap);
+    if (_minSize.y != -1) ch = max(ch, _minSize.y - _kSheetTitleHeight);
+    // Never higher than the screen: content that is higher is laid out in
+    // its full height and scrolls inside the sheet (see layout())
+    final available = screen.h - _kSheetTitleHeight - _kSheetPaddingY - _kSheetTopGap;
+    _sheetContentHeight = ch > available ? ch : null;
+    ch = min(ch, available);
     _clientSize = WxSize(cw, max(1, ch));
     _jsSetRect(_handle, -1, -1, cw, _clientSize.y);
     layout();
+  }
+
+  /// Lays out the children; in a bottom sheet whose content is higher than
+  /// the screen in the full height of the content, which then scrolls
+  @override
+  bool layout() {
+    final height = _sheetContentHeight;
+    final sizer = _sizer;
+    if (!_asSheet || height == null || sizer == null) return super.layout();
+    _pendingLayouts.remove(this);
+    final client = getClientSize();
+    sizer.setDimension(WxPoint.zero, WxSize(client.x, max(height, client.y)));
+    return true;
+  }
+
+  /// In a bottom sheet, the standard buttons (OK, Cancel, ...) are shown in
+  /// its title bar, so that they stay visible when the content scrolls:
+  /// cancelling ones on the left, confirming ones on the right. The buttons
+  /// themselves are hidden; a tap in the title bar presses them.
+  void _moveButtonsToSheetHeader() {
+    final actions = <Map<String, Object>>[];
+    void take(int id, int side, {bool help = false}) {
+      final button = findWindow(id);
+      if (button is! WxButton || !button.isShown()) return;
+      if (actions.any((a) => a['handle'] == button._handle)) return;
+      actions.add({'handle': button._handle, 'side': side, 'label': button.getLabelText(), 'help': help});
+      button.hide();
+    }
+    // cancelling buttons and help on the left, confirming ones on the right
+    take(getEscapeId(), 0);
+    take(wxID_NO, 0);
+    take(wxID_HELP, 0, help: true);
+    take(wxID_APPLY, 1);
+    take(getAffirmativeId(), 1);
+    take(wxID_YES, 1);
+    if (actions.isNotEmpty) _jsSetSheetActions(_handle, jsonEncode(actions));
   }
 
   void _markDefaultButton() {
@@ -311,6 +353,7 @@ class WxDialog extends WxTopLevelWindow {
     // on touch devices, as in wxDart Flutter, a bottom sheet
     _asSheet = wxTheApp.isTouch();
     _sendInitDialog();
+    if (_asSheet) _moveButtonsToSheetHeader();
     _fit();
     _markDefaultButton();
     _hidden = false;

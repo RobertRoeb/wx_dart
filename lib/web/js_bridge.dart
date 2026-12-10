@@ -33,6 +33,9 @@ external void _jsDestroyWindow(int id);
 @JS('wxc.reparentWindow')
 external void _jsReparentWindow(int id, int parentId);
 
+@JS('wxc.setSheetActions')
+external void _jsSetSheetActions(int id, String json);
+
 @JS('wxc.raiseWindow')
 external void _jsRaiseWindow(int id, bool top);
 

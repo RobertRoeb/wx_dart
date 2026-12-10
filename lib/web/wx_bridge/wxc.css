@@ -188,9 +188,33 @@ html, body {
   transition: transform 0.18s ease-out;
 }
 .wxc-sheet > .wxc-dialog.wxc-sheet-dragging { transition: none; }
+/* content higher than the screen scrolls inside the sheet */
+.wxc-sheet > .wxc-dialog > .wxc-client { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .wxc-sheet .wxc-titlebar { border-radius: 8px 8px 0 0; }
 .wxc-sheet .wxc-close { display: none; }
 .wxc-sheet-plain .wxc-titlebar { background: none; color: var(--wxc-fg); }
+/* the standard buttons of a dialog in the title bar of a bottom sheet */
+.wxc-titlebar .wxc-sheet-actions { display: none; }
+.wxc-sheet .wxc-titlebar { flex-basis: 44px; height: 44px; }
+/* buttons left and right, the title centred in between and shortened with
+   an ellipsis when there is not enough room for it */
+.wxc-sheet .wxc-titlebar.wxc-has-actions {
+  display: grid; grid-template-columns: 1fr minmax(0, max-content) 1fr;
+  align-items: stretch; padding: 0 2px;
+}
+.wxc-sheet .wxc-has-actions > .wxc-title {
+  grid-row: 1; grid-column: 2; align-self: center; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px;
+}
+.wxc-sheet .wxc-sheet-actions { display: flex; grid-row: 1; align-items: stretch; }
+.wxc-sheet .wxc-sheet-actions-left { grid-column: 1; justify-self: start; }
+.wxc-sheet .wxc-sheet-actions-right { grid-column: 3; justify-self: end; }
+.wxc-sheet-action.wxc-sheet-help { font-size: 1.25em; padding: 0; width: 44px; }
+.wxc-sheet-action {
+  border: 0; background: none; color: inherit; font: inherit; font-weight: 600;
+  padding: 0 12px; min-width: 48px; cursor: pointer;
+}
+.wxc-sheet-action:active { background: rgba(0, 0, 0, 0.12); }
 @keyframes wxc-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 /* --------------------------------------------------------- controls */
