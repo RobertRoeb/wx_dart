@@ -608,7 +608,7 @@ class WxDialog extends WxTopLevelWindow {
             _hasSentInitEvent = true;
           }
           return  
-          _buildTLW( parentContext, 
+          _buildTLW( parentContext, Material( type: MaterialType.transparency, child:
             FloatingDialog(
               onClose:() {
                 _endDialog( wxID_CANCEL );
@@ -657,7 +657,8 @@ class WxDialog extends WxTopLevelWindow {
                     )
                 )
               ) ) )
-            ) ) );
+            ) ) )
+            );
         }
       ).whenComplete(() {
           if (_retCode == 0) {
