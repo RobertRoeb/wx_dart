@@ -303,6 +303,7 @@ Widget _buildTabbedView( BuildContext context)
 @override
   Widget _build(BuildContext context)
   {
+    _hasBeenBuiltWithinSizer = true;
     if (_useTabbedView) {
       return _buildTabbedView( context );
     } else {
