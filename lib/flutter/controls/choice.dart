@@ -75,7 +75,7 @@ class WxChoice extends WxItemContainer {
         _items.add( _WxItem( str ) );
       }
     }
-    _selection = 0;
+    _selection = -1;
     _resort();
   }
 
@@ -184,14 +184,15 @@ _buildControl(context,
           _ignoreNextKillEvent = true;
         },
         child:
-        Container(
-          color: wxTheApp.isDark() ? Colors.grey[900] : Colors.white,
-          decoration: UnderlineTabIndicator(
-            borderSide: 
-              BorderSide(
-                color: wxTheApp._getSeedColor() ),
-          ),
-        child: finalWidget ) );
+        ColoredBox(
+          color: (wxTheApp.isDark() ? Colors.grey[900] : Colors.white)!,
+          child: DecoratedBox(
+            decoration: UnderlineTabIndicator(
+              borderSide: 
+                BorderSide(
+                  color: wxTheApp._getSeedColor() ),
+            ),
+            child: finalWidget ) ) );
     }
 
     return _buildControl(context, finalWidget );

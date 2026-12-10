@@ -151,7 +151,7 @@ class WxComboBox extends WxItemContainer {
         _items.add( _WxItem( str ) );
       }
     }
-    _selection = 0;
+    _selection = -1;
     _resort();
   }
 
