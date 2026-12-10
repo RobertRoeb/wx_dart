@@ -55,9 +55,8 @@ const int wxCP_NO_TLW_RESIZE = 0x0002;
 /// | void unbindCollapsiblePaneChangedEvent( int id ) |
 
 class WxCollapsiblePane extends WxControl {
-  WxCollapsiblePane( WxWindow parent, int id, String label, { super.pos, super.size, super.style = wxCP_DEFAULT_STYLE } ) 
-    : super(parent,id) {
-    _pane = WxPanel( parent, -1 );
+  WxCollapsiblePane( super.parent, super.id, String label, { super.pos, super.size, super.style = wxCP_DEFAULT_STYLE } ){
+    _pane = WxPanel( this, -1 );
     setLabel( label );
     _controller = ExpansibleController();
     _controller.addListener( () {

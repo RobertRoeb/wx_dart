@@ -396,6 +396,8 @@ class WxScrolledWindow extends WxWindow {
   @override
   Widget _build(BuildContext context)
   {
+    _hasBeenBuiltWithinSizer = true;
+    
     _useInitialScrollPos = false;  // use scrollcontrollers from now on
     if (_scrollTargetWindow == this) {
       return super._build( context );

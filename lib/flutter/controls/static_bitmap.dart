@@ -67,10 +67,11 @@ class WxStaticBitmap extends WxControl {
     }
 
     if (_bitmap.isOk()) {
-      return RawImage( image: _bitmap._image!, fit: fit, alignment: Alignment.topLeft );
+      return _buildControl(context, 
+        RawImage( image: _bitmap._image!, fit: fit, alignment: Alignment.topLeft ) );
     } 
     _bitmap._addListener( this );
-    return CircularProgressIndicator();
+    return _buildControl(context, CircularProgressIndicator() );
   }
 
 /// Sets new bitmap

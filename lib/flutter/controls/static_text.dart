@@ -75,7 +75,6 @@ class WxStaticText extends WxControl {
           style: textStyle );
     Widget result = hasFlag(wxST_WRAP) ? _WrapIntrinsics( child: text ) : text;
     if (_headingLevel > 0) {
-      // headingLevel needs Flutter 3.24 or later
       result = Semantics( header: true, headingLevel: _headingLevel, child: result );
     }
     return _buildControl( context, result );

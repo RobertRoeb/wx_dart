@@ -2059,8 +2059,9 @@ class WxWindow extends WxEvtHandler {
         if (child is WxNonOwnedWindow) continue;
         floatingChildren.add( child );
       }
-      if (floatingChildren.isNotEmpty) {
 
+      if (floatingChildren.isNotEmpty)
+      {
         Stack stack = Stack( children: <Widget>[] );
 
         // add sizer widget first

@@ -78,7 +78,7 @@ class WxAnimationCtrl extends WxControl {
           RawImage( image: _inactiveBitmap!._image! ) );
       } 
       _inactiveBitmap!._addListener( this );
-      return CircularProgressIndicator();
+      return _buildControl( context, CircularProgressIndicator() );
     }
 
     return _buildControl( context, 

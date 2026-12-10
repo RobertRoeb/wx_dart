@@ -286,8 +286,10 @@ class WxSplitterWindow extends WxWindow {
   }
 
   @override
-  Widget _build(BuildContext context) {
-
+  Widget _build(BuildContext context)
+  {
+    _hasBeenBuiltWithinSizer = true;
+    
     if (!_isSplit) {
       if (_window1Hidden && (_window2 != null)) {
         return _window2!._build( context );

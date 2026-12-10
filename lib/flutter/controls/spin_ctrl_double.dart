@@ -112,7 +112,7 @@ class WxSpinCtrlDouble extends WxControl {
   @override
   Widget _build( BuildContext context )
   {
-    Widget finalWidget = _buildControl(context, 
+    Widget finalWidget = 
       InputQty(
         initVal: _value,
         minVal: _min,
@@ -168,7 +168,7 @@ class WxSpinCtrlDouble extends WxControl {
             )
           ),
         ),
-      ) );
+      );
 
       _focusNode ??= FocusNode();
       finalWidget = Focus (
@@ -219,6 +219,6 @@ class WxSpinCtrlDouble extends WxControl {
         child: finalWidget
       );
 
-    return finalWidget;
+    return _buildControl(context, finalWidget );
   }
 }

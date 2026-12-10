@@ -289,6 +289,8 @@ class WxGLCanvas extends WxWindow {
   @override
   Widget _build( BuildContext context )
   {
+    _hasBeenBuiltWithinSizer = true;
+    
     if (_flutterGlPlugin == null) {
       return Text( "No GL plugin created" );
     }
