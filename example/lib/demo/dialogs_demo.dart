@@ -63,6 +63,7 @@ class MyFirstDialog extends WxDialog
 
     final imageSizer = WxBoxSizer( wxTheApp.isTouch() ? wxVERTICAL : wxHORIZONTAL );
     if (wxTheApp.isTouch()) {
+      // setMinSize( WxSize(800,750) );
       imageSizer.add( WxStaticBitmap(page1, -1, bundle, size: WxSize(180,230) ), flag: wxALL|wxALIGN_CENTER_HORIZONTAL, border: 10 );
     } else {
       imageSizer.add( WxStaticBitmap(page1, -1, bundle ), flag: wxALL|wxALIGN_CENTER_VERTICAL, border: 10 );
