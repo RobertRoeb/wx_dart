@@ -382,11 +382,14 @@ class WxBoxSizer extends WxSizer {
         // In a window scrolling vertically there is no extra space to
         // distribute: as in wxWidgets, where the proportion then has no
         // effect (and Flutter can't flex in an unbounded direction)
-        final int proportion = ((item._proportion != 0) && owner.hasFlag(wxVSCROLL)) ? 0 : item._proportion;
-        if ((proportion != item._proportion) && !_warnedScrollProportion) {
-          _warnedScrollProportion = true;
-          wxLogWarning( "WxColumn: the proportion of an item in a window scrolling vertically "
-                        "is ignored in wxDart Flutter" );
+        int proportion = item._proportion;
+        if (owner is WxScrolledWindow) {
+          proportion = ((item._proportion != 0) && owner.hasFlag(wxVSCROLL) && (owner._scrollTargetWindow == owner)) ? 0 : item._proportion;
+          if ((proportion != item._proportion) && !_warnedScrollProportion) {
+            _warnedScrollProportion = true;
+            wxLogWarning( "WxColumn: the proportion of an item in a window scrolling vertically "
+                          "is ignored in wxDart Flutter" );
+          }
         }
 
         Widget ? finalWidget;
