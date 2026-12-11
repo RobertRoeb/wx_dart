@@ -745,13 +745,13 @@ class WxWindow extends WxEvtHandler {
   void _setSizeInternal( WxSize size ) 
   {
     if ((size.x == _size.x) && (size.y == _size.y)) return;
-    if (size.x > 0) {
+    if (size.x >= 0) {
       _size = WxSize( size.x, _size.y );
     } else {
       wxLogError( "_setSizeInternal called with negative width in ${(this).runtimeType}" );
       return;
     }
-    if (size.y > 0) {
+    if (size.y >= 0) {
       _size = WxSize( _size.x, size.y );
     } else {
       wxLogError( "_setSizeInternal called with negative height in ${(this).runtimeType}" );
