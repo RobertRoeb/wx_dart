@@ -43,8 +43,9 @@ class WxSpinCtrlDouble extends WxControl {
                     super.style = wxSP_ARROW_KEYS, double min = 0, double max = 100, double initial = 0, double inc = 0} ) {
       _min = min;
       _max = max;
-      _value = initial;
+      _value = initial.clamp( min, max );
       _increment= inc;
+      _controller.text = _format();
   }
 
   final TextEditingController _controller = TextEditingController();
@@ -52,7 +53,7 @@ class WxSpinCtrlDouble extends WxControl {
   late double _max;
   late double _value;
   late double _increment;
-  int _decimals = 18;
+  int _decimals = -1;   // -1: as many as the increment has
 
   /// Returns the min value from the range
   double getMin( ) {
@@ -72,24 +73,26 @@ class WxSpinCtrlDouble extends WxControl {
     _setState();
   }
 
-  /// Returns the number of decimals for rounding
+  /// Returns the number of decimals shown
   int getDigits( ) {
-    return _decimals;
+    return _digits();
   }
 
-  /// Sets the number of decimals for rounding
+  /// Sets the number of decimals shown
   void setDigits( int decimals ) {
     _decimals = decimals;
+    _setState();
   }
 
   /// Returns the increment (step wise increase). Default is 1.
   double getIncrement( ) {
-    return _increment;
+    return _increment > 0 ? _increment : 1.0;
   }
 
   /// Sets the increment (step wise increase)
   void setIncrement( double inc ) {
     _increment = inc;
+    _setState();
   }
 
   /// Returns current value
@@ -97,130 +100,74 @@ class WxSpinCtrlDouble extends WxControl {
     return _value;
   }
 
-  /// Sets the value
+  /// Sets the value. Does not send an event.
   void setValue( double value ) {
-    _value = value;
+    _value = value.clamp( _min, _max );
     _setState();
   }
 
   /// Returns the current value as a String, formatted with
   /// the number digits set by [setDigits].
   String getTextValue( ) {
-    return _value.toStringAsFixed(_decimals);
+    return _format();
+  }
+
+  // the digits set with setDigits(), otherwise those of the increment
+  int _digits() {
+    if (_decimals >= 0) return min( _decimals, 20 );
+    final text = getIncrement().toString();
+    if (!text.contains( '.' ) || text.contains( 'e' )) return 0;
+    return text.split( '.' )[1].replaceAll( RegExp( r'0+$' ), '' ).length;
+  }
+
+  String _format() => _value.toStringAsFixed( _digits() );
+
+  double _round( double v ) => double.parse( v.toStringAsFixed( _digits() ) );
+
+  // the user changed the value: update and send the event
+  void _changeByUser( double value ) {
+    if (value == _value) {
+      _setState();
+      return;
+    }
+    _value = value;
+    _setState();
+    final wxevent = WxSpinDoubleEvent( wxGetSpinCtrlDoubleEventType(), getId(), value: _value );
+    wxevent.setEventObject( this );
+    processEvent( wxevent );
+  }
+
+  void _step( int direction ) {
+    double v = _round( _value + direction * getIncrement() );
+    if (v > _max) v = (hasFlag( wxSP_WRAP ) && _value == _max) ? _min : _max;
+    if (v < _min) v = (hasFlag( wxSP_WRAP ) && _value == _min) ? _max : _min;
+    _changeByUser( v );
+  }
+
+  String _commit( String text ) {
+    // accept a decimal comma, too
+    final v = double.tryParse( text.trim().replaceAll( ',', '.' ) );
+    if (v != null) _changeByUser( _round( v ).clamp( _min, _max ) );
+    return _format();
   }
 
   @override
   Widget _build( BuildContext context )
   {
-    Widget finalWidget = 
-      InputQty(
-        initVal: _value,
-        minVal: _min,
-        maxVal: _max,
-        decimalPlaces: _decimals,
-        qtyFormProps: QtyFormProps(
-          controller: _controller,
-        ),
-        onQtyChanged: (value) {
-          if (value is int) {
-            _value = value.toDouble();
-          } else 
-          if (value is double) {
-            _value = value;
-          } else {
-            wxLogError( "wrong type" );
-            _value = _min;
-          }
-          _setState();
-          final wxevent = WxSpinDoubleEvent( wxGetSpinCtrlDoubleEventType(), getId(), value: _value );
-          wxevent.setEventObject(this);
-          processEvent(wxevent);
-        },
-        decoration: QtyDecorationProps(
-          // isDense: true,
-          // fillColor: Colors.grey,
-          qtyStyle: wxTheApp.isTouch() ? QtyStyle.classic : QtyStyle.btnOnRight,
-          /*
-          border: (hasFlag( wxBORDER_NONE ) || hasFlag( wxBORDER_SIMPLE )) 
-            ? InputBorder.none 
-            : UnderlineInputBorder(),
-          */
-            /*
-            : OutlineInputBorder( 
-              borderRadius: BorderRadius.circular(3.0),
-              borderSide: BorderSide(
-                width: 0.5,
-                color: wxTheApp.isDark() ? Colors.grey : Colors.black                
-              )
-              ), */
-          contentPadding: EdgeInsets.all((hasFlag( wxBORDER_NONE ) || hasFlag( wxBORDER_SIMPLE )) ? 0 : 10),
-          isBordered: true,
-          plusBtn: Padding(
-            padding: EdgeInsetsGeometry.only(right:5),
-            child: CustomPaint(
-              size: wxTheApp.isTouch() ? const Size(26, 20) : const Size(13, 10),
-              painter: TrianglePainter( true ),
-            )
-          ),
-          minusBtn: Padding(
-            padding: EdgeInsetsGeometry.only(right:5),
-            child: CustomPaint(
-              size: wxTheApp.isTouch() ? const Size(26, 20) : const Size(13, 10),
-              painter: TrianglePainter( false ),
-            )
-          ),
-        ),
-      );
-
-      _focusNode ??= FocusNode();
-      finalWidget = Focus (
-        focusNode: _focusNode,
-        autofocus: true,
-        onFocusChange: (enter) => _sendFocusEvents(enter),
-        onKeyEvent: (node, event)
-        {
-          if ((event is KeyDownEvent) || (event is KeyRepeatEvent)) 
-          {
-            if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-              if (_value >= _max) {
-                if (!hasFlag(wxSP_WRAP)) {
-                  return KeyEventResult.handled;    
-                }
-                _value = _min; 
-              } else {
-                _value += _increment;
-                if (_value > _max) {
-                  _value = _max;
-                }
-              }
-            } else 
-            if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-              if (_value <= _min) {
-                if (!hasFlag(wxSP_WRAP)) {
-                  return KeyEventResult.handled;    
-                }
-                _value = _min; 
-              } else {
-                _value -= _increment;
-                if (_value < _min) {
-                  _value = _min;
-                }
-              }
-            } else {
-              return KeyEventResult.ignored;
-            }
-            _controller.text = "$_value";
-            _setState();
-            final wxevent = WxSpinDoubleEvent( wxGetSpinCtrlDoubleEventType(), getId(), value: _value );
-            wxevent.setEventObject(this);
-            processEvent(wxevent);
-            return KeyEventResult.handled;      
-          }
-          return KeyEventResult.ignored;
-        },
-        child: finalWidget
-      );
-
-    return _buildControl(context, finalWidget );
+    _focusNode ??= FocusNode();
+    return _buildControl( context, _WxSpinField(
+      controller: _controller,
+      focusNode: _focusNode!,
+      text: _format(),
+      enabled: isEnabled(),
+      bordered: !(hasFlag( wxBORDER_NONE ) || hasFlag( wxBORDER_SIMPLE )),
+      arrowKeys: hasFlag( wxSP_ARROW_KEYS ),
+      allowed: RegExp( _min < 0 ? r'^-?\d*[.,]?\d*$' : r'^\d*[.,]?\d*$' ),
+      keyboardType: TextInputType.numberWithOptions( signed: _min < 0, decimal: true ),
+      onStep: _step,
+      onCommit: _commit,
+      onFocusChange: _sendFocusEvents,
+      bestWidth: _spinBestWidth( this, [ _min.toStringAsFixed( _digits() ), _max.toStringAsFixed( _digits() ) ] ),
+    ) );
   }
 }

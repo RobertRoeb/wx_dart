@@ -57,7 +57,8 @@ class WxSpinCtrl extends WxControl {
   WxSpinCtrl( super.parent, super.id, String value, { super.pos, super.size, super.style = wxSP_ARROW_KEYS, int min = 0, int max = 100, int initial = 0 } ) {
       _min = min;
       _max = max;
-      _value = initial;
+      _value = initial.clamp( min, max );
+      _controller.text = _format();
   }
 
   final TextEditingController _controller = TextEditingController();
@@ -112,122 +113,297 @@ class WxSpinCtrl extends WxControl {
     return _value;
   }
 
-  /// Sets the value
+  /// Sets the value. Does not send an event.
   void setValue( int value ) {
-    _value = value;
+    _value = value.clamp( _min, _max );
     _setState();
   }
 
   /// Returns the value as a String
   String getTextValue( ) {
-    return "$_value";
+    return _format();
   }
 
   /// Set text value in text field. Does nothing in wxDart Flutter.
   void setTextValue( String value ) {
   }
 
+  String _format() => "$_value";
+
+  // wide enough for the longest number in the range plus the buttons
+  double _bestWidth() => _spinBestWidth( this, [ "$_min", "$_max" ] );
+
+  // the user changed the value: update and send the event
+  void _changeByUser( int value ) {
+    if (value == _value) {
+      _setState();
+      return;
+    }
+    _value = value;
+    _setState();
+    final wxevent = WxSpinEvent( wxGetSpinCtrlEventType(), getId() );
+    wxevent.setPosition( _value );
+    wxevent.setEventObject( this );
+    processEvent( wxevent );
+  }
+
+  void _step( int direction ) {
+    final inc = _increment > 0 ? _increment : 1;
+    int v = _value + direction * inc;
+    if (v > _max) v = (hasFlag( wxSP_WRAP ) && _value == _max) ? _min : _max;
+    if (v < _min) v = (hasFlag( wxSP_WRAP ) && _value == _min) ? _max : _min;
+    _changeByUser( v );
+  }
+
+  String _commit( String text ) {
+    final v = int.tryParse( text.trim() );
+    if (v != null) _changeByUser( v.clamp( _min, _max ) );
+    return _format();
+  }
+
   @override
   Widget _build( BuildContext context )
   {
-    Widget finalWidget = 
-      InputQty(
-        initVal: _value,
-        minVal: _min,
-        maxVal: _max,
-        decimalPlaces: 0,
-        qtyFormProps: QtyFormProps(
-          controller: _controller,
-        ),
-        onQtyChanged: (value) {
-          int v = value.floor();
-          _value = v;
-          _setState();
-          final wxevent = WxSpinEvent( wxGetSpinCtrlEventType(), getId() );
-          wxevent.setPosition(_value);
-          wxevent.setEventObject(this);
-          processEvent(wxevent);
-        },
-        decoration: QtyDecorationProps(
-          // isDense: true,
-          // fillColor: Colors.grey,
-          qtyStyle: wxTheApp.isTouch() ? QtyStyle.classic : QtyStyle.btnOnRight,
-          /*
-          border: (hasFlag( wxBORDER_NONE ) || hasFlag( wxBORDER_SIMPLE )) 
-            ? InputBorder.none 
-            : UnderlineInputBorder(), 
-          */
-            /*
-            : OutlineInputBorder( 
-              borderRadius: BorderRadius.circular(3.0),
-              borderSide: BorderSide(
-                width: 0.5,
-                color: wxTheApp.isDark() ? Colors.grey : Colors.black                
-              )
-              ), */
-          contentPadding: EdgeInsets.all((hasFlag( wxBORDER_NONE ) || hasFlag( wxBORDER_SIMPLE )) ? 0 : 10),
-          isBordered: true,
-          plusBtn: Padding(
-            padding: EdgeInsetsGeometry.only(right:5),
-            child: CustomPaint(
-              size: wxTheApp.isTouch() ? const Size(26, 20) : const Size(13, 10), 
-              painter: TrianglePainter( true ),
-            )
-          ),
-          minusBtn: Padding(
-            padding: EdgeInsetsGeometry.only(right:5),
-            child: CustomPaint(
-              size: wxTheApp.isTouch() ? const Size(26, 20) : const Size(13, 10),
-              painter: TrianglePainter( false ),
-            )
-          ),
-        ),
-      );
+    _focusNode ??= FocusNode();
+    return _buildControl( context, _WxSpinField(
+      controller: _controller,
+      focusNode: _focusNode!,
+      text: _format(),
+      enabled: isEnabled(),
+      bordered: !(hasFlag( wxBORDER_NONE ) || hasFlag( wxBORDER_SIMPLE )),
+      arrowKeys: hasFlag( wxSP_ARROW_KEYS ),
+      allowed: RegExp( _min < 0 ? r'^-?\d*$' : r'^\d*$' ),
+      keyboardType: TextInputType.numberWithOptions( signed: _min < 0 ),
+      onStep: _step,
+      onCommit: _commit,
+      onFocusChange: _sendFocusEvents,
+      bestWidth: _bestWidth(),
+    ) );
+  }
+}
 
-      _focusNode ??= FocusNode();
-      finalWidget = Focus (
-        focusNode: _focusNode,
-        autofocus: true,
-        onFocusChange: (enter) => _sendFocusEvents(enter),
-        onKeyEvent: (node, event)
-        {
-          if ((event is KeyDownEvent) || (event is KeyRepeatEvent)) 
-          {
-            if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-              if (_value == _max) {
-                if (!hasFlag(wxSP_WRAP)) {
-                  return KeyEventResult.handled;    
-                }
-                _value = _min; 
-              } else {
-                _value++;
-              }
-            } else 
-            if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-              if (_value == _min) {
-                if (!hasFlag(wxSP_WRAP)) {
-                  return KeyEventResult.handled;    
-                }
-                _value = _max; 
-              } else {
-                _value--;
-              }
-            } else {
-              return KeyEventResult.ignored;
-            }
-            _controller.text = "$_value";
-            _setState();
-            final wxevent = WxSpinEvent( wxGetSpinCtrlEventType(), getId() );
-            wxevent.setEventObject(this);
-            wxevent.setPosition(_value);
-            processEvent(wxevent);
-            return KeyEventResult.handled;      
-          }
-          return KeyEventResult.ignored;
-        },
-        child: finalWidget
-      );
+// ------------------------- _WxSpinField ----------------------
 
-    return _buildControl(context, finalWidget );
+double _spinBestWidth( WxWindow win, List<String> texts ) {
+  double text = 0;
+  for (final t in texts) {
+    text = max( text, win.getTextExtent( '${t}0' ).x.toDouble() );
+  }
+  if (wxTheApp.isTouch()) {
+    // the text field uses a bigger font on touch devices and has the
+    // padding of the outline border; two buttons of 44 pixels
+    return max( 2 * 44 + 72, text * 1.3 + 40 + 2 * 44 );
+  }
+  // text field padding plus two small buttons above each other
+  return max( 64, text + 18 + 16 );
+}
+
+/// The widget used by [WxSpinCtrl] and [WxSpinCtrlDouble]: a text field
+/// with two small arrow buttons on the right (desktop) or big buttons on
+/// both sides (touch). The buttons repeat when held.
+///
+/// The typed text is committed with Enter or when the field loses the
+/// focus; [onCommit] returns the text to show then (the formatted value,
+/// or the old value if the text was invalid).
+class _WxSpinField extends StatefulWidget {
+  const _WxSpinField( {
+    required this.controller,
+    required this.focusNode,
+    required this.text,
+    required this.enabled,
+    required this.bordered,
+    required this.arrowKeys,
+    required this.allowed,
+    required this.keyboardType,
+    required this.onStep,
+    required this.onCommit,
+    required this.onFocusChange,
+    required this.bestWidth,
+  } );
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final String text;
+  final bool enabled;
+  final bool bordered;
+  final bool arrowKeys;
+  final RegExp allowed;
+  final TextInputType keyboardType;
+  final void Function( int direction ) onStep;
+  final String Function( String text ) onCommit;
+  final void Function( bool focused ) onFocusChange;
+  final double bestWidth;
+
+  @override
+  State<_WxSpinField> createState() => _WxSpinFieldState();
+}
+
+class _WxSpinFieldState extends State<_WxSpinField> {
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.controller.text != widget.text) widget.controller.text = widget.text;
+  }
+
+  @override
+  void didUpdateWidget( _WxSpinField oldWidget ) {
+    super.didUpdateWidget( oldWidget );
+    // the value changed (by the buttons, the arrow keys or setValue()).
+    // While the user is typing, the value doesn't change, so typed text
+    // is not overwritten.
+    if (widget.text != oldWidget.text || !widget.focusNode.hasFocus) {
+      _setText( widget.text );
+    }
+  }
+
+  void _setText( String text ) {
+    if (widget.controller.text == text) return;
+    widget.controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed( offset: text.length ) );
+  }
+
+  void _commit() {
+    _setText( widget.onCommit( widget.controller.text ) );
+  }
+
+  void _step( int direction ) {
+    if (!widget.enabled) return;
+    // take what was typed into account first
+    if (widget.controller.text != widget.text) _commit();
+    widget.onStep( direction );
+  }
+
+  @override
+  Widget build( BuildContext context ) {
+    final touch = wxTheApp.isTouch();
+    final allowed = widget.allowed;
+
+    final field = TextField(
+      controller: widget.controller,
+      focusNode: widget.focusNode,
+      enabled: widget.enabled,
+      keyboardType: widget.keyboardType,
+      textAlign: touch ? TextAlign.center : TextAlign.start,
+      textAlignVertical: TextAlignVertical.center,
+      maxLines: 1,
+      inputFormatters: [
+        TextInputFormatter.withFunction( (oldValue, newValue) =>
+          allowed.hasMatch( newValue.text ) ? newValue : oldValue ),
+      ],
+      decoration: widget.bordered
+        ? InputDecoration(
+            isDense: true,
+            border: touch ? OutlineInputBorder( borderRadius: BorderRadius.circular( 8.0 ) ) : null,
+          )
+        : const InputDecoration.collapsed( hintText: '' ),
+      onSubmitted: (_) => _commit(),
+    );
+
+    final Widget content;
+    if (touch) {
+      content = Row( children: [
+        _WxSpinButton( up: false, size: const Size( 44, 44 ), triangle: const Size( 26, 20 ), enabled: widget.enabled, onStep: () => _step( -1 ) ),
+        Expanded( child: field ),
+        _WxSpinButton( up: true, size: const Size( 44, 44 ), triangle: const Size( 26, 20 ), enabled: widget.enabled, onStep: () => _step( 1 ) ),
+      ] );
+    } else {
+      content = Row( children: [
+        Expanded( child: field ),
+        Column( mainAxisSize: MainAxisSize.min, children: [
+          _WxSpinButton( up: true, size: const Size( 18, 13 ), triangle: const Size( 11, 8 ), enabled: widget.enabled, onStep: () => _step( 1 ) ),
+          _WxSpinButton( up: false, size: const Size( 18, 13 ), triangle: const Size( 11, 8 ), enabled: widget.enabled, onStep: () => _step( -1 ) ),
+        ] ),
+      ] );
+    }
+
+    return Focus(
+      // only listens, the focus goes to the text field
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (focused) {
+        if (!focused) _commit();
+        widget.onFocusChange( focused );
+      },
+      onKeyEvent: (node, event) {
+        if (!widget.arrowKeys) return KeyEventResult.ignored;
+        if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+        if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+          _step( 1 );
+          return KeyEventResult.handled;
+        }
+        if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+          _step( -1 );
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      // A Row with an Expanded child needs a bounded width, and sizers like
+      // WxFlexGridSizer ask for the intrinsic width (which a LayoutBuilder
+      // can't answer). A sizer item with wxEXPAND or an explicit size gives
+      // tight constraints, which override this width.
+      child: SizedBox( width: widget.bestWidth, child: content ),
+    );
+  }
+}
+
+/// A small arrow button which repeats while it is held down
+class _WxSpinButton extends StatefulWidget {
+  const _WxSpinButton( { required this.up, required this.size, required this.triangle, required this.enabled, required this.onStep } );
+
+  final bool up;
+  final Size size;
+  final Size triangle;
+  final bool enabled;
+  final VoidCallback onStep;
+
+  @override
+  State<_WxSpinButton> createState() => _WxSpinButtonState();
+}
+
+class _WxSpinButtonState extends State<_WxSpinButton> {
+  Timer? _timer;
+
+  void _start() {
+    if (!widget.enabled) return;
+    widget.onStep();
+    _timer?.cancel();
+    _timer = Timer( const Duration( milliseconds: 400 ), () {
+      _timer = Timer.periodic( const Duration( milliseconds: 70 ), (_) => widget.onStep() );
+    } );
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build( BuildContext context ) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.basic,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _start(),
+        onTapUp: (_) => _stop(),
+        onTapCancel: _stop,
+        child: SizedBox.fromSize(
+          size: widget.size,
+          child: Center(
+            child: Opacity(
+              opacity: widget.enabled ? 1.0 : 0.38,
+              child: CustomPaint( size: widget.triangle, painter: TrianglePainter( widget.up, border: 0 ) ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
