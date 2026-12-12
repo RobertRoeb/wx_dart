@@ -163,7 +163,9 @@ class WxComboBox extends WxItemContainer {
     for (final item in _items) {
       width = max( width, _jsMeasureText( font, item.text ).w.ceil() );
     }
-    return WxSize( width + (_hasBitmaps() ? 70 : 46), 28 );
+    // the arrow is 40 instead of 24 pixels wide in touch mode, see wxc.css
+    final touch = wxTheApp.isTouch();
+    return WxSize( width + (_hasBitmaps() ? 70 : 46) + (touch ? 16 : 0), touch ? 44 : 28 );
   }
 
   bool _hasBitmaps() => _items.any( (item) => item.bitmap != null );

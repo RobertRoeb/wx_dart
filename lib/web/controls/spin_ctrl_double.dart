@@ -68,13 +68,16 @@ class WxSpinCtrlDouble extends WxControl {
   @override
   String get _jsKind => 'spin';
 
+  // The step of the field is the increment (default 1), also if more
+  // digits are shown: the arrows step by the increment, as in wxWidgets.
   void _update() {
-    _jsSpinSet( _handle, _min, _max, _decimals > 0 ? 1 / pow( 10, _decimals ) : _increment, getTextValue() );
+    _jsSpinSet( _handle, _min, _max, _increment, getTextValue() );
   }
 
   @override
   WxSize _doGetBestSize() {
-    return const WxSize( 100, 28 );
+    // in touch mode with two buttons of 44 pixels, see wxc.css
+    return wxTheApp.isTouch() ? const WxSize( 190, 44 ) : const WxSize( 100, 28 );
   }
 
   @override

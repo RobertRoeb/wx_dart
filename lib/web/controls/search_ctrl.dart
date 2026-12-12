@@ -73,7 +73,7 @@ class WxSearchCtrl extends WxTextEntry {
 
   @override
   WxSize _doGetBestSize() {
-    return const WxSize( 180, 28 );
+    return WxSize( 180, wxTheApp.isTouch() ? 44 : 28 );
   }
 
   /// Returns true if search button is visible

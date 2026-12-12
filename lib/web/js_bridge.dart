@@ -419,6 +419,9 @@ external void _jsInfoBar(int frameId, String message, int duration, int style, S
 @JS('wxc.isTouch')
 external bool _jsIsTouch();
 
+@JS('wxc.setTouchClass')
+external bool _jsSetTouchClass(bool on);
+
 @JS('wxc.fontScale')
 external double _jsFontScale();
 

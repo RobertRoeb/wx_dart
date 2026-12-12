@@ -597,6 +597,38 @@ html.wxc-drag-none, html.wxc-drag-none * { cursor: no-drop !important; }
 .wxc-search-go svg { fill: currentColor; }
 .wxc-search-go:hover, .wxc-search-cancel:hover { opacity: 1; background: var(--wxc-hover); }
 
+/* ----------------------------------------------------------- spin control */
+
+/* A number field with our own buttons instead of the browser's (which are
+   tiny and snap to multiples of the step): on the desktop two small ones
+   above each other inside the field, in touch mode big ones on both sides. */
+.wxc-spinbox { position: absolute; display: flex; align-items: stretch; width: 90px; height: 28px; }
+.wxc-spinbox > .wxc-spin { position: static; flex: 1 1 auto; min-width: 0; width: auto; height: 100%;
+  box-sizing: border-box; text-align: right; padding-right: 26px; -moz-appearance: textfield; appearance: textfield; }
+.wxc-spinbox > .wxc-spin::-webkit-inner-spin-button,
+.wxc-spinbox > .wxc-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* values between the steps are fine (e.g. 1.25 with an increment of 1) */
+.wxc-spin:invalid, .wxc-spin:user-invalid { box-shadow: none; }
+.wxc-spin-btn { position: absolute; right: 1px; width: 20px; height: calc(50% - 1px); padding: 0; font: inherit;
+  color: var(--wxc-fg); background: none; border: none; border-left: 1px solid var(--wxc-border); cursor: pointer; }
+.wxc-spin-up { top: 1px; border-radius: 0 4px 0 0; }
+.wxc-spin-down { bottom: 1px; border-radius: 0 0 4px 0; }
+.wxc-spin-btn:hover { background: var(--wxc-hover); }
+.wxc-spin-btn:active { filter: brightness(0.92); }
+.wxc-spin-btn:disabled { opacity: 0.5; cursor: default; }
+.wxc-spin-btn::before { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px;
+  border: solid var(--wxc-fg); border-width: 0 1.5px 1.5px 0; opacity: 0.75; }
+.wxc-spin-down::before { transform: translate(-50%, -70%) rotate(45deg); }
+.wxc-spin-up::before { transform: translate(-50%, -30%) rotate(225deg); }
+
+html.wxc-touch .wxc-spinbox { height: 44px; gap: 4px; }
+html.wxc-touch .wxc-spinbox > .wxc-spin { text-align: center; padding-right: 7px; }
+html.wxc-touch .wxc-spin-btn { position: relative; right: auto; top: auto; bottom: auto; width: auto; height: auto;
+  flex: 0 0 44px; background: var(--wxc-panel); border: 1px solid var(--wxc-border); border-radius: 5px; }
+html.wxc-touch .wxc-spin-btn::before { width: 9px; height: 9px; border-width: 0 2px 2px 0; opacity: 0.8; }
+html.wxc-touch .wxc-spin-down::before { transform: translate(-50%, -75%) rotate(45deg); }
+html.wxc-touch .wxc-spin-up::before { transform: translate(-50%, -25%) rotate(225deg); }
+
 /* -------------------------------------------------------------- combo box */
 
 .wxc-combo { position: absolute; display: flex; align-items: center; width: 160px; height: 28px;
@@ -711,6 +743,23 @@ html.wxc-touch .wxc-nav-bar { height: 80px; padding: 6px 0 8px; }
 html.wxc-touch .wxc-nav-item { font-size: 13px; gap: 4px; min-width: 48px; }
 html.wxc-touch #wxc-root .wxc-nav-item .wxc-book-icon { padding: 4px 20px; }
 html.wxc-touch .wxc-tool-arrow { min-width: 24px; }
+
+/* touch mode (WxApp.isTouch): controls big enough for fingers. The best
+   sizes are measured from these rules, except for the combo box, spin and
+   search controls, whose best sizes are set in Dart. */
+html.wxc-touch .wxc-button,
+html.wxc-touch input.wxc-text,
+html.wxc-touch .wxc-choice,
+html.wxc-touch .wxc-combo,
+html.wxc-touch .wxc-search { height: 44px; }
+html.wxc-touch .wxc-combo-arrow { width: 40px; }
+html.wxc-touch .wxc-combo-arrow::before { left: 15px; top: 15px; }
+html.wxc-touch .wxc-combo-open .wxc-combo-arrow::before { top: 19px; }
+html.wxc-touch .wxc-combo-item { min-height: 48px; box-sizing: border-box; padding: 4px 16px; }
+html.wxc-touch .wxc-lb-item { min-height: 44px; display: flex; align-items: center; }
+/* three items of 44 pixels plus padding and border (the default 120 pixels
+   show about five items on the desktop) */
+html.wxc-touch .wxc-listbox { height: 138px; }
 
 /* floating action button */
 .wxc-window.wxc-fab, .wxc-button.wxc-fab {

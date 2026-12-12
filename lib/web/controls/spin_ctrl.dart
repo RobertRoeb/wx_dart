@@ -80,7 +80,8 @@ class WxSpinCtrl extends WxControl {
 
   @override
   WxSize _doGetBestSize() {
-    return const WxSize( 90, 28 );
+    // in touch mode with two buttons of 44 pixels, see wxc.css
+    return wxTheApp.isTouch() ? const WxSize( 180, 44 ) : const WxSize( 90, 28 );
   }
 
   @override

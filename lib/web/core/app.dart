@@ -243,6 +243,17 @@ class WxApp extends WxEvtHandler {
 
 // ------------------------- idle processing ----------------------
 
+/// Keeps the CSS class wxc-touch (larger controls for fingers) in line
+/// with [WxApp.isTouch], which an app may override. If it changes, e.g.
+/// because the browser window became narrower than 700 pixels, all best
+/// sizes depend on it and are recalculated.
+void _updateTouchClass() {
+  if (!_jsSetTouchClass(wxTheApp.isTouch())) return;
+  for (final window in List<WxWindow>.of(_windowsByHandle.values)) {
+    window.invalidateBestSize();
+  }
+}
+
 bool _idleScheduled = false;
 
 void _scheduleIdle() {
@@ -255,6 +266,7 @@ void _runIdle() {
   _idleScheduled = false;
   bool more = false;
 
+  _updateTouchClass();
   _doPendingLayouts();
 
   for (final tlw in List<WxTopLevelWindow>.of(_topLevelWindows)) {
