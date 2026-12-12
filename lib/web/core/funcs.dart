@@ -93,6 +93,14 @@ class WxStandardPaths {
   }
 
 
+  /// Returns the directory where documents should be stored.
+  ///
+  /// There is none in a browser: returns an empty string. Use
+  /// WxBrowserFileStore or a cloud store instead.
+  String getDocumentsDir( ) {
+    return '';
+  }
+
   /// wxDart Web only: changes the URL prefix for assets,
   /// e.g. to a CDN.
   static void setResourcesDir(String urlPrefix) {
