@@ -8,7 +8,7 @@ const int wxDART_MAJOR_VERSION = 0;
 /// wxDart minor version
 const int wxDART_MINOR_VERSION = 9;
 /// wxDart micro version
-const int wxDART_MICRO_VERSION = 36;
+const int wxDART_MICRO_VERSION = 38;
 
 
 // ------------- constants that don't belong to a single class ------------
@@ -775,6 +775,15 @@ const int  wxFRAME_FLOAT_ON_PARENT             = 0x0008;  // Always above its pa
 
 
 const int  wxDIALOG_NO_PARENT                  = 0x00000020;  // Don't make owned by apps top window
+
+/// wxDart only: on touch devices, show the dialog modally in full screen
+/// (like a page with a "<" back button) instead of as a bottom sheet.
+/// Without it, wxDart chooses full screen for dialogs with deeply nested
+/// content. Ignored on the desktop and by wxDart Native.
+///
+/// Bit 8 is free for dialogs in wxWidgets (for frames, it is
+/// wxFRAME_NO_WINDOW_MENU, which this is not used with). Bit 0 is wxCENTRE.
+const int  wxDIALOG_TOUCH_FULLSCREEN           = 0x00000100;
 
 const int  wxDEFAULT_DIALOG_STYLE              = (wxCAPTION | wxSYSTEM_MENU | wxCLOSE_BOX);
 
