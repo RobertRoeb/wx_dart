@@ -84,13 +84,29 @@ abstract class WxTextEntry extends WxControl {
     _textEditingController.text = value;
   }
 
-  /// Add text at current insertion point
-  void writeText( String text ) {
-    int pos = _textEditingController.selection.baseOffset;
-    _textEditingController.text.replaceRange(pos, pos, text );
-    _textEditingController.selection = TextSelection(baseOffset: pos+text.length, extentOffset: pos+text.length );
+  // Replaces the text between [from] and [to] (exclusive) with [text] and
+  // puts the insertion point behind it. Strings are immutable in Dart, so
+  // the result of replaceRange() has to be put back into the controller.
+  void _replaceRange( int from, int to, String text ) {
+    final old = _textEditingController.text;
+    from = from.clamp( 0, old.length );
+    to = to.clamp( from, old.length );
+    _textEditingController.value = TextEditingValue(
+      text: old.replaceRange( from, to, text ),
+      selection: TextSelection.collapsed( offset: from + text.length ) );
     _setState();
     _sendTextEvent( _textEditingController.text );
+  }
+
+  /// Add text at current insertion point, replacing the selection
+  void writeText( String text ) {
+    final selection = _textEditingController.selection;
+    if (selection.isValid) {
+      _replaceRange( selection.start, selection.end, text );
+    } else {
+      final length = _textEditingController.text.length;
+      _replaceRange( length, length, text );
+    }
   }
 
   /// Same as [setValue]
@@ -112,31 +128,37 @@ abstract class WxTextEntry extends WxControl {
     _setState();
   }
 
-  /// Set selection as specified
+  /// Selects the text from [from] up to, but not including, [to] as in
+  /// wxWidgets. [from] and [to] both -1 select all text, [to] alone -1
+  /// selects up to the end.
   void setSelection( int from, int to ) {
-    _textEditingController.selection = TextSelection(baseOffset: from, extentOffset: to+1 );
+    final length = _textEditingController.text.length;
+    if (from < 0 && to < 0) {
+      from = 0;
+      to = length;
+    }
+    // as in wxDart Web: -1 for [to] means the end of the text
+    if (to < 0) to = length;
+    _textEditingController.selection = TextSelection(
+      baseOffset: from.clamp( 0, length ), extentOffset: to.clamp( 0, length ) );
     _setState();
   }
 
   /// Returns current selection
   String getStringSelection( ) {
-    int from = _textEditingController.selection.start;
-    int to = _textEditingController.selection.end;
-    return _textEditingController.text.substring( from, to );
+    final selection = _textEditingController.selection;
+    if (!selection.isValid) return '';
+    return _textEditingController.text.substring( selection.start, selection.end );
   }
 
   /// Removes specified text
   void remove( int from, int to ) {
-    _textEditingController.text.replaceRange(from, to, "" );
-    _setState();
-    _sendTextEvent( _textEditingController.text );
+    _replaceRange( from, to, "" );
   }
 
   /// Replaces specified text with [value]
   void replace( int from, int to, String value ) {
-    _textEditingController.text.replaceRange(from, to, value );
-    _setState();
-    _sendTextEvent( _textEditingController.text );
+    _replaceRange( from, to, value );
   }
 
   /// Makes the control editable
@@ -186,9 +208,8 @@ abstract class WxTextEntry extends WxControl {
     final text = getStringSelection();
     if (text.isEmpty) return;
     Clipboard.setData(ClipboardData(text: text ));
-    final from = _textEditingController.selection.start;
-    final to = _textEditingController.selection.end;
-    _textEditingController.text.replaceRange(from, to, "" );
+    final selection = _textEditingController.selection;
+    _replaceRange( selection.start, selection.end, "" );
   }
 
   /// Paste from clipboard and replaces the current selection with it
