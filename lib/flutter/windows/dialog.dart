@@ -15,10 +15,13 @@ part of '../../wx_dart.dart';
 /// using [showModal], no other window or frame on screen can receive any input such as mouse clicks.
 /// 
 /// On small mobile devices, dialogs can be implemented either as a sheet appearing from the bottom
-/// or a window filling out most of the screen.
+/// or a window filling out most of the screen. wxDart Web and wxDart Flutter on mobile devices
+/// make an attempt to guess if the dialog needs to be full screen (based on hierarchy of windows),
+/// but you can also force a full screen (not using a bottom sheet) using the wxDIALOG_TOUCH_FULLSCREEN
+/// style flag.
 /// 
 /// On some platforms, a [WxDialog] will be automatically centred on its parent if no position
-/// is given (Linux, Flutter) whereas on others platforms you need to  call [centreOnParent]
+/// is given (Linux, Flutter) whereas on others platforms you need to call [centreOnParent]
 /// after a call to [setSizer] or [setSizerAndFit]. When centering the dialog on the parent,
 /// the algorithm can only take into account the control dimensions that are known at that time
 /// but e.g. a [WxStaticBitmap] will load its bitmap asynchronously and therefore initially assumes
@@ -30,12 +33,13 @@ part of '../../wx_dart.dart';
 /// 
 /// [WxDialog] provides a way to place standard buttons at the bottom of the dialog and their
 /// ordering will be done in platform dependent way, using the [createStdDialogButtonSizer] method.
+/// On mobile platforms, button will often be places in the titlebar.
 /// 
 /// [wxDEFAULT_DIALOG_STYLE] is defined as (wxCAPTION | wxSYSTEM_MENU | wxCLOSE_BOX). You
 /// way choose different style flags on mobile devices, where a caption is unusual (and system
 /// menus and close boxes don't exist).
 /// 
-/// wxDart (Flutter and Native) uses events ([WxInitDialogEvent] and [WxDialogValidateEvent])
+/// wxDart (Flutter, Native and Web) uses events ([WxInitDialogEvent] and [WxDialogValidateEvent])
 /// to inform about when to transfer data to/from the dialog and when to validate input (see below).
 /// 
 /// Dialogs are most often closed with a button having a standard id like [wxID_OK] or [wxID_CANCEL]
@@ -473,7 +477,10 @@ class WxDialog extends WxTopLevelWindow {
 
   void showModal( void Function( int, dynamic )? onReturn )
   {
-    if (wxTheApp.isTouch() && _isNumberOfAncestorGreaterThan(this,4,0))
+    // on touch devices, dialogs with much content (or with the style
+    // wxDIALOG_TOUCH_FULLSCREEN) are shown in full screen, others as a
+    // bottom sheet
+    if (wxTheApp.isTouch() && (hasFlag(wxDIALOG_TOUCH_FULLSCREEN) || _isNumberOfAncestorGreaterThan(this,4,0)))
     {
       final ok = findWindow( wxID_OK );
       if (ok != null) {
@@ -608,7 +615,11 @@ class WxDialog extends WxTopLevelWindow {
             _hasSentInitEvent = true;
           }
           return  
-          _buildTLW( parentContext, Material( type: MaterialType.transparency, child:
+          _buildTLW( parentContext, 
+            // Material controls (DropdownButton of WxChoice, ink effects)
+            // need a Material ancestor. showModalBottomSheet() and the
+            // Scaffold of full-screen dialogs provide one, showDialog() not.
+            Material( type: MaterialType.transparency, child:
             FloatingDialog(
               onClose:() {
                 _endDialog( wxID_CANCEL );

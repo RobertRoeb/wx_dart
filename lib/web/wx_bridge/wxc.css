@@ -217,6 +217,21 @@ html, body {
 .wxc-sheet-action:active { background: rgba(0, 0, 0, 0.12); }
 @keyframes wxc-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
+/* full screen: a modal dialog on touch devices that covers the whole
+   screen, like a page with a "<" back button (wxDIALOG_TOUCH_FULLSCREEN) */
+.wxc-backdrop.wxc-fullscreen { align-items: stretch; justify-content: stretch; }
+.wxc-fullscreen > .wxc-dialog {
+  width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+  border-radius: 0; padding: 0; box-shadow: none;
+  animation: wxc-fullscreen-in 0.22s ease-out;
+}
+.wxc-fullscreen > .wxc-dialog > .wxc-client { flex: 1 1 auto; }
+.wxc-fullscreen .wxc-titlebar { border-radius: 0; cursor: default; }
+.wxc-sheet-action.wxc-sheet-back { position: relative; width: 48px; padding: 0; }
+.wxc-sheet-back::before { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 11px;
+  border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: translate(-30%, -50%) rotate(45deg); }
+@keyframes wxc-fullscreen-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
 /* --------------------------------------------------------- controls */
 
 .wxc-button {

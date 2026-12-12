@@ -74,7 +74,8 @@ class WxDialog extends WxTopLevelWindow {
   int _affirmativeId = wxID_OK;
   int _escapeId = wxID_CANCEL;
   bool _isModal = false;
-  bool _asSheet = false;   // shown as a bottom sheet
+  bool _asSheet = false;   // shown as a bottom sheet (or in full screen)
+  bool _asFullScreen = false;   // shown in full screen on a touch device
   int? _sheetContentHeight; // height of the content of a sheet that is higher than the screen
   bool _hasSentInitEvent = false;
   void Function(int, dynamic)? _onReturn;
@@ -280,6 +281,10 @@ class WxDialog extends WxTopLevelWindow {
   /// the height given to the dialog
   void _fitSheet() {
     final screen = _jsScreenSize();
+    if (_asFullScreen) {
+      _fitFullScreen(screen.w, screen.h);
+      return;
+    }
     final total = screen.w > _kSheetFullWidthUpTo ? _kSheetMaxWidth : screen.w;
     final cw = max(1, total - _kSheetPaddingX);
     int ch;
@@ -301,6 +306,35 @@ class WxDialog extends WxTopLevelWindow {
     _clientSize = WxSize(cw, max(1, ch));
     _jsSetRect(_handle, -1, -1, cw, _clientSize.y);
     layout();
+  }
+
+  /// In full screen, the dialog takes the whole screen; content that is
+  /// higher scrolls (see layout())
+  void _fitFullScreen(int w, int h) {
+    final cw = max(1, w);
+    final available = max(1, h - _kSheetTitleHeight);
+    final sizer = _sizer;
+    int content = available;
+    if (sizer != null) {
+      sizer.informFirstDirection(wxHORIZONTAL, cw, -1);
+      content = sizer.getMinSize().y;
+    }
+    _sheetContentHeight = content > available ? content : null;
+    _clientSize = WxSize(cw, available);
+    _jsSetRect(_handle, -1, -1, cw, available);
+    layout();
+  }
+
+  /// Like wxDart Flutter: on touch devices, dialogs with deeply nested
+  /// content are shown in full screen
+  static bool _isNestedDeeperThan(WxWindow window, int levels, int depth) {
+    depth++;
+    if (depth > levels) return true;
+    for (final child in window._children) {
+      if (!child.isShown() || child is WxTopLevelWindow || child is WxButton) continue;
+      if (_isNestedDeeperThan(child, levels, depth)) return true;
+    }
+    return false;
   }
 
   /// Lays out the children; in a bottom sheet whose content is higher than
@@ -329,6 +363,15 @@ class WxDialog extends WxTopLevelWindow {
       actions.add({'handle': button._handle, 'side': side, 'label': button.getLabelText(), 'help': help});
       button.hide();
     }
+    if (_asFullScreen) {
+      // a "<" back button on the left, which closes the dialog like the
+      // escape key; the cancelling button itself is not needed then
+      actions.add({'back': true, 'side': 0, 'label': 'Back'});
+      final escape = findWindow(getEscapeId() == wxID_ANY ? wxID_CANCEL : getEscapeId());
+      if (escape is WxButton) escape.hide();
+      take(wxID_HELP, 0, help: true);
+      take(wxID_NO, 1);
+    }
     // cancelling buttons and help on the left, confirming ones on the right
     take(getEscapeId(), 0);
     take(wxID_NO, 0);
@@ -350,14 +393,17 @@ class WxDialog extends WxTopLevelWindow {
   void showModal(void Function(int, dynamic)? onReturn) {
     _onReturn = onReturn;
     _isModal = true;
-    // on touch devices, as in wxDart Flutter, a bottom sheet
-    _asSheet = wxTheApp.isTouch();
+    // on touch devices, as in wxDart Flutter, a bottom sheet, or full
+    // screen for dialogs with much content
+    final touch = wxTheApp.isTouch();
     _sendInitDialog();
+    _asFullScreen = touch && (hasFlag(wxDIALOG_TOUCH_FULLSCREEN) || _isNestedDeeperThan(this, 4, 0));
+    _asSheet = touch;
     if (_asSheet) _moveButtonsToSheetHeader();
     _fit();
     _markDefaultButton();
     _hidden = false;
-    _jsShowModal(_handle, _asSheet, hasFlag(wxCAPTION));
+    _jsShowModal(_handle, _asSheet, hasFlag(wxCAPTION), _asFullScreen);
     _scheduleIdle();
   }
 

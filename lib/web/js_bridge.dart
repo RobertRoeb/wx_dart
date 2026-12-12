@@ -88,7 +88,7 @@ external void _jsCaptureMouse(int id);
 external void _jsReleaseMouse(int id);
 
 @JS('wxc.showModal')
-external void _jsShowModal(int id, bool sheet, bool caption);
+external void _jsShowModal(int id, bool sheet, bool caption, bool fullScreen);
 
 @JS('wxc.endModal')
 external void _jsEndModal(int id);
