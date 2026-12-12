@@ -95,6 +95,112 @@ class WxChoice extends WxItemContainer {
     return hasFlag(wxCB_SORT);
   }
 
+  final MenuController _menuController = MenuController();
+
+  // selection changed by the user: update and send the event
+  void _selectByUser( int index ) {
+    if (index < 0 || index >= _items.length) return;
+    _selection = index;
+    _setState();
+    final event = WxCommandEvent( wxGetChoiceEventType(), getId() );
+    event.setClientData( getClientData( index ) );
+    event.setEventObject( this );
+    event.setInt( index );
+    event.setString( _items[index].text );
+    processEvent( event );
+  }
+
+  Widget _buildDesktopMenu( BuildContext context )
+  {
+    final textColour = wxTheApp.isDark() ? Colors.white : Colors.black;
+    final itemHeight = getTextExtent( "Hg" ).y + 12.0;
+    final width = getSize().x;
+    final current = (_selection >= 0 && _selection < _items.length) ? _items[_selection].text : '';
+    final highlight = Color.fromARGB( 40, 128, 128, 128 );
+
+    double widest = 0;
+    for (final item in _items) {
+      widest = max( widest, getTextExtent( item.text ).x.toDouble() );
+    }
+
+    final triangle = Padding(
+      padding: const EdgeInsets.only( left: 4 ),
+      child: CustomPaint(
+        size: const Size(13, 12),
+        painter: TrianglePainter( false, border: 4 ),
+      ) );
+
+    const double borderRadius = 4.0;
+    const double menuPadding = 6.0;
+    const double menuItemPadding = 12.0;
+
+    return MenuAnchor(
+      controller: _menuController,
+      style: MenuStyle(
+        padding: const WidgetStatePropertyAll( EdgeInsets.symmetric( vertical: menuPadding ) ),
+        shape: WidgetStatePropertyAll( RoundedRectangleBorder( borderRadius: BorderRadius.circular( borderRadius ) ) ),
+        minimumSize: width > 0 ? WidgetStatePropertyAll( Size( width.toDouble(), 0 ) ) : null,
+        visualDensity: VisualDensity.compact,
+      ),
+      menuChildren: [
+        for (int i = 0; i < _items.length; i++)
+          MenuItemButton(
+            style: MenuItemButton.styleFrom(
+              minimumSize: Size( 0, itemHeight ),
+              padding: const EdgeInsets.symmetric( horizontal: menuItemPadding ),
+              visualDensity: const VisualDensity( vertical: -4 ),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              backgroundColor: i == _selection ? highlight : null,
+            ),
+            onPressed: () => _selectByUser( i ),
+            child: Text( _items[i].text ),
+          ),
+      ],
+      builder: (context, controller, child) {
+        return Focus(
+          focusNode: _focusNode,
+          onKeyEvent: (node, event) {
+            if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+            final key = event.logicalKey;
+            if (key == LogicalKeyboardKey.arrowDown && !controller.isOpen) {
+              _selectByUser( _selection + 1 );
+              return KeyEventResult.handled;
+            }
+            if (key == LogicalKeyboardKey.arrowUp && !controller.isOpen) {
+              _selectByUser( _selection - 1 );
+              return KeyEventResult.handled;
+            }
+            if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.enter) {
+              controller.isOpen ? controller.close() : controller.open();
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              _focusNode?.requestFocus();
+              controller.isOpen ? controller.close() : controller.open();
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric( horizontal: 4, vertical: 2 ),
+              child: LayoutBuilder( builder: (context, constraints) {
+                final text = Text( current, maxLines: 1, softWrap: false,
+                  overflow: TextOverflow.ellipsis, style: TextStyle( color: textColour ) );
+                if (constraints.hasBoundedWidth) {
+                  return Row( children: [ Expanded( child: text ), triangle ] );
+                }
+                // no width given: as wide as the widest item
+                return Row( mainAxisSize: MainAxisSize.min,
+                  children: [ SizedBox( width: widest, child: text ), triangle ] );
+              } ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget _build(BuildContext context)
   {
@@ -122,27 +228,10 @@ class WxChoice extends WxItemContainer {
       } );
     }
 
-    Widget finalWidget = 
-/*
-_buildControl(context, 
-       Listener(
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: (event) {
-          _ignoreNextKillEvent = true;
-        },
-        child:
-        Container(
-          color: wxTheApp.isDark() ? Colors.grey[900] : Colors.white,
-          decoration: UnderlineTabIndicator(
-            borderSide: 
-              BorderSide(
-                color: wxTheApp._getSeedColor() ),
-          ),
-        child: 
-*/
-      DropdownButton<String>(
-        itemHeight: wxTheApp.isTouch() ? null : getTextExtent("H").y + 10.0,
-        isDense: !wxTheApp.isTouch(),
+    Widget finalWidget;
+
+    if (wxTheApp.isTouch()) {
+      finalWidget = DropdownButton<String>(
         focusNode: _focusNode,
         icon: Padding( 
           padding: EdgeInsetsGeometry.only( left: 4 ),
@@ -153,30 +242,18 @@ _buildControl(context,
         ),
         value: _selection == -1 ? null : getStringSelection(),
         onChanged: (value) {
-          dynamic data;
           if (value != null) {
-            _selection = findString(value);
-            data = getClientData( _selection );
-          } else {
-            _selection = -1;
+            _selectByUser( findString(value) );
           }
-          _setState();
-          final event = WxCommandEvent( wxGetChoiceEventType(), getId() );
-          event.setClientData( data );
-          event.setEventObject(this);
-          event.setInt(_selection);
-          if (value != null) {
-            event.setString(value);
-          }
-          processEvent(event);
         },
         items: _items.map<DropdownMenuItem<String>>((_WxItem value) {
-        return DropdownMenuItem<String>(value: value.text, child: Text(value.text));
-      }).toList(),
+          return DropdownMenuItem<String>(value: value.text, child: Text(value.text));
+        }).toList(),
       );
-
-    if (!wxTheApp.isTouch())
-    {
+    } else {
+      // DropdownButton insists on menu items of at least 48 pixels
+      // (kMinInteractiveDimension), much too big for a desktop. MenuAnchor
+      // allows compact items like a native choice control.
       finalWidget = 
        Listener(
         behavior: HitTestBehavior.opaque,
@@ -184,6 +261,7 @@ _buildControl(context,
           _ignoreNextKillEvent = true;
         },
         child:
+        // Container asserts that not both color and decoration are given
         ColoredBox(
           color: (wxTheApp.isDark() ? Colors.grey[900] : Colors.white)!,
           child: DecoratedBox(
@@ -192,7 +270,7 @@ _buildControl(context,
                 BorderSide(
                   color: wxTheApp._getSeedColor() ),
             ),
-            child: finalWidget ) ) );
+            child: _buildDesktopMenu( context ) ) ) );
     }
 
     return _buildControl(context, finalWidget );
