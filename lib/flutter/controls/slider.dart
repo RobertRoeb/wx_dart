@@ -147,7 +147,7 @@ class WxSlider extends WxControl {
   @override
   Widget _build( BuildContext context )
   {
-    Widget finalWidget = Slider.adaptive(
+    Widget finalWidget = Slider /*.adaptive */(
         value: _value.toDouble(),
         min: _min.toDouble(),
         max: _max.toDouble(),
