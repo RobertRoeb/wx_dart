@@ -830,7 +830,9 @@ class WxDataViewIconTextRenderer extends WxDataViewTextRenderer {
       int xoffset = 0;
       if ((value.icon != null) && (value.icon!.isOk())) {
         xoffset = 5 + value.icon!.getWidth();
-        dc.drawBitmap( value.icon!, cell.x, cell.y );
+        // centred vertically, like the text (rows are higher in touch mode)
+        final int y = cell.y + max( 0, (cell.height - value.icon!.getLogicalHeight().round()) ~/ 2 );
+        dc.drawBitmap( value.icon!, cell.x, y );
       }
       renderText( value.text, xoffset, cell, dc, state );
       return true;
