@@ -986,12 +986,15 @@ class WxDataViewFindNodeResult
 
 /// @nodoc
 
+/// Minimum row height in touch mode, big enough for a finger
+const int _kDataViewTouchRowHeight = 44;
+
 class WxDataViewMainWindow extends WxWindow {
   WxDataViewMainWindow( WxDataViewCtrl parent ) : super( parent, -1, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS )
   {
     _owner = parent;
     _selection = WxSelectionStore();
-    _selection.selectRange( 2, 4 );
+
     _lineHeight = getDefaultRowHeight();
     _renameTimer = WxDataViewRenameTimer( this );
     // _chevronAnimationTimer = WxDataViewChevronAnimationTimer( this );
@@ -1090,8 +1093,14 @@ class WxDataViewMainWindow extends WxWindow {
       final SMALL_ICON_HEIGHT = fromDIP(16);
       const int EXTRA_MARGIN = 1;
 
-      return max(SMALL_ICON_HEIGHT, wxDATAVIEW_DEFAULT_ROW_HEIGHT) + fromDIP(EXTRA_MARGIN);
+      final height = max(SMALL_ICON_HEIGHT, wxDATAVIEW_DEFAULT_ROW_HEIGHT) + fromDIP(EXTRA_MARGIN);
+      // rows big enough for a finger in touch mode
+      return wxTheApp.isTouch() ? max( height, _kDataViewTouchRowHeight ) : height;
   }
+
+  // true as long as the row height is the default one (not set with
+  // setRowHeight()), which follows the touch mode
+  bool _defaultRowHeight = true;
 
   void onSetFocus( WxFocusEvent event )
   {
@@ -2932,7 +2941,7 @@ double _getTargetAngleFromDelta( double dx, double dy, double dist )
         if ( renderer.prepareForItem(model, item) ) {
             height = max(height, renderer._getSize().y);
             if (wxTheApp.isTouch()) {
-              height = max( 45, height);  // kMinInteractiveDimension = 45
+              height = max( _kDataViewTouchRowHeight, height );
             }
         }
     }
@@ -3040,6 +3049,7 @@ double _getTargetAngleFromDelta( double dx, double dy, double dist )
 
   void setRowHeight( int lineHeight ) { 
     _lineHeight = lineHeight;
+    _defaultRowHeight = false;
   }
 
   int getRowHeight() { 
@@ -3078,6 +3088,15 @@ double _getTargetAngleFromDelta( double dx, double dy, double dist )
 
   void onIdle( WxIdleEvent event )
   {
+      // the touch mode can change, e.g. in a browser window that becomes
+      // narrower than 700 pixels
+      if (_defaultRowHeight) {
+        final height = getDefaultRowHeight();
+        if (height != _lineHeight) {
+          _lineHeight = height;
+          _dirty = true;
+        }
+      }
       if (_dirty)
       {
         _rebuildRowHeightCache();
