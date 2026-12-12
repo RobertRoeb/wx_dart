@@ -160,85 +160,138 @@ class WxComboBox extends WxItemContainer {
   String _hint = "";
   bool _editable = true;
   String _lastValue = "";
+  final MenuController _menuController = MenuController();
+  double _menuWidth = 0;
 
+  bool _setMenuWidth( double width ) {
+    if (width == _menuWidth) return false;
+    _menuWidth = width;
+    _setState();
+    return true;
+  }
+
+  // the user selected an item from the menu
+  void _selectByUser( int index ) {
+    if (index < 0 || index >= _items.length) return;
+    _selection = index;
+    final text = _items[index].text;
+    // sends the text event through the controller's listener
+    _textEditingController.value = TextEditingValue(
+      text: text, selection: TextSelection.collapsed( offset: text.length ) );
+    _setState();
+    final event = WxCommandEvent( wxGetComboboxEventType(), getId() );
+    event.setEventObject( this );
+    event.setInt( index );
+    event.setString( text );
+    event.setClientData( getClientData( index ) );
+    processEvent( event );
+  }
+
+  /// Shown in front of the text of item [index] in the menu, e.g. a bitmap
+  /// in WxBitmapComboBox
+  Widget? _menuItemLeading( int index ) => null;
+
+  /// Width of the bitmaps in front of the items, 0 if there are none
+  double _menuItemLeadingWidth() => 0;
 
   @override
   Widget _build(BuildContext context)
   {
-    final  List<DropdownMenuEntry<String>> entries = [];
+    final touch = wxTheApp.isTouch();
+    final itemHeight = _wxMenuItemHeight( this );
+    final bordered = !(hasFlag(wxNO_BORDER) || hasFlag(wxBORDER_SIMPLE) || hasFlag(wxBORDER_DOUBLE));
+
+    // as wide as the widest item (or the current text), plus the triangle
+    double widest = getTextExtent( _textEditingController.text ).x.toDouble();
     for (final item in _items) {
-      entries.add( DropdownMenuEntry(value: item.text, label: item.text) );
+      widest = max( widest, getTextExtent( item.text ).x.toDouble() );
     }
+    final leadingWidth = _menuItemLeadingWidth();
+    final bestWidth = (touch ? widest * 1.3 : widest) + (touch ? 40 : 16) + _kMenuTriangleWidth + 8;
 
-    final inToolbar = getParent() is WxToolBar;
+    _focusNode ??= FocusNode();
 
-    Widget combo = 
-      DropdownMenu<String>(
-        controller: _textEditingController,
-        enableSearch: false,
-        menuStyle: wxTheApp.isTouch() ? null : MenuStyle( 
-          visualDensity: VisualDensity.compact,
-          padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(EdgeInsetsGeometry.all(0)),
-        ),
-        trailingIcon: CustomPaint(
-            size: const Size(13, 8), 
-            painter: TrianglePainter( false, border: 2),
+    return _buildControl( context, MenuAnchor(
+      controller: _menuController,
+      style: _wxMenuStyle( _menuWidth ),
+      menuChildren: [
+        for (int i = 0; i < _items.length; i++)
+          MenuItemButton(
+            style: _wxMenuItemStyle( itemHeight, i == _selection ),
+            // hovering must not take the focus away from the text field
+            requestFocusOnHover: false,
+            leadingIcon: leadingWidth > 0
+              ? SizedBox( width: leadingWidth, child: _menuItemLeading( i ) )
+              : null,
+            onPressed: () => _selectByUser( i ),
+            child: Text( _items[i].text ),
           ),
-        selectedTrailingIcon: CustomPaint(
-            size: const Size(13, 8), 
-            painter: TrianglePainter( true, border: 2 ),
-          ),
-        
-        inputDecorationTheme: inToolbar ? null : InputDecorationTheme( 
-            isDense: !wxTheApp.isTouch(),
-            filled: true,
-            border: (hasFlag(wxNO_BORDER) || hasFlag(wxBORDER_SIMPLE) || hasFlag(wxBORDER_DOUBLE)) 
+      ],
+      builder: (context, controller, child) {
+        void toggle() => _wxToggleMenu( controller, context, _setMenuWidth );
+
+        final field = TextField(
+          controller: _textEditingController,
+          focusNode: _focusNode,
+          readOnly: !_editable,
+          maxLines: 1,
+          maxLength: _maxLength > 0 ? _maxLength : null,
+          // a read-only combobox opens its menu when clicked anywhere
+          onTap: _editable ? null : toggle,
+          decoration: InputDecoration(
+            isDense: !touch,
+            hintText: _hint.isEmpty ? null : _hint,
+            counterText: '',
+            border: !bordered
               ? InputBorder.none
-              : UnderlineInputBorder(),
-            suffixIconConstraints: BoxConstraints( minHeight: 8, minWidth: 13 ),
+              : touch ? OutlineInputBorder( borderRadius: BorderRadius.circular( 8.0 ) ) : null,
+            suffixIcon: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: toggle,
+              child: Center( widthFactor: 1, child: _wxMenuTriangle( up: controller.isOpen ) ),
+            ),
+            suffixIconConstraints: BoxConstraints( minWidth: _kMenuTriangleWidth + 8, minHeight: 8 ),
           ),
-        onSelected: (value) {
-          WxCommandEvent event = WxCommandEvent( wxGetComboboxEventType(), getId() );
+          onSubmitted: hasFlag(wxTE_PROCESS_ENTER) ? (text) {
+            final event = WxCommandEvent( wxGetTextEnterEventType(), getId() );
           event.setEventObject( this );
-          if (value != null) {
-            _selection = _findIdenticalString(value);
-            event.setInt( _selection );
-            event.setString( value );
-            event.setClientData( getClientData(_selection) );
-          } else {
-            _selection = -1;
-          }
-          processEvent(event);
-          
-        },
-        requestFocusOnTap: true,
-        dropdownMenuEntries: entries
-      );
+            event.setString( text );
+            processEvent( event );
+          } : null,
+        );
 
-      _focusNode ??= FocusNode();
-      combo = Focus (
-        focusNode: _focusNode,
-        // autofocus: true,
-        onFocusChange: (enter) => _sendFocusEvents(enter),
-        onKeyEvent: hasFlag(wxTE_PROCESS_ENTER) ? (node, event)
-        {
-          if (event is KeyDownEvent)
-          {
-            if (event.logicalKey == LogicalKeyboardKey.enter) {
-              WxCommandEvent event = WxCommandEvent( wxGetTextEnterEventType(), getId() );
-              event.setEventObject( this );
-              event.setString( _textEditingController.text );
-              if (processEvent(event)) {
+        return Focus(
+          // only listens, the focus goes to the text field
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (enter) => _sendFocusEvents( enter ),
+          onKeyEvent: (node, event) {
+            if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+            final key = event.logicalKey;
+            if (controller.isOpen) {
+              if (key == LogicalKeyboardKey.escape) {
+                controller.close();
                 return KeyEventResult.handled;      
               }
+              return KeyEventResult.ignored;
             }
+            if (key == LogicalKeyboardKey.arrowDown) {
+              _selectByUser( _selection + 1 );
+              return KeyEventResult.handled;
+            }
+            if (key == LogicalKeyboardKey.arrowUp) {
+              _selectByUser( _selection < 0 ? 0 : _selection - 1 );
+              return KeyEventResult.handled;
           }
           return KeyEventResult.ignored;
-        } : null,
-        child: combo
-      );
-
-    return _buildControl( context, combo );
+          },
+          // No LayoutBuilder: sizers like WxFlexGridSizer ask for the
+          // intrinsic width. wxEXPAND or an explicit size give tight
+          // constraints, which override this width.
+          child: SizedBox( width: bestWidth, child: field ),
+        );
+      },
+    ) );
   }
 
 
@@ -268,20 +321,31 @@ class WxComboBox extends WxItemContainer {
     processEvent(event);
   }
 
+  // replaces the text between from and to and puts the cursor behind the
+  // new text. The text event is sent by the controller's listener.
+  void _replaceRange( int from, int to, String text ) {
+    final old = _textEditingController.text;
+    from = from.clamp( 0, old.length );
+    to = to.clamp( from, old.length );
+    final value = old.replaceRange( from, to, text );
+    _textEditingController.value = TextEditingValue(
+      text: value, selection: TextSelection.collapsed( offset: from + text.length ) );
+  }
+
   /// Appends [text] to text field
   void appendText( String text ) {
-    String value = _textEditingController.text;
-    value += text;
-    _textEditingController.text = value;
+    final length = _textEditingController.text.length;
+    _replaceRange( length, length, text );
   }
 
   /// Overwrites selection with [text]
   void writeText( String text ) {
-    int pos = _textEditingController.selection.baseOffset;
-    _textEditingController.text.replaceRange(pos, pos, text );
-    _textEditingController.selection = TextSelection(baseOffset: pos+text.length, extentOffset: pos+text.length );
-    _setState();
-    _sendTextEvent( _textEditingController.text );
+    final selection = _textEditingController.selection;
+    if (selection.isValid) {
+      _replaceRange( selection.start, selection.end, text );
+    } else {
+      appendText( text );
+    }
   }
 
   /// Set value of text field
@@ -289,8 +353,8 @@ class WxComboBox extends WxItemContainer {
   /// same as [setValue]
   void changeValue( String text ) {
     TextEditingValue value = TextEditingValue( text: text );
+    _lastValue = text;   // don't send event
     _textEditingController.value = value;
-    // don't send event
   }
 
   void selectAll( ) {
@@ -303,31 +367,37 @@ class WxComboBox extends WxItemContainer {
     _setState();
   }
 
-  /// Sets selection in text field 
+  /// Selects the text from [from] up to, but not including, [to] as in
+  /// wxWidgets. [from] and [to] both -1 select all text, [to] alone -1
+  /// selects up to the end.
   void setTextSelection( int from, int to ) {
-    _textEditingController.selection = TextSelection(baseOffset: from, extentOffset: to+1 );
+    final length = _textEditingController.text.length;
+    if (from < 0 && to < 0) {
+      from = 0;
+      to = length;
+    }
+    // as in wxDart Web: -1 for [to] means the end of the text
+    if (to < 0) to = length;
+    _textEditingController.selection = TextSelection(
+      baseOffset: from.clamp( 0, length ), extentOffset: to.clamp( 0, length ) );
     _setState();
   }
 
   @override
   String getStringSelection( ) {
-    int from = _textEditingController.selection.start;
-    int to = _textEditingController.selection.end;
-    return _textEditingController.text.substring( from, to );
+    final selection = _textEditingController.selection;
+    if (!selection.isValid) return '';
+    return _textEditingController.text.substring( selection.start, selection.end );
   }
 
   /// Removes text in given range
   void remove( int from, int to ) {
-    _textEditingController.text.replaceRange(from, to, "" );
-    _setState();
-    _sendTextEvent( _textEditingController.text );
+    _replaceRange( from, to, "" );
   }
 
   /// Removes text in given range with [value]
   void replace( int from, int to, String value ) {
-    _textEditingController.text.replaceRange(from, to, value );
-    _setState();
-    _sendTextEvent( _textEditingController.text );
+    _replaceRange( from, to, value );
   }
 
   /// Sets control to being editable or not, depending on [editable]
@@ -363,8 +433,8 @@ class WxComboBox extends WxItemContainer {
   @override
   void clear( ) {
     super.clear();
+    // sends the text event through the controller's listener
     _textEditingController.clear();
-    _sendTextEvent( "" );
   }
 
   /// Copies selected string to clipboard
@@ -379,9 +449,8 @@ class WxComboBox extends WxItemContainer {
     final text = getStringSelection();
     if (text.isEmpty) return;
     Clipboard.setData(ClipboardData(text: text ));
-    final from = _textEditingController.selection.start;
-    final to = _textEditingController.selection.end;
-    _textEditingController.text.replaceRange(from, to, "" );
+    final selection = _textEditingController.selection;
+    _replaceRange( selection.start, selection.end, "" );
   }
 
   void paste( ) {
@@ -398,7 +467,7 @@ class WxComboBox extends WxItemContainer {
   }
 
   bool canCut( ) {
-    return getStringSelection().isNotEmpty;
+    return _editable && getStringSelection().isNotEmpty;
   }
 
   bool canPaste( ) {
@@ -415,8 +484,7 @@ class WxComboBox extends WxItemContainer {
 
   /// Set value of text field
   void setValue( String value ) {
-    _textEditingController.text = value;
-    // _sendTextEvent( value );
+    changeValue( value );
   }
 
   /// Returns the value of the text field

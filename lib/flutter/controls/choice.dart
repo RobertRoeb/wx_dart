@@ -7,6 +7,98 @@
 
 part of '../../wx_dart.dart';
 
+// ------------------------- drop-down menus ----------------------
+
+// The look of the drop-down menus of WxChoice, WxComboBox and
+// WxBitmapComboBox, kept in one place so that it is easy to change (and
+// maybe to make configurable later).
+
+/// Corner radius of the menu
+const double _kMenuBorderRadius = 4.0;
+
+/// Space above the first and below the last item
+const double _kMenuPadding = 6.0;
+
+/// Space left and right of the text of an item
+const double _kMenuItemPadding = 12.0;
+
+/// Space left and right of the text of an item on touch devices
+const double _kMenuItemPaddingTouch = 16.0;
+
+/// Added to the text height for the height of an item on the desktop
+const double _kMenuItemExtraHeight = 12.0;
+
+/// Background of the selected item
+const Color _kMenuSelectedItemColour = Color.fromARGB( 40, 128, 128, 128 );
+
+/// Space between an item's bitmap and its text
+const double _kMenuItemIconGap = 8.0;
+
+/// Width of the triangle that opens the menu, including its space
+const double _kMenuTriangleWidth = 17.0;
+
+/// Height of a menu item: compact on the desktop, big enough for a finger
+/// on touch devices
+double _wxMenuItemHeight( WxWindow win ) {
+  if (wxTheApp.isTouch()) return kMinInteractiveDimension;
+  return win.getTextExtent( "Hg" ).y + _kMenuItemExtraHeight;
+}
+
+/// Style of the menu, at least [minWidth] wide (the width of the control)
+MenuStyle _wxMenuStyle( double minWidth ) {
+  return MenuStyle(
+    padding: const WidgetStatePropertyAll( EdgeInsets.symmetric( vertical: _kMenuPadding ) ),
+    shape: WidgetStatePropertyAll( RoundedRectangleBorder( borderRadius: BorderRadius.circular( _kMenuBorderRadius ) ) ),
+    minimumSize: minWidth > 0 ? WidgetStatePropertyAll( Size( minWidth, 0 ) ) : null,
+    visualDensity: wxTheApp.isTouch() ? VisualDensity.standard : VisualDensity.compact,
+  );
+}
+
+/// Style of one menu item. Note that a negative VisualDensity would
+/// shrink the minimum height, so it is only used on the desktop.
+ButtonStyle _wxMenuItemStyle( double height, bool selected ) {
+  final touch = wxTheApp.isTouch();
+  return MenuItemButton.styleFrom(
+    minimumSize: Size( 0, height ),
+    padding: EdgeInsets.symmetric( horizontal: touch ? _kMenuItemPaddingTouch : _kMenuItemPadding ),
+    visualDensity: touch ? VisualDensity.standard : const VisualDensity( vertical: -4 ),
+    tapTargetSize: touch ? MaterialTapTargetSize.padded : MaterialTapTargetSize.shrinkWrap,
+    backgroundColor: selected ? _kMenuSelectedItemColour : null,
+  );
+}
+
+/// Opens or closes the menu of a control. Before opening, the width of the
+/// control is measured, so that the menu is at least as wide: [setWidth]
+/// stores it and returns true if it changed (and a rebuild was requested),
+/// then the menu opens after that frame.
+void _wxToggleMenu( MenuController controller, BuildContext context, bool Function( double ) setWidth ) {
+  if (controller.isOpen) {
+    controller.close();
+    return;
+  }
+  final box = context.findRenderObject();
+  final width = (box is RenderBox && box.hasSize) ? box.size.width : 0.0;
+  if (!setWidth( width )) {
+    // width unchanged: no rebuild needed, open right away
+    controller.open();
+    return;
+  }
+  // open after the rebuild with the new width. Make sure that there is a
+  // frame at all, otherwise the callback waits for the next mouse move.
+  WidgetsBinding.instance.addPostFrameCallback( (_) => controller.open() );
+  WidgetsBinding.instance.scheduleFrame();
+}
+
+/// The triangle that shows that a menu can be opened
+Widget _wxMenuTriangle( { bool up = false } ) {
+  return Padding(
+    padding: const EdgeInsets.only( left: 4 ),
+    child: CustomPaint(
+      size: const Size( _kMenuTriangleWidth - 4, 12 ),
+      painter: TrianglePainter( up, border: 4 ),
+    ) );
+}
+
 // ------------------------- wxChoice ----------------------
 
 /// Offers the user a choice of items.
@@ -96,6 +188,14 @@ class WxChoice extends WxItemContainer {
   }
 
   final MenuController _menuController = MenuController();
+  double _menuWidth = 0;
+
+  bool _setMenuWidth( double width ) {
+    if (width == _menuWidth) return false;
+    _menuWidth = width;
+    _setState();
+    return true;
+  }
 
   // selection changed by the user: update and send the event
   void _selectByUser( int index ) {
@@ -113,45 +213,23 @@ class WxChoice extends WxItemContainer {
   Widget _buildDesktopMenu( BuildContext context )
   {
     final textColour = wxTheApp.isDark() ? Colors.white : Colors.black;
-    final itemHeight = getTextExtent( "Hg" ).y + 12.0;
-    final width = getSize().x;
+    final itemHeight = _wxMenuItemHeight( this );
     final current = (_selection >= 0 && _selection < _items.length) ? _items[_selection].text : '';
-    final highlight = Color.fromARGB( 40, 128, 128, 128 );
 
     double widest = 0;
     for (final item in _items) {
       widest = max( widest, getTextExtent( item.text ).x.toDouble() );
     }
 
-    final triangle = Padding(
-      padding: const EdgeInsets.only( left: 4 ),
-      child: CustomPaint(
-        size: const Size(13, 12),
-        painter: TrianglePainter( false, border: 4 ),
-      ) );
-
-    const double borderRadius = 4.0;
-    const double menuPadding = 6.0;
-    const double menuItemPadding = 12.0;
-
     return MenuAnchor(
       controller: _menuController,
-      style: MenuStyle(
-        padding: const WidgetStatePropertyAll( EdgeInsets.symmetric( vertical: menuPadding ) ),
-        shape: WidgetStatePropertyAll( RoundedRectangleBorder( borderRadius: BorderRadius.circular( borderRadius ) ) ),
-        minimumSize: width > 0 ? WidgetStatePropertyAll( Size( width.toDouble(), 0 ) ) : null,
-        visualDensity: VisualDensity.compact,
-      ),
+      style: _wxMenuStyle( _menuWidth ),
       menuChildren: [
         for (int i = 0; i < _items.length; i++)
           MenuItemButton(
-            style: MenuItemButton.styleFrom(
-              minimumSize: Size( 0, itemHeight ),
-              padding: const EdgeInsets.symmetric( horizontal: menuItemPadding ),
-              visualDensity: const VisualDensity( vertical: -4 ),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              backgroundColor: i == _selection ? highlight : null,
-            ),
+            style: _wxMenuItemStyle( itemHeight, i == _selection ),
+            // hovering must not take the focus away from the control
+            requestFocusOnHover: false,
             onPressed: () => _selectByUser( i ),
             child: Text( _items[i].text ),
           ),
@@ -171,7 +249,7 @@ class WxChoice extends WxItemContainer {
               return KeyEventResult.handled;
             }
             if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.enter) {
-              controller.isOpen ? controller.close() : controller.open();
+              _wxToggleMenu( controller, context, _setMenuWidth );
               return KeyEventResult.handled;
             }
             return KeyEventResult.ignored;
@@ -180,20 +258,22 @@ class WxChoice extends WxItemContainer {
             behavior: HitTestBehavior.opaque,
             onTap: () {
               _focusNode?.requestFocus();
-              controller.isOpen ? controller.close() : controller.open();
+              _wxToggleMenu( controller, context, _setMenuWidth );
             },
             child: Padding(
               padding: const EdgeInsets.symmetric( horizontal: 4, vertical: 2 ),
-              child: LayoutBuilder( builder: (context, constraints) {
-                final text = Text( current, maxLines: 1, softWrap: false,
-                  overflow: TextOverflow.ellipsis, style: TextStyle( color: textColour ) );
-                if (constraints.hasBoundedWidth) {
-                  return Row( children: [ Expanded( child: text ), triangle ] );
-                }
-                // no width given: as wide as the widest item
-                return Row( mainAxisSize: MainAxisSize.min,
-                  children: [ SizedBox( width: widest, child: text ), triangle ] );
-              } ),
+              // As wide as the widest item. No LayoutBuilder here: sizers
+              // like WxFlexGridSizer ask for the intrinsic width, which a
+              // LayoutBuilder can't answer. wxEXPAND or an explicit size
+              // give tight constraints, which override this width.
+              child: SizedBox(
+                width: widest + _kMenuTriangleWidth,
+                child: Row( children: [
+                  Expanded( child: Text( current, maxLines: 1, softWrap: false,
+                    overflow: TextOverflow.ellipsis, style: TextStyle( color: textColour ) ) ),
+                  _wxMenuTriangle(),
+                ] ),
+              ),
             ),
           ),
         );

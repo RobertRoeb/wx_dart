@@ -76,88 +76,26 @@ class WxBitmapComboBox extends WxComboBox {
   }
 
   @override
-  Widget _build(BuildContext context)
-  {
-    final  List<DropdownMenuEntry<String>> entries = [];
-    for (final item in _items) {
-      Widget? leadingIcon;
-      if (item.bitmap != null) {
-        if (item.bitmap!.isOk()) {
-          leadingIcon = RawImage( image: item.bitmap!._image! );
-        } else {
-          item.bitmap!._addListener( this );
-        }
-      }
-      
-      entries.add( DropdownMenuEntry(value: item.text, label: item.text, leadingIcon: leadingIcon ) );
+  Widget? _menuItemLeading( int index ) {
+    final bitmap = _items[index].bitmap;
+    if (bitmap == null) return null;
+    if (!bitmap.isOk()) {
+      // rebuild when the bitmap is ready
+      bitmap._addListener( this );
+      return null;
     }
-
-    final inToolbar = getParent() is WxToolBar;
-
-    Widget combo = 
-      DropdownMenu<String>(
-        controller: _textEditingController,
-        enableSearch: false,
-        menuStyle: wxTheApp.isTouch() ? null : MenuStyle( 
-          visualDensity: VisualDensity.compact,
-          padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(EdgeInsetsGeometry.all(0)),
-        ),
-        trailingIcon: CustomPaint(
-            size: const Size(13, 8), 
-            painter: TrianglePainter( false, border: 2),
-          ),
-        selectedTrailingIcon: CustomPaint(
-            size: const Size(13, 8), 
-            painter: TrianglePainter( true, border: 2 ),
-          ),
-        
-        inputDecorationTheme: inToolbar ? null : InputDecorationTheme( 
-            isDense: !wxTheApp.isTouch(),
-            filled: true,
-            border: (hasFlag(wxNO_BORDER) || hasFlag(wxBORDER_SIMPLE) || hasFlag(wxBORDER_DOUBLE)) 
-              ? InputBorder.none
-              : UnderlineInputBorder(),
-            suffixIconConstraints: BoxConstraints( minHeight: 8, minWidth: 13 ),
-          ),
-        onSelected: (value) {
-          WxCommandEvent event = WxCommandEvent( wxGetComboboxEventType(), getId() );
-          event.setEventObject( this );
-          if (value != null) {
-            event.setString( value );
-            event.setClientData( getClientData(findString(value)) );
-          }
-          processEvent(event);
-          
-        },
-        requestFocusOnTap: true,
-        dropdownMenuEntries: entries
-      );
-
-      _focusNode ??= FocusNode();
-      combo = Focus (
-        focusNode: _focusNode,
-        // autofocus: true,
-        onFocusChange: (enter) => _sendFocusEvents(enter),
-        onKeyEvent: hasFlag(wxTE_PROCESS_ENTER) ? (node, event)
-        {
-          if (event is KeyDownEvent)
-          {
-            if (event.logicalKey == LogicalKeyboardKey.enter) {
-              WxCommandEvent event = WxCommandEvent( wxGetTextEnterEventType(), getId() );
-              event.setEventObject( this );
-              event.setString( _textEditingController.text );
-              if (processEvent(event)) {
-                return KeyEventResult.handled;      
-              }
-            }
-          }
-          return KeyEventResult.ignored;
-        } : null,
-        child: combo
-      );
-
-    return _buildControl( context, combo );
+    return RawImage( image: bitmap._image!, scale: bitmap.getScaleFactor() );
   }
 
+  @override
+  double _menuItemLeadingWidth() {
+    double width = 0;
+    for (final item in _items) {
+      final bitmap = item.bitmap;
+      if (bitmap != null && bitmap.isOk()) {
+        width = max( width, bitmap.getLogicalWidth() );
+      }
+    }
+    return width;
+  }
 }
-
