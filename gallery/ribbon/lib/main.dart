@@ -196,25 +196,10 @@ const List<(String, String)> _swatches = [
 WxBitmapBundle _swatch( String colour ) => _bigIcon(
     '<rect x="3" y="3" width="26" height="26" rx="4" fill="$colour" stroke="#00000040" stroke-width="1.5"/>' );
 
-void main()
-{
-  final myApp = RibbonTestApp();
-  myApp.run();
-  myApp.dispose();
-}
-
-class RibbonTestApp extends WxApp {
-  RibbonTestApp();
-
-  @override
-  bool onInit() {
-    final frame = RibbonTestFrame( null );
-    frame.show();
-    return true;
-  }
-}
-
 class RibbonTestFrame extends WxFrame {
+
+  WxFileStoreFile? current;
+
   RibbonTestFrame( WxWindow? parent )
       : super( parent, -1, "wxRibbon Test", size: WxSize( 900, 500 ) )
   {
@@ -351,13 +336,33 @@ class RibbonTestFrame extends WxFrame {
     bindRibbonBackstageItemClickedEvent( (_) => info.setLabel( "Saved" ), idBackstageSave );
     bindRibbonBackstageItemClickedEvent( (_) => destroy(), idBackstageExit );
 
+    bindRibbonToolBarClickedEvent( (_) {
+      final dialog = WxFileStoreDialog(this, "Open text", wildcard: "Text (*.txt)|*.txt");
+      dialog.showModal((ret, file) async {
+        if (ret != wxID_OK) return;
+        current = file as WxFileStoreFile;
+        // .setValue(await current!.readAsString());
+        info.setLabel("opened $current");
+      } );
+    }, idOpen );
+
+    bindRibbonToolBarClickedEvent( (_) {
+      WxFileStoreDialog(this, "Save text", wildcard: "*.txt", defaultFile: "notes.txt",
+          style: wxFD_SAVE | wxFD_OVERWRITE_PROMPT).showModal((ret, file) async {
+        if (ret != wxID_OK) return;
+        current = file as WxFileStoreFile;
+        await current!.writeAsString("Hello, this is my note!.");
+        info.setLabel("saved $current");
+      });
+    }, idSave );
+
     void bindTools( WxRibbonToolBar bar, Map<int,String> tools ) {
       tools.forEach( (id, text) {
         bar.bindRibbonToolBarClickedEvent( (_) => info.setLabel( "$text clicked" ), id );
       } );
     }
 
-    bindTools( fileTools, { idNew: "New", idOpen: "Open", idSave: "Save" } );
+    bindTools( fileTools, { idNew: "New" } );
     bindTools( editTools, { idUndo: "Undo", idRedo: "Redo",
         idCut: "Cut", idCopy: "Copy", idPaste: "Insert" } );
     bindTools( formatTools, { idBold: "Bold", idItalic: "Italic", idUnderline: "Underline" } );
@@ -455,3 +460,27 @@ class RibbonTestFrame extends WxFrame {
     setSizer( sizer );
   }
 }
+
+// -------------------------------------------
+void main()
+{
+  final myApp = RibbonTestApp();
+  myApp.run();
+  myApp.dispose();
+}
+
+class RibbonTestApp extends WxApp {
+  RibbonTestApp();
+
+  @override
+  bool onInit() {
+    if (wxIsWeb()) {
+      final uri = Uri.base;
+      WxFileStore.register(WxDropboxFileStore(appKey: 'jjkz3yvycytqegp', redirectUri: '${uri.origin}/auth.html'));
+    }
+    final frame = RibbonTestFrame( null );
+    frame.show();
+    return true;
+  }
+}
+

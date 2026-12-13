@@ -10,6 +10,10 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart'; // for bindings
 import 'dart:ui' as ui;
 import 'dart:async';
+
+import 'common_web/file_store.dart';
+export 'common_web/file_store.dart';
+
 part 'common/enums.dart';
 part 'common/webgl_constants.dart';
 part 'common/stop_watch.dart';
@@ -46,6 +50,7 @@ part 'generic/header_ctrl.dart';
 part 'generic/tile_sizer.dart';
 part 'generic/graphics_animation.dart';
 part 'generic/sizer_flags.dart';
+part 'generic/file_store_dialog.dart';
 
 part 'dataview/dataview_model.dart';
 part 'dataview/dataview_renderer.dart';

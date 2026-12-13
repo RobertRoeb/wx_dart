@@ -259,6 +259,12 @@ of the Dart classes as well as the C++ classes which wxDart Native uses internal
 | [WxMessageDialog](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxMessageDialog-class.html) | [wxMessageDialog](https://docs.wxwidgets.org/trunk/classwx_message_dialog.html) |
 | [WxFileDialog](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxFileDialog-class.html) | [wxFileDialog](https://docs.wxwidgets.org/trunk/classwx_file_dialog.html) |
 | [WxDirDialog](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxDirDialog-class.html) | [wxDirDialog](https://docs.wxwidgets.org/trunk/classwx_dir_dialog.html) |
+| [WxFileStoreDialog](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxFileStoreDialog-class.html) | Only available in wxDart |
+| [WxFileStore](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxFileStore-class.html) | Only available in wxDart |
+| [WxLocalFileStore](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxLocalFileStore-class.html) | Only available in wxDart |
+| [WxBrowserFileStore](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxBrowserFileStore-class.html) | Only available in wxDart |
+| [WxDropboxFileStore](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxDropboxFileStore-class.html) | Only available in wxDart |
+| [WxOneDriveFileStore](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxOneDriveStore-class.html) | Only available in wxDart |
 
 ## Menu classes, status bar, tool bar and info bar
 

@@ -23,6 +23,9 @@ import 'dart:js_interop';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'common_web/file_store.dart';
+export 'common_web/file_store.dart';
+
 // shared with wxDart Flutter, unchanged except for the `part of` line
 part 'common_non_native/events/event.dart';
 part 'common_non_native/events/evt_handler.dart';
@@ -154,6 +157,7 @@ part 'generic/header_ctrl.dart';
 part 'generic/graphics_animation.dart';
 part 'generic/tile_sizer.dart';
 part 'generic/sizer_flags.dart';
+part 'generic/file_store_dialog.dart';
 
 part 'dataview/dataview_model.dart';
 part 'dataview/dataview_renderer.dart';

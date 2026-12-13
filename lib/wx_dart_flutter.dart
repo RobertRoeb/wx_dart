@@ -3,7 +3,10 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'common_web/file_store.dart';
+export 'common_web/file_store.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/foundation.dart';
@@ -21,7 +24,6 @@ import 'package:idle_detector_wrapper/idle_detector_wrapper.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gif_view/gif_view.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
-import 'package:input_quantity/input_quantity.dart';
 import 'package:floating_dialog/floating_dialog.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:file_picker/file_picker.dart';
@@ -198,4 +200,5 @@ part 'ribbon/ribbon_types.dart';
 part 'generic/header_ctrl.dart';
 part 'generic/tile_sizer.dart';
 part 'generic/sizer_flags.dart';
+part 'generic/file_store_dialog.dart';
 part 'generic/graphics_animation.dart';
