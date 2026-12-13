@@ -43,13 +43,13 @@ class MyControlsWindow extends WxScrolledWindow {
     mainSizer.addSizer( sbs, flag: wxEXPAND|wxALL, border: 10 );
     createCheckBoxPage( sbs, sbs.getStaticBox() );
 
-    sbs = WxStaticBoxSizer(wxVERTICAL, this, "WxStaticImage and WxAnimationCtrl" );
-    mainSizer.addSizer( sbs, flag: wxEXPAND|wxALL, border: 10 );
-    createImagePage( sbs, sbs.getStaticBox() );
-
     sbs = WxStaticBoxSizer(wxVERTICAL, this, "WxSpinCtrl and WxSpinCtrlDouble" );
     mainSizer.addSizer( sbs, flag: wxEXPAND|wxALL, border: 10 );
     createSpinCtrlPage(sbs, sbs.getStaticBox() );
+
+    sbs = WxStaticBoxSizer(wxVERTICAL, this, "WxStaticImage and WxAnimationCtrl" );
+    mainSizer.addSizer( sbs, flag: wxEXPAND|wxALL, border: 10 );
+    createImagePage( sbs, sbs.getStaticBox() );
 
     sbs = WxStaticBoxSizer(wxVERTICAL, this, "WxSlider and WxGauge" );
     mainSizer.addSizer( sbs, flag: wxEXPAND|wxALL, border: 10 );
@@ -300,11 +300,12 @@ class MyControlsWindow extends WxScrolledWindow {
     flex.add( WxStaticText( parent, -1, "Very loooooooooooooooooooooog" ), flag: wxALIGN_LEFT );
     flex.add( WxStaticText( parent, -1, "Very loooooooooooooooooooooog" ), flag: wxALIGN_RIGHT );
 */
-    flex.add( WxStaticText( parent, -1, "WxSpinCtrl:"), flag: wxALIGN_LEFT );
-    final spin = WxSpinCtrl(parent, -1, '-10', initial: -10, min: -20, max: 20 /*, size: WxSize(150,-1) */);
+    flex.add( WxStaticText( parent, -1, "WxSpinCtrl:"), flag: wxALIGN_CENTER_VERTICAL );
+    final spin = WxSpinCtrl(parent, -1, '-10', initial: -10, min: -20, max: 20, size: WxSize(150,-1));
     flex.add( spin, flag: wxALL, border: 5 );
     flex.add( WxStaticText( parent, -1, "WxSpinCtrlDouble:"), flag: wxALIGN_CENTER_VERTICAL );
-    final spinDouble = WxSpinCtrlDouble(parent, -1, '-10.0', initial: -10, min: -20, max: 20 /*, size: WxSize(150,-1)*/);
+    final spinDouble = WxSpinCtrlDouble(parent, -1, '-10.0', initial: -10, min: -20, max: 20, size: WxSize(150,-1));
+    spinDouble.setDigits(2);
     flex.add( spinDouble, flag: wxALL|wxALIGN_CENTER_VERTICAL, border: 5 );
   /*
     flex.add( WxStaticText( parent, -1, "wxALIGN_LEFT:"), flag: wxALIGN_LEFT );

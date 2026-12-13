@@ -484,6 +484,8 @@ class MyMicroFrame extends WxFrame {
       final panel = WxPanel( this, -1 /*, pos: WxPoint(50,50), size: WxSize(400,300) */ );
       panel.setBackgroundColour( wxYELLOW );
       WxStaticText( panel, -1, "Hallo", pos: WxPoint(30,100) );
+
+      WxSpinCtrl(panel, -1, '-10', initial: -10, min: -20, max: 20, pos: WxPoint(30, 200), size: WxSize(150,40));
     }
     if (test == 4)
     {
@@ -536,6 +538,7 @@ class MyApp extends WxApp {
       myFrame.show();
     } else {
       WxFrame myFrame = MyMainFrame(null);
+//      WxFrame myFrame = MyMicroFrame(null);
       myFrame.show();
     }
       return true;
