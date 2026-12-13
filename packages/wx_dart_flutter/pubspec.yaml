@@ -1,6 +1,7 @@
 name: wx_dart
 description: "Flutter backend of wxDart"
 version: 0.9.38
+repository: https://github.com/RobertRoeb/wx_dart
 
 platforms:
   android:
