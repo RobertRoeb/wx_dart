@@ -1,6 +1,6 @@
 name: wx_dart
 description: "Flutter backend of wxDart"
-version: 0.9.37
+version: 0.9.38
 
 platforms:
   android:
@@ -25,7 +25,6 @@ dependencies:
   flutter_svg: ^2.2.2
   gif_view: ^1.0.3
   scrollable_positioned_list: ^0.3.8
-  input_quantity: ^2.5.1
   flutter_widget_from_html_core: ^0.17.3
   floating_dialog: ^1.1.1+1
   file_picker: ^10.3.10

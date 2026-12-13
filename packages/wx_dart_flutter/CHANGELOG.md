@@ -1,6 +1,18 @@
-## 0.9.37
+## 0.0.38
 
-* Trying to regenerate docs
+* Adapt WxChoice and WxComboBox better to desktop in wxDart Flutter
+* Adapt several controls, including WxChoice and WxComboBox better to touch screens in wxDart Web
+* Correct WxTextCtrl.setSelection() to align with wxDart Native on parameter meaning
+* Correct WxTextCtrl.replace() to actually replace the text in wxDart Flutter
+* Replace WxSpinCtrl and WxSpinCtrlDouble implementation with own, remove input_quantity
+* Update to Flutter 3.50 and wxWidgets 3.4
+* Begin transition to material_ui
+* Don't build (custom) windows that have no or negative size in wxDart Flutter
+* Make bottom-sheet based dialogs on mobile devices adapt to different sizes
+* Put dialog buttons in bottom-sheet based dialogs into the title bar
+* Fix: Allow to add freely positioned windows next to sizer controlled ones in wxDart Flutter
+* Allow mobile platform dialogs to force a full-screen dialog layout (not bottom sheet)
+* Added WxFileStore and WxFileStoreDialog to access either local or online file storage
 
 ## 0.9.36
 
