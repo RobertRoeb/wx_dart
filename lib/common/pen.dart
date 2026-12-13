@@ -55,6 +55,10 @@ const int  wxCAP_BUTT             = 132;
 /// in the call to [WxDC.setPen]. This is different from [WxFont]
 /// which has a native representation directly after it is created. 
 /// 
+/// [WxPen] uses an integer value for its width. If you need a fractional
+/// width, you need to draw with a [WxGraphicsContext] and set the pen
+/// using [WxGraphicsContext.setPenWithConstantColour].
+/// 
 /// # List of pen styles
 /// | Style | value |
 /// | -------- | -------- |
@@ -104,6 +108,21 @@ const int  wxCAP_BUTT             = 132;
 ///   }
 /// }
 /// ```
+/// 
+/// Interface:
+/// * [WxPen.new]
+/// * [setWidth]
+/// * [getWidth]
+/// * [setColour]
+/// * [getColour]
+/// * [setStyle]
+/// * [getStyle]
+/// * [setCapStyle]
+/// * [getCapStyle]
+/// * [setJoinStyle]
+/// * [getJoinStyle]
+/// * [isTransparent]
+/// * [isNonTransparent]
 
 class WxPen {
 
@@ -185,6 +204,7 @@ class WxPen {
     return (style != wxPENSTYLE_TRANSPARENT);
   }
   /// Returns true if the pen is fully qualified
+  /// NB: This is always true in wxDart
   bool isOk() {
     return true;
   }

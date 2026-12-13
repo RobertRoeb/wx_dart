@@ -18,6 +18,15 @@ part of '../wx_dart.dart';
 /// 
 /// This class is actually implementated in pure Dart and 
 /// has only been added to make porting code from C++ easier.
+/// 
+/// Interface:
+/// * [start]
+/// * [stop]
+/// * [resume]
+/// * [pause]
+/// * [time]
+/// * [timeInMicro]
+/// * [isRunning]
 
 class WxStopWatch {
   WxStopWatch() {

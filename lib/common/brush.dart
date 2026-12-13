@@ -81,6 +81,13 @@ final wxWHITE_BRUSH = WxBrush( wxWHITE );
 ///   }
 /// }
 /// ```
+/// 
+/// Interface:
+/// * [WxBrush.new]
+/// * [setColour]
+/// * [getColour]
+/// * [isTransparent]
+/// * [isNonTransparent]
 
 class WxBrush {
 /// Creates a brush with the given colour and style
@@ -92,6 +99,11 @@ class WxBrush {
   WxBrush( this.colour, { this.style = wxBRUSHSTYLE_SOLID } );
   WxColour colour;
   int style;
+
+  /// Sets the colour of the brush
+  void setColour( WxColour col ) {
+    colour = col;
+  }
 
   /// Returns the colour of the brush
   WxColour getColour() {
@@ -107,6 +119,7 @@ class WxBrush {
     return (style != wxBRUSHSTYLE_TRANSPARENT);
   }
   /// Returns true of the brush is fully qualified
+  /// NB: This is always true in wxDart
   bool isOk() {
     return true;
   }
