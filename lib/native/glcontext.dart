@@ -187,12 +187,20 @@ abstract class WxGLContext extends WxObject {
     return _wxGLContextDoSomething( nativeHandle, i, strUtf8 );
   }
 
+  void _checkError( String where )
+  {
+    int e;
+    while ((e = glGetError()) != 0) {
+      print('$where: GL error 0x${e.toRadixString(16)}');
+    } 
+  }
+
   void scissor(int x, int y, int z, int w) {
-    return glScissor(x, y, z, w);
+    glScissor(x, y, z, w);
   }
 
   void viewport(int x, int y, int width, int height) {
-    return glViewport(x, y, width, height);
+    glViewport(x, y, width, height);
   }
 
   WxGlShaderPrecisionFormat getShaderPrecisionFormat(int shaderType, int precisionType) {
@@ -216,11 +224,13 @@ abstract class WxGLContext extends WxObject {
 
   String _getStringi(int key, int index) {
     Pointer v = glGetStringi(key, index);
+    _checkError( "getStringi" );
     return v.cast<Utf8>().toDartString();
   }
 
   String getString(int key) {
     Pointer v = glGetString(key);
+    _checkError( "getString" );
     return v.cast<Utf8>().toDartString();
   }
 
@@ -247,7 +257,10 @@ abstract class WxGLContext extends WxObject {
     if (intValues.contains(key)) {
       final v = calloc<Int32>(4);
       glGetIntegerv(key, v);
-      return v.value;
+      _checkError( "glGetIntegerv" );
+      int result = v.value;
+      calloc.free(v);
+      return result;
     } else {
       wxLogError( " OpenGL getParameter key: $key is not support ");
       return 0;
@@ -258,6 +271,7 @@ abstract class WxGLContext extends WxObject {
   { 
     final vPointer = calloc<Uint32>();
     glGenTextures(1, vPointer);
+    _checkError( "glGenTextures" );
     int v = vPointer.value;
     calloc.free(vPointer);
     return WxGlTexture( v );
@@ -265,6 +279,7 @@ abstract class WxGLContext extends WxObject {
 
   void bindTexture(int type, WxGlTexture? texture) {
     glBindTexture(type, texture == null ? 0 : texture.getId() );
+    _checkError( "glbindTexture" );
   }
 
   void bindTexture2(WxGlTexture texture) {
@@ -277,81 +292,20 @@ abstract class WxGLContext extends WxObject {
 
   void texParameteri(int v0, int v1, int v2) {
     glTexParameteri(v0, v1, v2);
+    _checkError("texParameteri");
   }
 
   void texImage2D(int target, int level, int internalformat, int width,
       int height, int border, int format, int type, TypedData? pixels)
   {
-    if (pixels == null) 
-    {
-        wxLogError( "No pixel data in glTexImage2D" );
-        return;
-    } else
-    if (pixels is Float32List) 
-    {
-      if (type != WebGL.FLOAT) {
-        wxLogError( "glTexImage2D: pixels is Float32List, but type is not GL_FLOAT" );
-        return;
-      }
-      final Pointer<Float> ptr = calloc<Float>(pixels.length);
-      ptr.asTypedList(pixels.length).setAll(0, List<double>.from(pixels));
-      glTexImage2D( target, level, internalformat, width, height, border, format, type, ptr );
-      calloc.free(ptr);
+    if (pixels == null) {
+      glTexImage2D( target, level, internalformat, width, height, border, format, type, nullptr );
       return;
-    } else 
-    if (pixels is Uint8List) 
-    {
-      if (type != WebGL.UNSIGNED_BYTE) {
-        wxLogError( "glTexImage2D: pixels is Uint8List, but type is not GL_UNSIGNED_BYTE" );
-        return;
-      }
-      final Pointer<Uint8> ptr = calloc<Uint8>(pixels.length);
-      ptr.asTypedList(pixels.length).setAll(0, List<int>.from(pixels));
-      glTexImage2D( target, level, internalformat, width, height, border, format, type, ptr );
-      calloc.free(ptr);
-      return;
-    } else 
-    if (pixels is Int32List) 
-    {
-      if (type != WebGL.INT) {
-        wxLogError( "glTexImage2D: pixels is Int32List, but type is not GL_INT" );
-        return;
-      }
-      final Pointer<Int32> ptr = calloc<Int32>(pixels.length);
-      ptr.asTypedList(pixels.length).setAll(0, List<int>.from(pixels));
-      glTexImage2D( target, level, internalformat, width, height, border, format, type, ptr );
-      calloc.free(ptr);
-      return;
-    } 
-
-    wxLogError( "Unsuported data format in glTexImage2D" );        
-    /*
-    switch (pixels)
-    {
-        case null:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, nullptr);
-        case Float64List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-        case Float32List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-        case Int32List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-        case Int16List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-        case Int8List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-        case Uint32List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-        case Uint16List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-        case Uint8List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-        case Uint64List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-        case Int64List d:
-          glTexImage2DLeaf(target, level, internalformat, width, height, border, format, type, d.address.cast<Void>());
-      }
-      */
+    }
+    final ptr = _pixelNativePointer(pixels);
+    glTexImage2D( target, level, internalformat, width, height, border, format, type, ptr );
+    calloc.free(ptr);
+    _checkError("texImage2D");
   }
 
   void texImage2D_NOSIZE(
@@ -362,73 +316,44 @@ abstract class WxGLContext extends WxObject {
   void texImage3D(int target, int level, int internalformat, int width,
       int height, int depth, int border, int format, int type, TypedData? pixels)
   {
-    if (pixels == null) 
-    {
-        wxLogError( "No pixel data in glTexImage3D" );
-        return;
-    } else
-    if (pixels is Float32List) 
-    {
-      if (type != WebGL.FLOAT) {
-        wxLogError( "glTexImage3D: pixels is Float32List, but type is not GL_FLOAT" );
-        return;
-      }
-      final Pointer<Float> ptr = calloc<Float>(pixels.length);
-      ptr.asTypedList(pixels.length).setAll(0, List<double>.from(pixels));
-      glTexImage3D( target, level, internalformat, width, height, depth, border, format, type, ptr );
-      calloc.free(ptr);
+    if (pixels == null) {
+      glTexImage3D( target, level, internalformat, width, height, depth, border, format, type, nullptr );
       return;
-    } else 
-    if (pixels is Uint8List) 
-    {
-      if (type != WebGL.UNSIGNED_BYTE) {
-        wxLogError( "glTexImage3D: pixels is Uint8List, but type is not GL_UNSIGNED_BYTE" );
-        return;
-      }
-      final Pointer<Uint8> ptr = calloc<Uint8>(pixels.length);
-      ptr.asTypedList(pixels.length).setAll(0, List<int>.from(pixels));
-      glTexImage3D( target, level, internalformat, width, height, depth, border, format, type, ptr );
-      calloc.free(ptr);
-      return;
-    } else 
-    if (pixels is Int32List) 
-    {
-      if (type != WebGL.INT) {
-        wxLogError( "glTexImage3D: pixels is Int32List, but type is not GL_INT" );
-        return;
-      }
-      final Pointer<Int32> ptr = calloc<Int32>(pixels.length);
-      ptr.asTypedList(pixels.length).setAll(0, List<int>.from(pixels));
-      glTexImage3D( target, level, internalformat, width, height, depth, border, format, type, ptr );
-      calloc.free(ptr);
-      return;
-    } 
-
-    wxLogError( "Unsuported data format in glTexImage3D" );        
+    }
+    final ptr = _pixelNativePointer(pixels);
+    glTexImage3D( target, level, internalformat, width, height, depth, border, format, type, ptr );
+    calloc.free(ptr);  
+    _checkError("texImage3D");
   }
 
   void depthFunc(int v0) {
     glDepthFunc(v0);
+    _checkError( "glDepthFunc" );
   }
 
   void depthMask(bool v0) {
     glDepthMask(v0 ? 1 : 0);
+    _checkError( "glDepthMask" );
   }
 
   void enable(int v0) {
     glEnable(v0);
+    _checkError( "glEnable" );
   }
 
   void disable(int v0) {
     glDisable(v0);
+    _checkError( "glDisable" );
   }
 
   void blendEquation(int v0) {
     glBlendEquation(v0);
+    _checkError( "glBlendEquation" );
   }
 
   void useProgram(WxGlProgram? program) {
     glUseProgram( program == null ? 0 : program.getId());
+    _checkError( "glUseProgram" );
   }
 
   void blendFuncSeparate(int v0, int v1, int v2, int v3) {
@@ -485,10 +410,12 @@ abstract class WxGLContext extends WxObject {
 
   void clearColor(double r, double g, double b, double a) {
     glClearColor(r, g, b, a );
+    _checkError( "glClearColor" );
   }
 
   void generateMipmap(int v0) {
     glGenerateMipmap(v0);
+    _checkError( "glGenerateMixmap" );
   }
 
   void deleteTexture(WxGlTexture v0) { 
@@ -496,6 +423,7 @@ abstract class WxGLContext extends WxObject {
     final ptr = calloc<Uint32>(texturesList.length);
     ptr.asTypedList(1).setAll(0, texturesList);
     glDeleteTextures(1, ptr);
+    _checkError( "glDeleteTexture" );
     calloc.free(ptr);
   }
 
@@ -504,6 +432,7 @@ abstract class WxGLContext extends WxObject {
     final ptr = calloc<Uint32>(list.length);
     ptr.asTypedList(1).setAll(0, list);
     glDeleteFramebuffers(1, ptr);
+    _checkError( "glDeleteFramebuffer" );
     calloc.free(ptr);
   }
 
@@ -512,15 +441,18 @@ abstract class WxGLContext extends WxObject {
     final ptr = calloc<Uint32>(list.length);
     ptr.asTypedList(1).setAll(0, list);
     glDeleteRenderbuffers(1, ptr);
+    _checkError( "glDeleteRenderbuffer" );
     calloc.free(ptr);
   }
 
   void texParameterf(int target, int pname, double param) {
     glTexParameterf(target, pname, param);
+    _checkError( "glTexParameterf" );
   }
 
   void pixelStorei(int v0, int v1) {
     glPixelStorei(v0, v1);
+    _checkError( "pixelStorei" );
   }
 
   dynamic getContextAttributes() {
@@ -531,6 +463,7 @@ abstract class WxGLContext extends WxObject {
   WxGlParameter getProgramParameter(WxGlProgram program, int pname) {
     final status = calloc<Int32>();
     glGetProgramiv(program.getId(), pname, status);
+    _checkError( "glGetProgramiv" );
     final res = status.value;
     calloc.free(status);
     return WxGlParameter( res );
@@ -567,6 +500,7 @@ abstract class WxGLContext extends WxObject {
     final name = calloc<Int8>(100);
 
     glGetActiveAttrib(program.getId(), v1, 99, length, size, type, name);
+    _checkError( "glGetActiveAttrib" );
 
     int resType = type.value;
     String resName = name.cast<Utf8>().toDartString();
@@ -587,28 +521,33 @@ abstract class WxGLContext extends WxObject {
   int getUniformBlockIndex( WxGlProgram program, String name ) {
     final nameStr = name.toNativeUtf8();
     final res =  glGetUniformBlockIndex( program.getId(), nameStr );
+    _checkError( "glGetUniformBlockIndex" );
     calloc.free( nameStr );
     return res;
   }
 
   void uniformBlockBinding( WxGlProgram program, int uniformBlockIndex, int uniformBlockBinding ) {
     glUniformBlockBinding( program.getId(), uniformBlockIndex, uniformBlockBinding );
+    _checkError( "glUniformBlockBinding" );
   }
 
   WxGlUniformLocation getUniformLocation(WxGlProgram program, String name) {
     final locationName = name.toNativeUtf8();
     final location = glGetUniformLocation(program.getId(), locationName.cast<Int8>());
+    _checkError( "glGetUniformLocation" );
     calloc.free(locationName);
     return WxGlUniformLocation( location );
   }
 
   void clear(int v0) {
     glClear(v0);
+    _checkError( "glClear" );
   }
 
   WxGlBuffer createBuffer() {
     Pointer<Uint32> bufferId = calloc<Uint32>();
     glGenBuffers(1, bufferId);
+    _checkError( "glGenBuffers" );
     int res = bufferId.value;
     calloc.free(bufferId);
     return WxGlBuffer( res );
@@ -619,11 +558,13 @@ abstract class WxGLContext extends WxObject {
     final ptr = calloc<Uint32>(buffersList.length);
     ptr.asTypedList(1).setAll(0, buffersList);
     glDeleteBuffers(1, ptr);
+    _checkError( "glDeleteBuffers" );
     calloc.free(ptr);
   }
 
   void bindBuffer(int v0, WxGlBuffer? buffer) {
-    return glBindBuffer(v0, buffer == null ? 0 : buffer.getId());
+    glBindBuffer(v0, buffer == null ? 0 : buffer.getId());
+    _checkError( "glBindBuffer" );
   }
 
   Pointer<NativeType> _pixelNativePointer( TypedData? pixels ) {
@@ -678,11 +619,13 @@ abstract class WxGLContext extends WxObject {
     int size = data.lengthInBytes;
     final ptr = _pixelNativePointer( data );
     glBufferData(target, size, ptr, usage ?? 0 );
+    _checkError( "glBufferData" );
     calloc.free(ptr);
   }
 
   void bufferDataSize(int target, int size, int? usage) {
     glBufferData( target, size, nullptr, usage ?? 0 );
+    _checkError( "glBufferData" );
   }
 
   void clearBufferiv( int buffer, int drawbuffer, int value ) {
@@ -690,6 +633,7 @@ abstract class WxGLContext extends WxObject {
     final ptr = calloc<Int32>(list.length);
     ptr.asTypedList(1).setAll(0, list);
     glClearBufferiv( buffer, drawbuffer, ptr );
+    _checkError( "glClearBufferiv" );
     calloc.free(ptr);
   }
 
@@ -698,6 +642,7 @@ abstract class WxGLContext extends WxObject {
     final ptr = calloc<Uint32>(list.length);
     ptr.asTypedList(1).setAll(0, list);
     glClearBufferuiv( buffer, drawbuffer, ptr );
+    _checkError( "clearBufferuiv" );
     calloc.free(ptr);
   }
 
@@ -707,24 +652,29 @@ abstract class WxGLContext extends WxObject {
 
     final ptr = _pixelNativePointer( data );
     glBufferSubData(target, dstByteOffset, size, ptr );
+    _checkError( "glBufferSubData" );
     calloc.free(ptr);
   }
 
   void vertexAttribPointer(
       int index, int size, int type, bool normalized, int stride, int offset) {
     glVertexAttribPointer( index, size, type, normalized ? 1 : 0, stride, offset);
+    _checkError( "glVertexAttribPointer" );
   }
 
   void drawArrays(int v0, int v1, int v2) {
     glDrawArrays(v0, v1, v2);
+    _checkError( "glDrawArrays" );
   }
 
   void drawArraysInstanced(int v0, int v1, int v2, int v3) {
     glDrawArraysInstanced(v0, v1, v2, v3);
+    _checkError( "glDrawArraysInstanced" );
   }
 
   void bindFramebuffer(int target, WxGlFramebuffer? v1) {
-    return glBindFramebuffer(target, v1 == null ? 0 : v1.getId());
+    glBindFramebuffer(target, v1 == null ? 0 : v1.getId());
+    _checkError( "glBindFramebuffer" );
   }
 
   int checkFramebufferStatus(int v0) {
@@ -732,11 +682,13 @@ abstract class WxGLContext extends WxObject {
   }
 
   void framebufferTexture2D(int target, int attachment, int textarget, WxGlTexture ?texture, int level) {
-    return glFramebufferTexture2D(target, attachment, textarget, texture == null ? 0 : texture.getId(), level);
+    glFramebufferTexture2D(target, attachment, textarget, texture == null ? 0 : texture.getId(), level);
+    _checkError( "glFramebufferTexture2D" );
   }
 
   void framebufferTextureLayer(int target, int attachment, WxGlTexture? texture, int level, int layer) {
     glFramebufferTextureLayer( target, attachment, texture == null ? 0 : texture.getId(), level, layer );
+    _checkError( "glFramebufferTextureLayer" );
   }
   void readPixels(int x, int y, int width, int height, int format, int type, TypedData data)
   {
@@ -748,6 +700,7 @@ abstract class WxGLContext extends WxObject {
         int len = width * height * 4;
         Pointer<Uint8> ptr = malloc.allocate<Uint8>(sizeOf<Uint8>() * len);
         glReadPixels(x, y, width, height, format, type, ptr);
+        _checkError( "glReadPixels" );
 
         // TODO: find a more elegant way
         final pixelbuffer  = ptr.asTypedList(len);
@@ -769,6 +722,7 @@ abstract class WxGLContext extends WxObject {
         int len = width * height * 4;
         Pointer<Int32> ptr = malloc.allocate<Int32>(sizeOf<Int32>() * len);
         glReadPixels(x, y, width, height, format, type, ptr);
+        _checkError( "glReadPixels" );
 
         // TODO: find a more elegant way
         final pixelbuffer  = ptr.asTypedList(len);
@@ -790,6 +744,7 @@ abstract class WxGLContext extends WxObject {
         int len = width * height * 4;
         Pointer<Float> ptr = malloc.allocate<Float>(sizeOf<Float>() * len);
         glReadPixels(x, y, width, height, format, type, ptr);
+        _checkError( "glReadPixels" );
 
         // TODO: find a more elegant way
         final pixelbuffer  = ptr.asTypedList(len);
@@ -809,14 +764,17 @@ abstract class WxGLContext extends WxObject {
 
   void copyTexImage2D(int target, int level, int internalformat, int x, int y, int width, int height, int border) {
     glCopyTexImage2D( target, level, internalformat, x, y, width, height, border );
+    _checkError( "glCopyTexImage2D" );
   }
 
   void copyTexSubImage2D(int target, int level, int xOffset, int yOffset, int x, int y, int width, int height) {
     glCopyTexSubImage2D( target, level, xOffset, yOffset, x, y, width, height );
+    _checkError( "glCopyTexSubImage2D" );
   }
 
   void copyTexSubImage3D(int target, int level, int xOffset, int yOffset, int zOffset, int x, int y, int width, int height) {
     glCopyTexSubImage3D( target, level, xOffset, yOffset, zOffset, x, y, width, height );
+    _checkError( "glCopyTexSubImage3D" );
   }
   void texSubImage2D_NOSIZE(int target, int level, int x, int y, int format, int type, TypedData? pixels) {
     wxLogError( "texSubImage2D_NOSIZE not implemented" );
@@ -826,7 +784,9 @@ abstract class WxGLContext extends WxObject {
   {
     if (pixels != null) {
       final ptr = _pixelNativePointer( pixels );
+      if (ptr == nullptr) return;
       glTexSubImage2D( target, level, x, y, width, height, format, type, ptr );
+      _checkError( "glTexSubImage2D" );
       calloc.free(ptr);
       return;
     }
@@ -837,7 +797,9 @@ abstract class WxGLContext extends WxObject {
   {
     if (pixels != null) {
       final ptr = _pixelNativePointer( pixels );
+      if (ptr == nullptr) return;
       glTexSubImage3D( target, level, x, y, z, width, height, depth, format, type, ptr );
+      _checkError( "glTexSubImage3D" );
       calloc.free(ptr);
       return;
     }
@@ -848,17 +810,22 @@ abstract class WxGLContext extends WxObject {
   {
     if (pixels != null) {
       final ptr = _pixelNativePointer( pixels );
+      if (ptr == nullptr) return;
       glCompressedTexImage2D( target, level, internalformat, width, height, border, pixels.lengthInBytes, ptr );
+      _checkError( "glCompressedTexImage2D" );
       calloc.free(ptr);
       return;
     }
   }
 
   void compressedTexImage3D(int target, int level, int internalformat,
-      int width, int height, int depth, int border, TypedData? pixels) {
+      int width, int height, int depth, int border, TypedData? pixels)
+  {
     if (pixels != null) {
       final ptr = _pixelNativePointer( pixels );
+      if (ptr == nullptr) return;
       glCompressedTexImage3D( target, level, internalformat, width, height, depth, border, pixels.lengthInBytes, ptr );
+      _checkError( "glCompressedTexImage3D" );
       calloc.free(ptr);
     }
   }
@@ -869,22 +836,27 @@ abstract class WxGLContext extends WxObject {
     if (pixels != null) {
       final ptr = _pixelNativePointer( pixels );
       glCompressedTexSubImage2D( target, level, x, y, width, height, format, pixels.lengthInBytes, ptr );
+      _checkError( "glCompressedTexSubImage2D" );
       calloc.free(ptr);
       return;
     }
   }
   void compressedTexSubImage3D(int target, int level, int xoffset, int yoffset, int zoffset, 
-      int width, int height, int depth, int format, TypedData? pixels) {
+      int width, int height, int depth, int format, TypedData? pixels)
+  {
     if (pixels != null) {
       final ptr = _pixelNativePointer( pixels );
+      if (ptr == nullptr) return;
       glCompressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, pixels.lengthInBytes, ptr );
+      _checkError( "glCompressedTexSubImage3D" );
       calloc.free(ptr);
       return;
     }
   }
 
   void bindRenderbuffer(int target, WxGlRenderbuffer? buffer) {
-    return glBindRenderbuffer(target, buffer == null ? 0 : buffer.getId());
+    glBindRenderbuffer(target, buffer == null ? 0 : buffer.getId());
+    _checkError( "glBindRenderbuffer" );
   }
 
   void renderbufferStorageMultisample(
@@ -895,15 +867,18 @@ abstract class WxGLContext extends WxObject {
 
   void renderbufferStorage(int v0, int v1, int v2, int v3) {
     glRenderbufferStorage(v0, v1, v2, v3);
+    _checkError( "glRenderbufferStorage" );
   }
 
   void framebufferRenderbuffer(int v0, int v1, int v2, WxGlRenderbuffer? buffer) {
     glFramebufferRenderbuffer(v0, v1, v2, buffer == null ? 0 : buffer.getId());
+    _checkError( "glFramebufferRenderbuffer" );
   }
 
   WxGlRenderbuffer createRenderbuffer() {
     final v = calloc<Uint32>();
     glGenRenderbuffers(1, v);
+    _checkError( "glGenRenderbuffers" );
     int res = v.value;
     calloc.free(v);
     return WxGlRenderbuffer(res);
@@ -912,6 +887,7 @@ abstract class WxGLContext extends WxObject {
   WxGlFramebuffer createFramebuffer() {
     final v = calloc<Uint32>();
     glGenFramebuffers(1, v);
+    _checkError( "glGenFramebuffers" );
     int res = v.value;
     calloc.free(v);
     return WxGlFramebuffer(res);
@@ -919,6 +895,7 @@ abstract class WxGLContext extends WxObject {
 
   void genFramebuffers(int v0, Pointer<Uint32> v1) {
     glGenFramebuffers(v0, v1);
+    _checkError( "glGenFramebuffers" );
   }
 
   void blitFramebuffer(
@@ -932,6 +909,7 @@ abstract class WxGLContext extends WxObject {
   {
     final v = calloc<Uint32>();
     glGenVertexArrays(1, v);
+    _checkError( "glGenVertexArrays" );
     int res = v.value;
     calloc.free(v);
     return WxGlVertexArrayObject(res);
@@ -942,7 +920,8 @@ abstract class WxGLContext extends WxObject {
   }
 
   void attachShader(WxGlProgram v0, WxGlShader v1) {
-    return glAttachShader(v0.getId(), v1.getId());
+    glAttachShader(v0.getId(), v1.getId());
+    _checkError( "glAttachShader" );
   }
 
   bool isProgram(WxGlProgram v0) {
@@ -958,21 +937,24 @@ abstract class WxGLContext extends WxObject {
 
   void linkProgram(WxGlProgram v0) {
     glLinkProgram(v0.getId());
+    _checkError( "glLinkProgram" );
   }
 
   String? getProgramInfoLog(WxGlProgram v0) {
     var infoLen = calloc<Int32>();
 
     glGetProgramiv(v0.getId(), GL_INFO_LOG_LENGTH, infoLen);
+    _checkError( "glGetProgramiv" );
 
     int len = infoLen.value;
     calloc.free(infoLen);
 
     String message = '';
 
-    if (infoLen.value > 0) {
+    if (len > 0) {
       final infoLog = calloc<Int8>(len);
       glGetProgramInfoLog(v0.getId(), len, nullptr, infoLog);
+      _checkError( "glGetProgramInfoLog" );
 
       message =
           "\nError compiling shader:\n${infoLog.cast<Utf8>().toDartString()}";
@@ -987,15 +969,17 @@ abstract class WxGLContext extends WxObject {
   {
     final infoLen = calloc<Int32>();
     glGetShaderiv(v0.getId(), GL_INFO_LOG_LENGTH, infoLen);
+    _checkError( "glGetShaderiv" );
 
-    int _len = infoLen.value;
+    int len = infoLen.value;
     calloc.free(infoLen);
 
     String message = '';
-    if (infoLen.value > 1) {
-      final infoLog = calloc<Int8>(_len);
+    if (len > 1) {
+      final infoLog = calloc<Int8>(len);
 
-      glGetShaderInfoLog(v0.getId(), _len, nullptr, infoLog);
+      glGetShaderInfoLog(v0.getId(), len, nullptr, infoLog);
+      _checkError( "glGetShaderInfoLog" );
       message =
           "\nError compiling shader:\n${infoLog.cast<Utf8>().toDartString()}";
 
@@ -1011,14 +995,17 @@ abstract class WxGLContext extends WxObject {
 
   void deleteShader(WxGlShader v0) {
     glDeleteShader(v0.getId());
+    _checkError( "glDeleteShader" );
   }
 
   void deleteProgram(WxGlProgram v0) {
     glDeleteProgram(v0.getId());
+    _checkError( "glDeleteProgram" );
   }
 
   void bindVertexArray(WxGlVertexArrayObject v0) {
     glBindVertexArray(v0.getId());
+    _checkError( "glBindVertexArray" );
   }
 
   void deleteVertexArray(WxGlVertexArrayObject v0) {
@@ -1026,19 +1013,23 @@ abstract class WxGLContext extends WxObject {
     final ptr = calloc<Uint32>(list.length);
     ptr.asTypedList(1).setAll(0, list);
     glDeleteVertexArrays(1, ptr);
+    _checkError( "glDeleteVertexArrays" );
     calloc.free(ptr);
   }
 
   void enableVertexAttribArray(int v0) {
     glEnableVertexAttribArray(v0);
+    _checkError( "glEnableVertexAttribArray" );
   }
 
   void disableVertexAttribArray(int v0) {
     glDisableVertexAttribArray(v0);
+    _checkError( "glDisableVertexAttribArray" );
   }
 
   void vertexAttribIPointer(int v0, int v1, int v2, int v3, int v4) {
     glVertexAttribIPointer(v0, v1, v2, v3, v4);
+    _checkError( "glVertexAttribIPointer" );
   }
 
   void vertexAttrib1fv(int index, Float32List values) {
@@ -1072,27 +1063,28 @@ abstract class WxGLContext extends WxObject {
   void drawElements(int mode, int count, int type, int offset) {
     final offSetPointer = Pointer<Void>.fromAddress(offset);
     glDrawElements(mode, count, type, offSetPointer.cast<Void>());
-    calloc.free(offSetPointer);
-    return;
+    _checkError( "glDrawElements" );
   }
 
   void drawBuffers(Uint32List buffers)
   {
-    // TODO: use leaf
+    const glBack = 0x0405;
+    const glBackLeft = 0x0402;
+
     final ptr = calloc<Uint32>(buffers.length);
-    ptr.asTypedList(buffers.length).setAll(0, List<int>.from(buffers));
-
+    for (int i = 0; i < buffers.length; i++) {
+      final b = buffers[i];
+      ptr[i] = (b == glBack) ? glBackLeft : b;
+    }
     glDrawBuffers(buffers.length, ptr);
-
+    _checkError( "glDrawBuffers" );
     calloc.free(ptr);
-    return;
   }
 
   void drawElementsInstanced(int mode, int count, int type, int offset, int instanceCount) {
     final offSetPointer = Pointer<Void>.fromAddress(offset);
     glDrawElementsInstanced(mode, count, type, offSetPointer, instanceCount);
-    calloc.free(offSetPointer);
-    return;
+    _checkError( "glDrawElementsInstanced" );
   }
 
   WxGlShader createShader(int type) {
@@ -1101,8 +1093,8 @@ abstract class WxGLContext extends WxObject {
 
   void shaderSource(WxGlShader v0, String shaderSource)
   {
-    var sourceString = shaderSource.toNativeUtf8();
-    var arrayPointer = calloc<Pointer<Int8>>();
+    final sourceString = shaderSource.toNativeUtf8();
+    final arrayPointer = calloc<Pointer<Int8>>();
     arrayPointer.value = Pointer.fromAddress(sourceString.address);
     glShaderSource(v0.getId(), 1, arrayPointer, nullptr);
     calloc.free(arrayPointer);
@@ -1118,6 +1110,7 @@ abstract class WxGLContext extends WxObject {
   {
     final pointer = calloc<Int32>();
     glGetShaderiv(v0.getId(), v1, pointer);
+    _checkError( "glGetShaderiv" );
 
     final res = pointer.value;
     calloc.free(pointer);
@@ -1136,6 +1129,7 @@ abstract class WxGLContext extends WxObject {
  {
     final locationName = name.toNativeUtf8();
     final location = glGetAttribLocation(program.getId(), locationName);
+    _checkError( "glGetAttribLocation" );
     calloc.free(locationName);
     return WxGlUniformLocation( location );
   }
@@ -1311,14 +1305,17 @@ abstract class WxGLContext extends WxObject {
 
   void texStorage2D(int target, int levels, int internalformat, int width, int height) {
     glTexStorage2D(target, levels, internalformat, width, height);
+    _checkError( "glTexStorage2D" );
   }
 
   void texStorage3D(int target, int levels, int internalformat, int width, int height, int depth) {
     glTexStorage3D(target, levels, internalformat, width, height, depth);
+    _checkError( "glTexStorage3D" );
   }
   
   void bindBufferBase(int target, int index, WxGlBuffer? buffer) {
     glBindBufferBase(target, index, buffer == null ? 0 : buffer.getId() );
+    _checkError( "glBindBufferBase" );
   }
 
   WxGlTransformFeedback createTransformFeedback()
