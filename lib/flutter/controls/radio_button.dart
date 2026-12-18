@@ -60,15 +60,7 @@ class WxRadioButton extends WxControl {
 
   // Size before the control is built, see WxWindow._doGetBestSize
   @override
-  WxSize _doGetBestSize() {
-    // Compact radio button and the label beside it, desktop only
-    if (wxTheApp.isTouch()) return wxDefaultSize;
-    if (_label.isEmpty) return WxSize( _kCompactBoxSize, _kCompactBoxSize );
-    final extent = getTextExtent( _label );
-    // the label is laid out with the strut of the font, see WxCheckBox
-    return WxSize( _kCompactBoxSize + _kCompactLabelGap.toInt() + extent.x + 1,
-                   max( _kCompactBoxSize, extent.y + 4 ) );
-  }
+  WxSize _doGetBestSize() => _wxToggleBestSize( _label, _kTouchRadioSize );
 
 
   /// Creates a radio button with the given [id] and [label]. Use wxRB_GROUP to indicate

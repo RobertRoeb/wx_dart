@@ -162,7 +162,7 @@ class WxChoice extends WxItemContainer {
 
   // Size before the control is built, see WxWindow._doGetBestSize
   @override
-  WxSize _doGetBestSize() => WxSize( -1, wxTheApp.isTouch() ? -1 : getTextExtent( "Hg" ).y + 8 );
+  WxSize _doGetBestSize() => WxSize( -1, wxTheApp.isTouch() ? _kTouchTextFieldHeight : getTextExtent( "Hg" ).y + 8 );
 
   WxChoice( super.parent, super.id, { super.pos, 
      super.size, List<String>? choices,  super.style } ) 

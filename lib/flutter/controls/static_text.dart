@@ -48,6 +48,11 @@ class WxStaticText extends WxControl {
     // One line of text, laid out with the strut of the font (4 pixels
     // higher than the text extent); wrapped text has no natural size
     if (hasFlag( wxST_WRAP ) || _labelText.contains( '\n' )) return wxDefaultSize;
+    if (_font == null) {
+      // drawn in the text style of the theme (13 pt, 14 pt in touch mode)
+      final size = _wxThemeTextSize( _labelText.isEmpty ? 'Hg' : _labelText );
+      return WxSize( _labelText.isEmpty ? 0 : size.width.floor(), size.height.floor() );
+    }
     final extent = getTextExtent( _labelText.isEmpty ? 'Hg' : _labelText );
     return WxSize( _labelText.isEmpty ? 0 : extent.x + 1, extent.y + 4 );
   }

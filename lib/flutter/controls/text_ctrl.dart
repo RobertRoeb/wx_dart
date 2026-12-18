@@ -107,9 +107,17 @@ const int wxTE_PASSWORD = 0x0800;
 /// height plus the padding of the dense InputDecoration), -1 on touch
 /// devices, where the decoration is larger. See [WxWindow._doGetBestSize].
 int _wxTextFieldHeight( WxWindow win ) {
-  if (wxTheApp.isTouch()) return -1;
+  // touch mode: the Material text field without the dense desktop decoration,
+  // measured on macOS
+  if (wxTheApp.isTouch()) return _kTouchTextFieldHeight;
   return win.getTextExtent( "Hg" ).y + 14;
 }
+
+/// Height of a one-line text field, combo box, search field and choice in
+/// touch mode (48, the Material minimum for a finger), and of a spin control,
+/// whose buttons make the decoration smaller (44)
+const int _kTouchTextFieldHeight = 48;
+const int _kTouchSpinCtrlHeight = 44;
 
 /// True if [win] has one of the styles that remove the normal border
 bool _wxHasNoNormalBorder( WxWindow win ) =>

@@ -44,6 +44,43 @@ Widget _wxCompactToggle( Widget toggle, double scale ) {
 /// Space between a compact check box or radio button and its label
 const double _kCompactLabelGap = 4;
 
+/// Size of a check box (40) and a radio button (32) in touch mode: the
+/// Material controls with their tap target (48) and the density of the
+/// platform, measured on macOS
+const int _kTouchCheckSize = 40;
+const int _kTouchRadioSize = 32;
+
+/// Size of [text] in the text style of the Material theme, in which Flutter
+/// draws the text of a control without its own font (label of a check box,
+/// radio button, a static text without font): 13 pt on the desktop, the
+/// Material default of 14 pt in touch mode, with its letter spacing and
+/// line height. Used for the estimates of [WxWindow._doGetBestSize].
+Size _wxThemeTextSize( String text ) {
+  if (_lightTheme == null) _updateThemeData();
+  // the theme as MaterialApp applies it: with the geometry of the typography
+  final theme = ThemeData.localize( _lightTheme!, Typography.englishLike2021 );
+  final painter = TextPainter(
+      text: TextSpan( text: text, style: theme.textTheme.bodyMedium ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1 )
+    ..layout();
+  final size = painter.size;
+  painter.dispose();
+  return size;
+}
+
+/// Estimated size of a check box or radio button with [label] (see
+/// [WxWindow._doGetBestSize]): the toggle ([touchSize] in touch mode, else
+/// the compact box and a gap) and the label in the text style of the theme
+WxSize _wxToggleBestSize( String label, int touchSize ) {
+  final touch = wxTheApp.isTouch();
+  final box = touch ? touchSize : _kCompactBoxSize;
+  final gap = (touch || label.isEmpty) ? 0.0 : _kCompactLabelGap;
+  final text = _wxThemeTextSize( label );
+  // Flutter reports the size of the built widget rounded down
+  return WxSize( (box + gap + text.width).floor(), max( box.toDouble(), text.height ).floor() );
+}
+
 /// Lets the user check a box.
 /// 
 /// Example usage
@@ -86,16 +123,7 @@ class WxCheckBox extends WxControl {
 
   // Size before the control is built, see WxWindow._doGetBestSize
   @override
-  WxSize _doGetBestSize() {
-    // Compact check box and the label beside it, desktop only
-    if (wxTheApp.isTouch()) return wxDefaultSize;
-    final label = getLabel();
-    if (label.isEmpty) return WxSize( _kCompactBoxSize, _kCompactBoxSize );
-    final extent = getTextExtent( label );
-    // the label is laid out with the strut of the font, 4 pixels higher than its extent
-    return WxSize( _kCompactBoxSize + _kCompactLabelGap.toInt() + extent.x + 1,
-                   max( _kCompactBoxSize, extent.y + 4 ) );
-  }
+  WxSize _doGetBestSize() => _wxToggleBestSize( getLabel(), _kTouchCheckSize );
 
   WxCheckBox( super.parent, super.id, String label, { super.pos = wxDefaultPosition, super.size = wxDefaultSize, super.style = 0 } ) {
     setLabel( label );
