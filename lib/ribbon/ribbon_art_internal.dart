@@ -308,6 +308,33 @@ List<WxWindow> _ribbonChildren( WxWindow window ) {
   return children;
 }
 
+/// Passes [art] on to the ribbon controls below [window]: a ribbon control
+/// passes it on itself in [WxRibbonControl.setArtProvider], ordinary windows
+/// in between are searched (C++ only looks at the direct children). Popups
+/// and other non-owned windows are left out, their owners handle them.
+void _ribbonSetArtInChildren( WxWindow window, WxRibbonArtProvider art ) {
+  for (final child in _ribbonChildren( window )) {
+    if (child is WxRibbonControl) {
+      child.setArtProvider( art );
+    } else if (child is! WxNonOwnedWindow) {
+      _ribbonSetArtInChildren( child, art );
+    }
+  }
+}
+
+/// Makes the ribbon controls below [window] calculate their sizes again,
+/// e.g. after the touch mode changed. The caller realizes the bar afterwards.
+void _ribbonRecalculateSizes( WxWindow window ) {
+  for (final child in _ribbonChildren( window )) {
+    if (child is WxRibbonButtonBar) {
+      child._recalculateSizes();
+    } else if (child is WxRibbonToolBar || child is WxRibbonGallery) {
+      (child as WxRibbonControl).realize();
+    }
+    if (child is! WxNonOwnedWindow) _ribbonRecalculateSizes( child );
+  }
+}
+
 /// Preferred size of any window: [WxRibbonControl.getBestSize], otherwise
 /// the effective minimum size, which respects a size set for the window.
 WxSize _ribbonBestSize( WxWindow window ) =>

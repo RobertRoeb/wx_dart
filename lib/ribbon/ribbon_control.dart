@@ -39,14 +39,22 @@ part of '../wx_dart.dart';
 class WxRibbonControl extends WxWindow {
   WxRibbonControl( WxWindow parent, int id,
       { WxPoint? pos, WxSize? size, int style = 0 } )
-      : super( parent, id, pos ?? wxDefaultPosition, size ?? wxDefaultSize, style );
+      : super( parent, id, pos ?? wxDefaultPosition, size ?? wxDefaultSize, style )
+  {
+    // C++: wxRibbonControl::Create() takes the art provider of a ribbon
+    // control parent. wxDart also looks further up, so that a ribbon control
+    // inside an ordinary window (e.g. a WxPanel in a WxRibbonPanel) gets it.
+    _art = _ribbonFindArt( parent );
+  }
 
   WxRibbonArtProvider? _art;
 
   /// The art provider (C++: GetArtProvider)
   WxRibbonArtProvider? get artProvider => _art;
 
-  /// virtual: subclasses pass the provider on to their children
+  /// Sets the art provider. Controls with children pass it on to all ribbon
+  /// controls below them, also through ordinary windows in between.
+  /// A control created later takes the art provider of its ribbon ancestor.
   void setArtProvider( WxRibbonArtProvider art ) { _art = art; }
 
   /// Returns true if the control can take any size, false if it only has

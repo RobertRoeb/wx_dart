@@ -856,6 +856,7 @@ class WxRibbonGallery extends WxRibbonControl {
   void _onSysColourChanged( WxSysColourChangedEvent evt ) {
     evt.skip();
     _art?.updateColoursFromSystem();
+    refresh();
   }
 
   // ------------------------------ Size / layout -------------------------

@@ -412,6 +412,7 @@ class WxRibbonBar extends WxRibbonControl {
   @override
   bool realize() {
     hideKeyTips();
+    _realizeTouchMode();
 
     bool status = true;
     final dcTemp = WxInfoDC( this );
@@ -1223,6 +1224,7 @@ class WxRibbonBar extends WxRibbonControl {
 
   void _onSize( WxSizeEvent evt ) {
     hideKeyTips();
+    _checkTouchMode();
 
     recalculateTabSizes();
     if (_currentPage != wxNOT_FOUND) {
@@ -1255,7 +1257,45 @@ class WxRibbonBar extends WxRibbonControl {
   void _onSysColourChanged( WxSysColourChangedEvent event ) {
     event.skip();
     _art?.updateColoursFromSystem();
+    refresh();
     _backstage?.refresh();
+    _checkTouchMode();
+  }
+
+  // ------------------------------ Touch mode ------------------------------
+
+  /// Touch mode ([WxApp.isTouch]) of the last [realize], null before
+  bool? _realizedForTouch;
+
+  /// wxDart addition: the art providers make everything larger in touch
+  /// mode (see _ribbonTouch()). If the mode changed since the last
+  /// [realize], e.g. because the browser window became narrower than 700
+  /// pixels, all sizes are calculated again and the parent is laid out.
+  /// Checked when the size changes and in the WxSysColourChangedEvent,
+  /// which wxDart Flutter sends when the touch mode changes.
+  void _checkTouchMode() {
+    final realized = _realizedForTouch;
+    if (realized == null || realized == _ribbonTouch()) return;
+    realize();
+    getParent()?.layout();
+  }
+
+  /// Part of [realize]: if the touch mode changed since the last realize,
+  /// the controls calculate their sizes again (whoever calls realize first,
+  /// the bar itself or the application).
+  void _realizeTouchMode() {
+    final touch = _ribbonTouch();
+    final realized = _realizedForTouch;
+    _realizedForTouch = touch;
+    if (realized == null || realized == touch) return;
+    // An open popup of a minimised panel has the size and position of the
+    // old mode, and the panel may not be minimised any more: close it.
+    for (final child in _ribbonChildren( this )) {
+      if (child is WxRibbonPage) child.dismissExpandedPanel();
+    }
+    _ribbonRecalculateSizes( this );
+    final backstage = _backstage;
+    if (backstage != null) _ribbonRecalculateSizes( backstage );
   }
 
   // ---------------------------- Hit tests ---------------------------------

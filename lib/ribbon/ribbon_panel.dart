@@ -288,11 +288,7 @@ class WxRibbonPanel extends WxRibbonControl {
   @override
   void setArtProvider( WxRibbonArtProvider art ) {
     _art = art;
-    for (final child in _ribbonChildren( this )) {
-      if (child is WxRibbonControl) {
-        child.setArtProvider( art );
-      }
-    }
+    _ribbonSetArtInChildren( this, art );
     _expandedPanel?.setArtProvider( art );
   }
 
@@ -304,6 +300,7 @@ class WxRibbonPanel extends WxRibbonControl {
   void _onSysColourChanged( WxSysColourChangedEvent evt ) {
     evt.skip();
     _art?.updateColoursFromSystem();
+    refresh();
   }
 
   // ------------------------------ Hover -----------------------------------
@@ -1150,7 +1147,12 @@ class WxRibbonPanel extends WxRibbonControl {
       final child = _ribbonChildren( this ).first;
       _detachChildHover( child );
       child.reparent( dummy );
-      child.hide();
+      // C++ hides the children here and shows them only when the panel
+      // changes from minimised to not minimised (in its size handler). If
+      // that change happened while the popup was open (e.g. the window
+      // became wider), the children would stay hidden: show them if the
+      // panel is not minimised any more.
+      child.show( show: !dummy.isMinimised() );
     }
 
     dummy._expandedPanel = null;

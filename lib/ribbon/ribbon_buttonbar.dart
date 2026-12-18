@@ -934,7 +934,13 @@ class WxRibbonButtonBar extends WxRibbonControl {
   }
 
   void _onDPIChanged( WxDPIChangedEvent evt ) {
-    // Recalculate all button sizes with the new DPI, then rebuild the layouts
+    _recalculateSizes();
+    evt.skip();
+  }
+
+  /// Recalculates all button sizes (new DPI, touch mode switched), then
+  /// rebuilds the layouts
+  void _recalculateSizes() {
     final tempDc = WxInfoDC( this );
     for (final base in _buttons) {
       _fetchAllSizeInfo( base, tempDc );
@@ -943,12 +949,12 @@ class WxRibbonButtonBar extends WxRibbonControl {
     _layoutsValid = false;
     realize();
     refresh();
-    evt.skip();
   }
 
   void _onSysColourChanged( WxSysColourChangedEvent evt ) {
     evt.skip();
     _art?.updateColoursFromSystem();
+    refresh();
   }
 
   // ------------------------------ Layouts --------------------------------
@@ -973,7 +979,11 @@ class WxRibbonButtonBar extends WxRibbonControl {
     final btnCount = _buttons.length;
 
     // Determine available height:
-    // 1 large button or, if there is none, 3 medium or small ones
+    // 1 large button or, if there is none, 3 medium or small ones.
+    // Deviation from C++: in touch mode only 2, since a small button is then
+    // as high as a finger needs (48 DIPs), and 3 of them would make the
+    // ribbon twice as high; 2 rows are as high as a tool bar with 2 rows.
+    final stackedRows = _ribbonTouch() ? 2 : 3;
     int availableHeight = 0;
     bool largeButtonFound = false;
     for (final button in _buttons) {
@@ -983,7 +993,7 @@ class WxRibbonButtonBar extends WxRibbonControl {
         largeButtonFound = true;
       }
     }
-    if (!largeButtonFound) availableHeight *= 3;
+    if (!largeButtonFound) availableHeight *= stackedRows;
 
     int stackedWidth = 0;
     {

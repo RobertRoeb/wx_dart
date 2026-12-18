@@ -1057,6 +1057,7 @@ class WxRibbonToolBar extends WxRibbonControl {
   void _onSysColourChanged( WxSysColourChangedEvent evt ) {
     evt.skip();
     _art?.updateColoursFromSystem();
+    refresh();
   }
 
   /// Determines the best width and height for a given size of the parent window

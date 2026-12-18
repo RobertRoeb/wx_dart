@@ -190,11 +190,7 @@ class WxRibbonPage extends WxRibbonControl {
   void setArtProvider( WxRibbonArtProvider art ) {
     _art = art;
 
-    for (final child in _ribbonChildren( this )) {
-      if (child is WxRibbonControl) {
-        child.setArtProvider( art );
-      }
-    }
+    _ribbonSetArtInChildren( this, art );
 
     // The scroll buttons are not children of the page, but use the same
     // art provider and therefore must be updated as well.
@@ -490,6 +486,7 @@ class WxRibbonPage extends WxRibbonControl {
   void _onSysColourChanged( WxSysColourChangedEvent event ) {
     event.skip();
     _art?.updateColoursFromSystem();
+    refresh();
   }
 
   // ------------------------------- Children ---------------------------------

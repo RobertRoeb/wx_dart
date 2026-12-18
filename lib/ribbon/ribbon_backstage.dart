@@ -264,9 +264,7 @@ class WxRibbonBackstage extends WxRibbonControl {
   @override
   void setArtProvider( WxRibbonArtProvider art ) {
     _art = art;
-    for (final child in _ribbonChildren( this )) {
-      if (child is WxRibbonControl) child.setArtProvider( art );
-    }
+    _ribbonSetArtInChildren( this, art );
     refresh();
   }
 
