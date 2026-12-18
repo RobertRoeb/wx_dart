@@ -2116,7 +2116,7 @@ class WxWindow extends WxEvtHandler {
           if (child is WxNonOwnedWindow) continue;
           WxPoint pos = child._position;  // don't use getPosition to avoid correction for scrolling
           WxSize childSize = child._initialSize;
-          if (((childSize.x < 1) || (childSize.y < 1)) && (child is! WxControl)) {
+          if (((childSize.x < 1) || (childSize.y < 1)) && (child is! WxControl) && (child._sizer == null)) {
             // Cannot place a custom window with size anywhere
             continue;
           }
@@ -2201,7 +2201,7 @@ class WxWindow extends WxEvtHandler {
       if (child is WxNonOwnedWindow) continue;
       WxPoint pos = child._position;  // don't use getPosition to avoid correction for scrolling
       WxSize childSize = child._initialSize;
-      if (((childSize.x < 1) || (childSize.y < 1)) && (child is! WxControl)) {
+      if (((childSize.x < 1) || (childSize.y < 1)) && (child is! WxControl) && (child._sizer == null)) {
         // Cannot place a custom window with size anywhere
         continue;
       }
