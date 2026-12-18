@@ -470,8 +470,16 @@ class WxWindow extends WxEvtHandler {
   // True from setPosition() & co. or reparent() until the window has been
   // built again, see getPosition()
   bool _positionSetSinceBuild = false;
+  // True from setSize() & co. until the window has been built again: the
+  // size Flutter laid out last is out of date, see getSize()
+  bool _sizeSetSinceBuild = false;
   WxSize _size;
   late WxSize _initialSize;
+  // The size set with setMinSize(), null if none was set. _initialSize is
+  // also the size requested by setSize() & co. for the layout, which must
+  // not change the minimum size (e.g. a ribbon gallery that its panel made
+  // larger would not get smaller again).
+  WxSize? _minSize;
   int _deviceOffsetX = 0;
   int _deviceOffsetY = 0;
   int _id;
@@ -629,8 +637,12 @@ class WxWindow extends WxEvtHandler {
   /// it is quite common in wxWidgets C++ and wxPython to override
   /// [getMinSize], this sole function can be overridden in user
   /// code to allow more complex size request calculation.
+  ///
+  /// As in wxWidgets, [setSize] and [setPositionAndSize] do not change a
+  /// minimum size set with [setMinSize]. Without one, the size set or
+  /// passed to the constructor is returned.
   WxSize getMinSize() {
-    return _initialSize;
+    return _minSize ?? _initialSize;
   }
 
   /// Returns the size the window would like to have, its natural size.
@@ -672,8 +684,15 @@ class WxWindow extends WxEvtHandler {
   /// built. Before that (also for a window on a hidden page or notebook
   /// tab, which Flutter does not build), it returns the size set with
   /// [setSize] or [setPositionAndSize], as wxWidgets does, and -1 where
-  /// no size was set.
+  /// no size was set. Likewise after [setSize] or [setPositionAndSize]
+  /// until the window has been built again (a hidden window is not
+  /// built): wxWidgets returns the new size at once, and code like the
+  /// layout of a ribbon page depends on it.
   WxSize getSize() {
+    if (_sizeSetSinceBuild) {
+      return WxSize( _initialSize.x > 0 ? _initialSize.x : (_size.x >= 0 ? _size.x : _initialSize.x),
+                     _initialSize.y > 0 ? _initialSize.y : (_size.y >= 0 ? _size.y : _initialSize.y) );
+    }
     if (_size.x >= 0 && _size.y >= 0) return _size;
     return WxSize( _size.x >= 0 ? _size.x : _initialSize.x,
                    _size.y >= 0 ? _size.y : _initialSize.y );
@@ -746,6 +765,7 @@ class WxWindow extends WxEvtHandler {
   /// 
   /// see [setSize], [getMinSize]
   void setMinSize( WxSize size ) {
+    _minSize = size;
     _initialSize = size;
     _setState();
   }
@@ -760,6 +780,7 @@ class WxWindow extends WxEvtHandler {
     if (size.y > 0) {
       _initialSize = WxSize( _initialSize.x, size.y );
     }
+    _sizeSetSinceBuild = true;
     _setState();
   }
 
@@ -860,6 +881,7 @@ class WxWindow extends WxEvtHandler {
     _position = WxPoint(x,y);
     _initialSize = WxSize(width, height);
     _positionSetSinceBuild = true;
+    _sizeSetSinceBuild = true;
     _setState();
     // wxMoveEvent
   }
@@ -1886,10 +1908,13 @@ class WxWindow extends WxEvtHandler {
   }
 
   /// Called when the window is built: after this frame, its render object
-  /// has the position set, see [getPosition]
+  /// has the position and size set, see [getPosition] and [getSize]
   void _builtWithPosition() {
-    if (!_positionSetSinceBuild) return;
-    WidgetsBinding.instance.addPostFrameCallback( (_) => _positionSetSinceBuild = false );
+    if (!_positionSetSinceBuild && !_sizeSetSinceBuild) return;
+    WidgetsBinding.instance.addPostFrameCallback( (_) {
+      _positionSetSinceBuild = false;
+      _sizeSetSinceBuild = false;
+    } );
   }
 
   Widget _doBuildSizeEventHandler( BuildContext context, Widget child )
