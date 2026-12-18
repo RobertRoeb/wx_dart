@@ -634,9 +634,9 @@ class WxWindow extends WxEvtHandler {
   /// built and laid out by Flutter. Before that, controls with a predictable
   /// size (one-line text entries, combo boxes, spin controls, choices,
   /// labels, check boxes and radio buttons) return the size that Flutter
-  /// will give them, computed from their font and label. Other windows
-  /// return -1 where the size is unknown, and so do all windows on touch
-  /// devices, where the controls are larger.
+  /// will give them, computed from their font and label, on the desktop
+  /// and in touch mode (where the controls are larger). Other windows
+  /// return -1 where the size is unknown.
   ///
   /// Do not override this method: override [getMinSize] instead.
   WxSize getBestSize() => _doGetBestSize();
@@ -661,9 +661,17 @@ class WxWindow extends WxEvtHandler {
                    min.y != -1 ? min.y : best.y );
   }
 
-  /// Returns the current actual size, if known aleady.
+  /// Returns the current actual size, if known already.
+  ///
+  /// wxDart Flutter knows the actual size only once the window has been
+  /// built. Before that (also for a window on a hidden page or notebook
+  /// tab, which Flutter does not build), it returns the size set with
+  /// [setSize] or [setPositionAndSize], as wxWidgets does, and -1 where
+  /// no size was set.
   WxSize getSize() {
-    return _size;
+    if (_size.x >= 0 && _size.y >= 0) return _size;
+    return WxSize( _size.x >= 0 ? _size.x : _initialSize.x,
+                   _size.y >= 0 ? _size.y : _initialSize.y );
   }
 
   /// Converts the [point] from local client coordinates
