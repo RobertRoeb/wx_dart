@@ -126,10 +126,18 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
     _topLevelWindows.add( this );
 
     _isTouch = wxTheApp.isTouch();
+  }
 
-    bindSysColourChangedEvent( (_) {
-      _recursiveSendSysColourChangedEvent( this );
-    } );
+  /// Sends a [WxSysColourChangedEvent] to this window and to all its
+  /// children (not to other top level windows), as wxWidgets does when the
+  /// system colours change. Every window gets its own event, whether or not
+  /// a handler of a parent skipped it.
+  void _sendSysColourChangedEvent()
+  {
+    final event = WxSysColourChangedEvent( id: getId() );
+    event.setEventObject( this );
+    processEvent( event );
+    _recursiveSendSysColourChangedEvent( this );
   }
 
   void _recursiveSendSysColourChangedEvent( WxWindow current )
@@ -151,7 +159,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
     if (wxTheApp.isTouch() != _isTouch)
     {
       _isTouch = wxTheApp.isTouch();
-      _recursiveSendSysColourChangedEvent( this );
+      _sendSysColourChangedEvent();
     }
   }
 
