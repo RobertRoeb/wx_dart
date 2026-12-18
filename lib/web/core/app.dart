@@ -54,6 +54,8 @@ class WxApp extends WxEvtHandler {
   }
 
   bool _isDark = false;
+  // As set with setAppearance(); light until then (as before)
+  int _appearance = wxAPPEARANCE_LIGHT;
   late WxColour _primaryAccent;
   late WxColour _secondaryAccent;
   String _appName = "wxdart_app";
@@ -133,12 +135,31 @@ class WxApp extends WxEvtHandler {
   /// light mode otherwise. Switching at runtime is not supported
   /// under Windows in wxDart Native (but it is when using the
   /// Flutter backend anywhere, including Windows).
+  ///
+  /// With wxAPPEARANCE_SYSTEM the app follows the setting of the system,
+  /// also when it changes later (a [WxSysColourChangedEvent] is then sent
+  /// to all windows).
   int setAppearance(int mode) {
+    _appearance = mode;
     if (mode == wxAPPEARANCE_SYSTEM) {
       _isDark = _jsIsDark();
     } else {
       _isDark = (mode == wxAPPEARANCE_DARK);
     }
+    _applyAppearance();
+    return wxAPPEARANCE_RESULT_OK;
+  }
+
+  // The system switched between light and dark (from wxc.js)
+  void _onSystemAppearanceChanged() {
+    if (_appearance != wxAPPEARANCE_SYSTEM) return;
+    final dark = _jsIsDark();
+    if (dark == _isDark) return;
+    _isDark = dark;
+    _applyAppearance();
+  }
+
+  void _applyAppearance() {
     _jsSetDark(_isDark);
     _applyAccent();
     _updateThemedIcons();
@@ -151,7 +172,6 @@ class WxApp extends WxEvtHandler {
     for (final tlw in _topLevelWindows) {
       tlw._refreshRecursive();
     }
-    return wxAPPEARANCE_RESULT_OK;
   }
 
   /// Sets the application name
@@ -246,11 +266,19 @@ class WxApp extends WxEvtHandler {
 /// Keeps the CSS class wxc-touch (larger controls for fingers) in line
 /// with [WxApp.isTouch], which an app may override. If it changes, e.g.
 /// because the browser window became narrower than 700 pixels, all best
-/// sizes depend on it and are recalculated.
+/// sizes depend on it and are recalculated, and all windows get a
+/// [WxSysColourChangedEvent] (as in wxDart Flutter), so that windows that
+/// draw themselves can adapt (e.g. the ribbon).
 void _updateTouchClass() {
   if (!_jsSetTouchClass(wxTheApp.isTouch())) return;
-  for (final window in List<WxWindow>.of(_windowsByHandle.values)) {
+  final windows = List<WxWindow>.of(_windowsByHandle.values);
+  for (final window in windows) {
     window.invalidateBestSize();
+  }
+  for (final window in windows) {
+    final event = WxSysColourChangedEvent(id: window.getId());
+    event.setEventObject(window);
+    window.processEvent(event);
   }
 }
 

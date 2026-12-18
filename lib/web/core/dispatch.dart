@@ -149,6 +149,14 @@ JSBoolean _dispatchFromJsUnguarded(JSObject raw) {
       final drawerFrame = _windowFromHandle(e.id);
       handled = drawerFrame is WxAdaptiveFrame && drawerFrame._onDrawerMenu(e.x);
       break;
+    case 'touch':
+      // only the idle processing below, which checks the touch mode
+      handled = true;
+      break;
+    case 'appearance':
+      wxTheApp._onSystemAppearanceChanged();
+      handled = true;
+      break;
     case 'drawer':
       final drawerOwner = _windowFromHandle(e.id);
       if (drawerOwner is WxAdaptiveFrame) drawerOwner._onDrawer(e.x != 0);
