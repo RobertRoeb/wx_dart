@@ -467,6 +467,9 @@ class WxWindow extends WxEvtHandler {
   List <WxEvtHandler>? _eventHandlers;
 
   WxPoint _position;
+  // True from setPosition() & co. or reparent() until the window has been
+  // built again, see getPosition()
+  bool _positionSetSinceBuild = false;
   WxSize _size;
   late WxSize _initialSize;
   int _deviceOffsetX = 0;
@@ -543,6 +546,8 @@ class WxWindow extends WxEvtHandler {
     }
     newParent.addChild( this );
     _parent = newParent;
+    // (a position set before, not one a sizer gave it)
+    _positionSetSinceBuild = _position.x != -1 || _position.y != -1;
     _setState();
   }
 
@@ -825,7 +830,13 @@ class WxWindow extends WxEvtHandler {
     }
     // Before the window has been built (or while it is not built), the
     // position set with setPosition() & co. is returned, as in wxWidgets.
-    // It is wxDefaultPosition if none was set.
+    // It is wxDefaultPosition if none was set. The same after setPosition()
+    // & co. or reparent() until the window has been built again: the render
+    // object still has the position of the last layout (e.g. the controls
+    // of a minimised ribbon panel, which are moved into its popup).
+    if (_positionSetSinceBuild) {
+      return _position;
+    }
     final RenderObject? renderObject = _widgetKey.currentContext?.findRenderObject();
     if (renderObject == null) {
       return _position;
@@ -848,6 +859,7 @@ class WxWindow extends WxEvtHandler {
   void setPositionAndSize( int x, int y, int width, int height ) {
     _position = WxPoint(x,y);
     _initialSize = WxSize(width, height);
+    _positionSetSinceBuild = true;
     _setState();
     // wxMoveEvent
   }
@@ -855,6 +867,7 @@ class WxWindow extends WxEvtHandler {
   /// Sets current position relative to parent window
   void setPosition( WxPoint pos ) {
     _position = pos;
+    _positionSetSinceBuild = true;
     _setState();
     // wxMoveEvent
   }
@@ -1872,8 +1885,16 @@ class WxWindow extends WxEvtHandler {
       return child;
   }
 
+  /// Called when the window is built: after this frame, its render object
+  /// has the position set, see [getPosition]
+  void _builtWithPosition() {
+    if (!_positionSetSinceBuild) return;
+    WidgetsBinding.instance.addPostFrameCallback( (_) => _positionSetSinceBuild = false );
+  }
+
   Widget _doBuildSizeEventHandler( BuildContext context, Widget child )
   {
+    _builtWithPosition();
     return ReportSize( 
       key: _widgetKey,
       child: child, 
