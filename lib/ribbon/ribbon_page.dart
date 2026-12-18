@@ -161,6 +161,8 @@ class WxRibbonPage extends WxRibbonControl {
   int _scrollAmountLimit = 0;
   int _sizeInMajorAxisForChildren = 0;
   bool _scrollButtonsVisible = false;
+  // Size in the minor axis of the last layout, see layout()
+  int _lastMinorAxisSize = -1;
 
   void _commonInit( WxRibbonBar bar, String label, WxBitmapBundle? icon ) {
     setLabel( label );
@@ -550,7 +552,20 @@ class WxRibbonPage extends WxRibbonControl {
     if (_ribbonChildren( this ).isEmpty) {
       return true;
     }
-    _populateSizeCalcArray( (WxWindow w) => w.getSize() );
+    // Deviation from C++: the sizes of the panels in the major axis depend
+    // on the size in the minor axis (a minimised panel can only be expanded
+    // if its content fits in the height of the page). If that changed, e.g.
+    // when the ribbon becomes higher in touch mode, the current sizes are
+    // no longer a valid start: begin with the minimum sizes, as realize()
+    // does, and not with the current sizes, which C++ keeps.
+    final size = getSize();
+    final minorAxisSize = getMajorAxis() == wxHORIZONTAL ? size.height : size.width;
+    if (minorAxisSize != _lastMinorAxisSize && _lastMinorAxisSize != -1) {
+      _collapseStack.clear();
+      _populateSizeCalcArray( (WxWindow w) => w.getMinSize() );
+    } else {
+      _populateSizeCalcArray( (WxWindow w) => w.getSize() );
+    }
     return _doActualLayout();
   }
 
@@ -575,6 +590,7 @@ class WxRibbonPage extends WxRibbonControl {
       availableSpace = _sizeInMajorAxisForChildren - art.getMetric( WxRibbonArt.pageBorderBottomSize ) - originY;
     }
     if (minorAxisSize < 0) minorAxisSize = 0;
+    _lastMinorAxisSize = horizontal ? getSize().height : getSize().width;
 
     for (int i = 0; i < _sizeCalcArray.length; ++i) {
       final s = _sizeCalcArray[i];
@@ -605,10 +621,18 @@ class WxRibbonPage extends WxRibbonControl {
         }
       }
       else {
+        final sizeBefore = _sizeOfPanels( majorAxis );
         if (!_collapsePanels( majorAxis, -availableSpace )) {
           _scrollAmount = 0;
           _scrollAmountLimit = -availableSpace;
           todoShowScrollButtons = true;
+        }
+        else {
+          // Deviation from C++: collapsing the largest panel (often to its
+          // minimised size) may free much more space than needed, which C++
+          // leaves empty. Give the rest to panels that fit in it again.
+          final leftOver = availableSpace + sizeBefore - _sizeOfPanels( majorAxis );
+          if (leftOver > 0) _expandPanels( majorAxis, leftOver );
         }
       }
     }
@@ -768,9 +792,21 @@ class WxRibbonPage extends WxRibbonControl {
 
   // ------------------------- Enlarging panels ----------------------------
 
+  /// Sum of the sizes of the shown panels in [direction] (in [_sizeCalcArray])
+  int _sizeOfPanels( int direction ) {
+    int sum = 0;
+    final children = _ribbonChildren( this );
+    for (int i = 0; i < children.length && i < _sizeCalcArray.length; ++i) {
+      if (children[i].isShown()) sum += _sizeInOrientation( _sizeCalcArray[i], direction );
+    }
+    return sum;
+  }
+
   /// Distributes [maximumAmount] pixels of additional space over the panels.
   bool _expandPanels( int direction, int maximumAmount ) {
     bool expandedSomething = false;
+    // Panels whose next larger size does not fit any more
+    final tooLarge = <WxRibbonPanel>{};
 
     while (maximumAmount > 0) {
       int smallestSize = 0x7fffffff;   // INT_MAX
@@ -780,7 +816,7 @@ class WxRibbonPage extends WxRibbonControl {
       final children = _ribbonChildren( this );
       for (int i = 0; i < children.length; ++i) {
         final panel = children[i];
-        if (panel is! WxRibbonPanel || !panel.isShown()) {
+        if (panel is! WxRibbonPanel || !panel.isShown() || tooLarge.contains( panel )) {
           continue;
         }
 
@@ -842,7 +878,10 @@ class WxRibbonPage extends WxRibbonControl {
             expandedSomething = true;
           }
           else {
-            break;
+            // Deviation from C++, which stops here: a larger panel may
+            // still fit, e.g. when the smallest one is minimised and its
+            // next size is the whole panel.
+            tooLarge.add( smallestPanel );
           }
         }
       }

@@ -1111,6 +1111,43 @@ class WxRibbonButtonBar extends WxRibbonControl {
       }
     }
 
+    // Deviation from C++: the range has to consist of whole columns of the
+    // original layout. If it starts below the top of a column, the new
+    // column would get the x position of that column and cover the buttons
+    // above it (seen with 3 small buttons in 2 rows in touch mode: the
+    // second one was drawn over the first); if it ends above the bottom of
+    // a column, the buttons below would be moved. So start at the next
+    // column and calculate the sizes of the range again.
+    if (firstBtn + 1 < btnCount && original.buttons[firstBtn + 1].position.y != 0) {
+      return null;
+    }
+    if (btnI <= firstBtn && original.buttons[btnI].position.y != 0) {
+      while (btnI <= firstBtn && original.buttons[btnI].position.y != 0) {
+        ++btnI;
+      }
+      if (btnI > firstBtn) return null;
+      usedHeight = 0;
+      usedWidth = 0;
+      availableWidth = 0;
+      originalColumnWidth = 0;
+      for (int i = firstBtn; i >= btnI; --i) {
+        final button = _buttons[i];
+        final largeSizeClass = button._getLargestSize();
+        originalColumnWidth = max( originalColumnWidth, button.sizes[largeSizeClass].size.width );
+        if (original.buttons[i].position.y == 0) {
+          availableWidth += originalColumnWidth;
+          originalColumnWidth = 0;
+        }
+        int smallSizeClass = largeSizeClass;
+        if (largeSizeClass > targetSize) {
+          smallSizeClass = button._getSmallerSize( smallSizeClass, smallSizeClass - targetSize ).size;
+        }
+        final smallSize = button.sizes[smallSizeClass].size;
+        usedHeight += smallSize.height;
+        usedWidth = max( usedWidth, smallSize.width );
+      }
+    }
+
     // Layout became wider than before or no suitable button found: abort
     if (btnI >= firstBtn || usedWidth >= availableWidth) {
       return null;
