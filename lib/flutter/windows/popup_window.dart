@@ -144,6 +144,41 @@ class WxPopupTransientWindow extends WxPopupWindow {
     hide();
   }
 
+  // While shown, Escape dismisses the popup like a click outside of it (as
+  // in wxDart Web), wherever the keyboard focus is
+  bool _escapeHandlerAdded = false;
+
+  @override
+  void show( { bool show = true } ) {
+    super.show( show: show );
+    if (show && !_escapeHandlerAdded) {
+      HardwareKeyboard.instance.addHandler( _onKey );
+      _escapeHandlerAdded = true;
+    } else if (!show && _escapeHandlerAdded) {
+      HardwareKeyboard.instance.removeHandler( _onKey );
+      _escapeHandlerAdded = false;
+    }
+  }
+
+  @override
+  bool destroy() {
+    if (_escapeHandlerAdded) {
+      HardwareKeyboard.instance.removeHandler( _onKey );
+      _escapeHandlerAdded = false;
+    }
+    return super.destroy();
+  }
+
+  bool _onKey( KeyEvent key ) {
+    if (key is! KeyDownEvent || key.logicalKey != LogicalKeyboardKey.escape) return false;
+    final event = WxNotifyEvent( wxGetPopupWindowDismissEventType(), getId() );
+    processEvent( event );
+    if (event.isAllowed()) {
+      dismiss();
+    }
+    return true;
+  }
+
   @override 
   Widget _buildOverlay(BuildContext context, Widget child)
   {
