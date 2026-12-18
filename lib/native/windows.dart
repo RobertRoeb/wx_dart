@@ -593,7 +593,7 @@ class WxWindow extends WxEvtHandler {
     _wxWindowEnableTouchEvents( nativeHandle, eventsMask );
   }
 
-  bool close( bool force ) {
+  bool close( { bool force = false } ) {
     return _wxWindowClose( nativeHandle, force );
   }
 

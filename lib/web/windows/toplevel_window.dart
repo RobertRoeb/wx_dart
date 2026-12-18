@@ -94,9 +94,15 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
     return super.destroy();
   }
 
-  /// Requests to close the window. Don't allow a veto if [force] is true.
-  void close([bool force = false]) {
-    _doClose(canVeto: !force);
+  /// Requests to close the window by sending a [WxCloseEvent]. If [force]
+  /// is true, the close handler cannot veto it.
+  ///
+  /// Returns true if the event was handled and not vetoed, false if a
+  /// handler vetoed it. Without a close handler the window is destroyed and
+  /// the result is true. A handler may also keep the window (e.g. hide it):
+  /// true does not guarantee that it was destroyed, use [destroy] for that.
+  bool close([bool force = false]) {
+    return _doClose(canVeto: !force);
   }
 
   /// Returns false if closing was vetoed
