@@ -97,6 +97,39 @@ abstract class WxControl extends WxWindow {
   }
 
   /// Returns the label text after removal of mnemonics (&Hello for H as shortcut)
+  /// Returns the size the control needs to show a text of the size [xlen]
+  /// (and [ylen], if given) in pixels, with its border, padding and buttons,
+  /// e.g. a combo box for a value of known width:
+  ///
+  /// ```dart
+  /// final combo = WxComboBox( parent, -1, choices: sizes );
+  /// combo.setSize( combo.getSizeFromText( '100 %' ) );
+  /// ```
+  ///
+  /// Text controls, combo boxes, choices, spin and search controls know
+  /// their decoration, which is larger in touch mode; other controls return
+  /// [wxDefaultSize], as in wxWidgets. -1 in the result means that the size
+  /// in that direction is not known (use the best size).
+  ///
+  /// [xlen] is measured in the font of the window ([getTextExtent]); the
+  /// text fields of Flutter draw the text in the style of the theme, which
+  /// is taken into account.
+  WxSize getSizeFromTextSize( int xlen, { int ylen = -1 } ) {
+    return _doGetSizeFromTextSize( xlen, ylen );
+  }
+
+  /// Returns the size the control needs to show [text] in its font, see
+  /// [getSizeFromTextSize]
+  WxSize getSizeFromText( String text ) {
+    final extent = getTextExtent( text );
+    return getSizeFromTextSize( extent.x, ylen: extent.y );
+  }
+
+  /// Overridden by controls with a text, see [getSizeFromTextSize]
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) {
+    return wxDefaultSize;
+  }
+
   String getLabelText() {
     return _labelText;
   }
@@ -104,6 +137,7 @@ abstract class WxControl extends WxWindow {
   Widget _buildControl( BuildContext context, Widget control )
   {
     _hasBeenBuiltWithinSizer = true;
+    _builtWithPosition();
     return _doBuildBackgroundAndBorder(context, 
       ReportSize( 
         key: _getWidgetKey(),

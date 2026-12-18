@@ -164,6 +164,15 @@ class WxChoice extends WxItemContainer {
   @override
   WxSize _doGetBestSize() => WxSize( -1, wxTheApp.isTouch() ? _kTouchTextFieldHeight : getTextExtent( "Hg" ).y + 8 );
 
+  // see WxWindow.getSizeFromTextSize: the label in the style of the theme,
+  // the triangle and a padding of 4 on both sides, as in _build
+  @override
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) {
+    // (and 4 pixels more, measured: the label overflowed by 3 in touch mode)
+    final width = _wxFieldTextWidth( this, xlen, field: false ) + _kMenuTriangleWidth + 8 + 4;
+    return WxSize( width.ceil(), _doGetBestSize().y );
+  }
+
   WxChoice( super.parent, super.id, { super.pos, 
      super.size, List<String>? choices,  super.style } ) 
 {

@@ -58,6 +58,10 @@ class WxSpinCtrl extends WxControl {
   @override
   WxSize _doGetBestSize() => WxSize( -1, wxTheApp.isTouch() ? _kTouchSpinCtrlHeight : _wxTextFieldHeight( this ) );
 
+  // see WxWindow.getSizeFromTextSize
+  @override
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) => _spinSizeFromTextSize( this, xlen, ylen );
+
   /// Creates the control with text [value] and integer [min], [max] and [initial] values 
   WxSpinCtrl( super.parent, super.id, String value, { super.pos, super.size, super.style = wxSP_ARROW_KEYS, int min = 0, int max = 100, int initial = 0 } ) {
       _min = min;
@@ -201,6 +205,16 @@ double _spinBestWidth( WxWindow win, List<String> texts ) {
   }
   // text field padding plus two small buttons above each other
   return max( 64, text + 18 + 16 );
+}
+
+/// Size of a spin control for a text of [xlen] pixels (see
+/// [WxWindow.getSizeFromTextSize]): the text field with the padding of
+/// [_spinBestWidth] and two buttons of 44 pixels on both sides (touch) or
+/// two small ones above each other (16 pixels)
+WxSize _spinSizeFromTextSize( WxWindow win, int xlen, int ylen ) {
+  final touch = wxTheApp.isTouch();
+  return _wxTextFieldSizeFor( win, xlen, ylen, touch ? 40 + 2 * 44 : 18 + 16,
+      touch ? _kTouchSpinCtrlHeight : _wxTextFieldHeight( win ) );
 }
 
 /// The widget used by [WxSpinCtrl] and [WxSpinCtrlDouble]: a text field

@@ -119,6 +119,30 @@ int _wxTextFieldHeight( WxWindow win ) {
 const int _kTouchTextFieldHeight = 48;
 const int _kTouchSpinCtrlHeight = 44;
 
+/// Width in a text field (or, with [field] false, in a label of the theme)
+/// of a text that is [xlen] pixels wide in the font of [win]: text fields
+/// draw their text in the style of the theme (larger, with letter spacing),
+/// not in the font of the window. Estimated from a sample text.
+double _wxFieldTextWidth( WxWindow win, int xlen, { bool field = true } ) {
+  const sample = 'The quick brown fox jumps 0123456789 %';
+  final inWindow = win.getTextExtent( sample ).x;
+  if (inWindow <= 0) return xlen.toDouble();
+  return xlen * _wxThemeTextSize( sample, field: field ).width / inWindow;
+}
+
+/// Size of a one-line text field for a text of [xlen] x [ylen] pixels in the
+/// font of [win], with [decoration] (padding, border, icons) and 2 pixels
+/// for the text cursor; the height of the field, or -1 if unknown
+WxSize _wxTextFieldSizeFor( WxWindow win, int xlen, int ylen, double decoration, int height ) {
+  return WxSize( (_wxFieldTextWidth( win, xlen ) + decoration + 2).ceil(), height );
+}
+
+/// Padding left and right of the text in a text field, measured on macOS
+/// with getSizeFromText(): 6 on the desktop (the theme
+/// sets 2, the filled field adds to it), 12 in the outlined Material field
+/// in touch mode
+double _wxTextFieldPadding() => wxTheApp.isTouch() ? 12 : 6;
+
 /// True if [win] has one of the styles that remove the normal border
 bool _wxHasNoNormalBorder( WxWindow win ) =>
     win.hasFlag( wxNO_BORDER ) || win.hasFlag( wxBORDER_SIMPLE ) || win.hasFlag( wxBORDER_DOUBLE );
@@ -129,6 +153,16 @@ class WxTextCtrl extends WxTextEntry {
   // Size before the control is built, see WxWindow._doGetBestSize
   @override
   WxSize _doGetBestSize() => WxSize( -1, (hasFlag( wxTE_MULTILINE ) || _wxHasNoNormalBorder( this )) ? -1 : _wxTextFieldHeight( this ) );
+
+  // see WxWindow.getSizeFromTextSize
+  @override
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) {
+    final best = _doGetBestSize();
+    // the outlined field without suffix icon has 4 more pixels on both
+    // sides in touch mode (measured)
+    final padding = _wxTextFieldPadding() + (wxTheApp.isTouch() ? 4 : 0);
+    return _wxTextFieldSizeFor( this, xlen, ylen, 2 * padding, best.y );
+  }
 
   /// Creates the control
   WxTextCtrl( super.parent, super.id, { super.value, super.pos, WxSize size = wxDefaultSize, super.style } ) 

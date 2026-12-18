@@ -134,6 +134,14 @@ class WxComboBox extends WxItemContainer {
   @override
   WxSize _doGetBestSize() => WxSize( -1, _wxHasNoNormalBorder( this ) ? -1 : _wxTextFieldHeight( this ) );
 
+  // see WxWindow.getSizeFromTextSize: the text field with the triangle as
+  // suffix icon (17 + 8 pixels)
+  @override
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) {
+    return _wxTextFieldSizeFor( this, xlen, ylen,
+        2 * _wxTextFieldPadding() + _kMenuTriangleWidth + 8, _doGetBestSize().y );
+  }
+
 
   /// Creates a combobox control with an initial [value] in the text field and [choices] as a drop down list
   WxComboBox( super.parent, super.id, { String value = '', super.pos, super.size, List<String>? choices, super.style } ) 

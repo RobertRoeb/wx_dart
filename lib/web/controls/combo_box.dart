@@ -170,6 +170,14 @@ class WxComboBox extends WxItemContainer {
 
   bool _hasBitmaps() => _items.any( (item) => item.bitmap != null );
 
+  // border 1, padding 6 left and right of the text, the arrow (24, in touch
+  // mode 40) and the bitmap of the items with its margin, see wxc.css
+  @override
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) {
+    final arrow = wxTheApp.isTouch() ? 40 : 24;
+    return _textFieldSizeFor( xlen, ylen, 14 + arrow + (_hasBitmaps() ? 24 : 0) );
+  }
+
   @override
   void _itemsChanged() {
     final list = <Map<String, Object>>[];

@@ -293,6 +293,16 @@ class WxTextCtrl extends WxTextEntry {
     return 'text';
   }
 
+  // border 1 and padding 7 left and right, see .wxc-text in wxc.css
+  @override
+  WxSize _doGetSizeFromTextSize(int xlen, int ylen) {
+    if (isMultiLine()) {
+      // and a vertical scroll bar
+      return WxSize(xlen + 16 + 2 + 16, ylen < 0 ? -1 : ylen + 8);
+    }
+    return _textFieldSizeFor(xlen, ylen, 16);
+  }
+
   /// Returns true if this is multi-lien text control
   bool isMultiLine() {
     return hasFlag(wxTE_MULTILINE);

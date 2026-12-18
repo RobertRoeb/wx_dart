@@ -43,6 +43,10 @@ class WxSpinCtrlDouble extends WxControl {
   @override
   WxSize _doGetBestSize() => WxSize( -1, wxTheApp.isTouch() ? _kTouchSpinCtrlHeight : _wxTextFieldHeight( this ) );
 
+  // see WxWindow.getSizeFromTextSize
+  @override
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) => _spinSizeFromTextSize( this, xlen, ylen );
+
   /// Creates the control with text [value] and double [min], [max] and [initial] values 
   WxSpinCtrlDouble( super.parent, super.id, String value, { super.pos, super.size, 
                     super.style = wxSP_ARROW_KEYS, double min = 0, double max = 100, double initial = 0, double inc = 0} ) {

@@ -48,6 +48,16 @@ class WxSearchCtrl extends WxTextEntry {
   @override
   WxSize _doGetBestSize() => WxSize( -1, hasFlag( wxNO_BORDER ) ? -1 : _wxTextFieldHeight( this ) );
 
+  // see WxWindow.getSizeFromTextSize: padding 6 (touch 12) on both sides
+  // and the icons, 28 pixels on the desktop, 48 in touch mode
+  @override
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) {
+    final touch = wxTheApp.isTouch();
+    final icon = touch ? 48.0 : 28.0;
+    final icons = (_showSearchButton ? icon : 0.0) + (_showCancelButton ? icon : 0.0);
+    return _wxTextFieldSizeFor( this, xlen, ylen, (touch ? 24.0 : 12.0) + icons, _doGetBestSize().y );
+  }
+
   WxSearchCtrl( super.parent, super.id, { super.value, super.pos, WxSize size = wxDefaultSize, super.style } ) 
   : super( size: WxSize( size.x == -1 ? 180 : size.x , size.y ) )
   {

@@ -78,6 +78,14 @@ class WxSpinCtrl extends WxControl {
     _jsSpinSet( _handle, _min.toDouble(), _max.toDouble(), _increment.toDouble(), "$_value" );
   }
 
+  // border 1, padding 7 on the left and 26 on the right for the buttons;
+  // in touch mode two buttons of 44 pixels with a gap of 4 on both sides
+  // of the field (padding 7 on both sides), see wxc.css
+  @override
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) {
+    return _textFieldSizeFor( xlen, ylen, wxTheApp.isTouch() ? 2 + 14 + 2 * (44 + 4) : 2 + 7 + 26 );
+  }
+
   @override
   WxSize _doGetBestSize() {
     // in touch mode with two buttons of 44 pixels, see wxc.css

@@ -188,7 +188,10 @@ class WxButton extends WxAnyButton {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                 Padding(padding: EdgeInsetsGeometry.all(3), child: bitmap ),
-                Padding(padding: EdgeInsetsGeometry.only( right: 8), child: Text ( _label ) )
+                // no label (e.g. a WxBitmapButton): no space for it either,
+                // a small button would overflow otherwise
+                if (_label.isNotEmpty)
+                  Padding(padding: EdgeInsetsGeometry.only( right: 8), child: Text ( _label ) )
               ])
             ) 
       ) );

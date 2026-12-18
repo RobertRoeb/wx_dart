@@ -55,12 +55,15 @@ const int _kTouchRadioSize = 32;
 /// radio button, a static text without font): 13 pt on the desktop, the
 /// Material default of 14 pt in touch mode, with its letter spacing and
 /// line height. Used for the estimates of [WxWindow._doGetBestSize].
-Size _wxThemeTextSize( String text ) {
+///
+/// With [field], in the style of the text of a text field (bodyLarge: 14 pt
+/// on the desktop, 16 pt in touch mode).
+Size _wxThemeTextSize( String text, { bool field = false } ) {
   if (_lightTheme == null) _updateThemeData();
   // the theme as MaterialApp applies it: with the geometry of the typography
   final theme = ThemeData.localize( _lightTheme!, Typography.englishLike2021 );
   final painter = TextPainter(
-      text: TextSpan( text: text, style: theme.textTheme.bodyMedium ),
+      text: TextSpan( text: text, style: field ? theme.textTheme.bodyLarge : theme.textTheme.bodyMedium ),
       textDirection: TextDirection.ltr,
       maxLines: 1 )
     ..layout();

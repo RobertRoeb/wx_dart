@@ -76,6 +76,14 @@ class WxSearchCtrl extends WxTextEntry {
     return WxSize( 180, wxTheApp.isTouch() ? 44 : 28 );
   }
 
+  // border 1 and padding 4 on both sides, padding 4 around the text and
+  // the buttons of 20 pixels, see .wxc-search in wxc.css
+  @override
+  WxSize _doGetSizeFromTextSize( int xlen, int ylen ) {
+    final buttons = (_showSearchButton ? 20 : 0) + (_showCancelButton ? 20 : 0);
+    return _textFieldSizeFor( xlen, ylen, 2 + 8 + 8 + buttons );
+  }
+
   /// Returns true if search button is visible
   bool isSearchButtonVisible( ) {
     return _showSearchButton;

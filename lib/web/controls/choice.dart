@@ -35,6 +35,13 @@ class WxChoice extends WxItemContainer {
   @override
   String get _jsKind => 'choice';
 
+  // border 1 and padding 6 left and right, and the arrow the browser draws
+  // in a select (about 20 pixels), see .wxc-choice in wxc.css
+  @override
+  WxSize _doGetSizeFromTextSize(int xlen, int ylen) {
+    return _textFieldSizeFor(xlen, ylen, 14 + 20);
+  }
+
   @override
   bool _isSorted() {
     return hasFlag(wxCB_SORT);
