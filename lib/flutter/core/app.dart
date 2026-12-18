@@ -123,6 +123,7 @@ class WxDartAppWidgetState extends State<WxDartAppWidget>
   void initState()
   {
     super.initState();
+    WidgetsBinding.instance.addObserver( this );
 
     _listener = AppLifecycleListener( onExitRequested: () async
     {
@@ -167,8 +168,16 @@ class WxDartAppWidgetState extends State<WxDartAppWidget>
   }
 
   @override
+  void didChangePlatformBrightness()
+  {
+    super.didChangePlatformBrightness();
+    wxTheApp._onSystemAppearanceChanged();
+  }
+
+  @override
   void dispose()
   {
+    WidgetsBinding.instance.removeObserver( this );
     _listener.dispose();
     for (final animation in _animationControllers) {
       animation.dispose();
@@ -444,11 +453,33 @@ class WxApp extends WxEvtHandler
   /// light mode otherwise. Switching at runtime is not supported
   /// under Windows in wxDart Native (but it is when using the 
   /// Flutter backend anywhere, including Windows).
+  ///
+  /// With wxAPPEARANCE_SYSTEM the app follows the setting of the system,
+  /// also when it changes later (a [WxSysColourChangedEvent] is then sent
+  /// to all windows).
   int setAppearance( int mode ) {
-    _isDark = (mode == wxAPPEARANCE_DARK);
+    _appearance = mode;
+    if (mode == wxAPPEARANCE_SYSTEM) {
+      _isDark = _systemIsDark();
+    } else {
+      _isDark = (mode == wxAPPEARANCE_DARK);
+    }
     _setState();
     _updateTheme();
     return wxAPPEARANCE_RESULT_OK;
+  }
+
+  static bool _systemIsDark() =>
+    WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+
+  // The system switched between light and dark (from WxDartAppWidgetState)
+  void _onSystemAppearanceChanged() {
+    if (_appearance != wxAPPEARANCE_SYSTEM) return;
+    final dark = _systemIsDark();
+    if (dark == _isDark) return;
+    _isDark = dark;
+    _setState();
+    _updateTheme();
   }
 
   /// Sets the application name
@@ -492,6 +523,8 @@ class WxApp extends WxEvtHandler
   }
 
   bool _isDark = false;
+  // As set with setAppearance(); light until then (as before)
+  int _appearance = wxAPPEARANCE_LIGHT;
   bool _isTouch = false;
   late WxColour _primaryAccent;
   late WxColour _secondaryAccent;
@@ -518,9 +551,7 @@ class WxApp extends WxEvtHandler
     WxRendererNative._updateTheme();
     for (final current in _topLevelWindows) 
     {
-      final event = WxSysColourChangedEvent( id: current.getId() );
-      event.setEventObject( current );
-      current.processEvent( event );
+      current._sendSysColourChangedEvent();
     }
 
     if (theTLW == null) return;
