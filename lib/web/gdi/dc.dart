@@ -228,7 +228,6 @@ class WxDC extends WxReadOnlyDC {
   WxWindow? _window;
   WxPen _pen = wxBLACK_PEN;
   WxBrush _brush = wxWHITE_BRUSH;
-  WxBrush? _background;
   WxColour _textForeground = wxBLACK;
   WxColour _textBackground = wxWHITE;
   int _backgroundMode = wxBRUSHSTYLE_TRANSPARENT;
@@ -296,14 +295,6 @@ class WxDC extends WxReadOnlyDC {
   /// Returs currently used [WxBrush]
   WxBrush getBrush() {
     return _brush;
-  }
-
-  void setBackground(WxBrush brush) {
-    _background = brush;
-  }
-
-  WxBrush getBackground() {
-    return _background ?? wxTRANSPARENT_BRUSH;
   }
 
   /// Sets the colour of text to be drawn with [drawText]
@@ -485,24 +476,6 @@ class WxDC extends WxReadOnlyDC {
   }
 
   // ------------------------- drawing ----------------------
-
-  /// Fills the whole area with the background brush (or clears it)
-  void clear() {
-    final c = _ctx;
-    if (c == null) return;
-    final size = getSize();
-    c.save();
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    final bg = _background;
-    if (bg == null || bg.isTransparent()) {
-      c.clearRect(0, 0, size.x * _dpr, size.y * _dpr);
-    } else {
-      c.fillStyle = _cssColour(bg.getColour());
-      c.fillRect(0, 0, size.x * _dpr, size.y * _dpr);
-    }
-    c.restore();
-    _lastFill = null;
-  }
 
   /// Draws a line form [x1],[y1] to [x2],[y2] using the current [WxPen]
   void drawLine(int x1, int y1, int x2, int y2) {
