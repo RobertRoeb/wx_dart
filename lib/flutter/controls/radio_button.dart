@@ -58,6 +58,19 @@ const int wxRB_SINGLE = 0x0008;
 
 class WxRadioButton extends WxControl {
 
+  // Size before the control is built, see WxWindow._doGetBestSize
+  @override
+  WxSize _doGetBestSize() {
+    // Compact radio button and the label beside it, desktop only
+    if (wxTheApp.isTouch()) return wxDefaultSize;
+    if (_label.isEmpty) return WxSize( _kCompactBoxSize, _kCompactBoxSize );
+    final extent = getTextExtent( _label );
+    // the label is laid out with the strut of the font, see WxCheckBox
+    return WxSize( _kCompactBoxSize + _kCompactLabelGap.toInt() + extent.x + 1,
+                   max( _kCompactBoxSize, extent.y + 4 ) );
+  }
+
+
   /// Creates a radio button with the given [id] and [label]. Use wxRB_GROUP to indicate
   /// that this control is the beginning of a group of controls
   WxRadioButton( super.parent, super.id, String label, { super.pos, super.size, super.style } )
@@ -169,8 +182,12 @@ class WxRadioButton extends WxControl {
         children: [
             wxIsIOS() // not on macOS
             ? Radio<int>.adaptive( value: _getIndexOfThisRadioButton() )
-            : Radio<int>( value: _getIndexOfThisRadioButton() )
+            : _wxCompactToggle( Radio<int>( value: _getIndexOfThisRadioButton(),
+                // compact on the desktop, see WxCheckBox
+                materialTapTargetSize: wxTheApp.isTouch() ? null : MaterialTapTargetSize.shrinkWrap,
+                visualDensity: wxTheApp.isTouch() ? null : _wxCompactDensity ), _kCompactRadioScale )
         ,
+        if (!wxTheApp.isTouch() && _label.isNotEmpty) const SizedBox( width: _kCompactLabelGap ),
         Text( _label )
         ] );
     return _buildControl(context, line );

@@ -43,6 +43,11 @@ part of '../../wx_dart.dart';
 /// | void unbindSearchCancelEvent( int id ) |
 
 class WxSearchCtrl extends WxTextEntry {
+
+  // Size before the control is built, see WxWindow._doGetBestSize
+  @override
+  WxSize _doGetBestSize() => WxSize( -1, hasFlag( wxNO_BORDER ) ? -1 : _wxTextFieldHeight( this ) );
+
   WxSearchCtrl( super.parent, super.id, { super.value, super.pos, WxSize size = wxDefaultSize, super.style } ) 
   : super( size: WxSize( size.x == -1 ? 180 : size.x , size.y ) )
   {

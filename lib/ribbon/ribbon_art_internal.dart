@@ -308,10 +308,16 @@ List<WxWindow> _ribbonChildren( WxWindow window ) {
   return children;
 }
 
-/// Preferred size of any window: [WxRibbonControl.getBestSize],
-/// otherwise the minimum size (wxDart has no WxWindow.getBestSize).
+/// Preferred size of any window: [WxRibbonControl.getBestSize], otherwise
+/// the effective minimum size, which respects a size set for the window.
 WxSize _ribbonBestSize( WxWindow window ) =>
-    window is WxRibbonControl ? window.getBestSize() : window.getMinSize();
+    window is WxRibbonControl ? window.getBestSize() : window.getEffectiveMinSize();
+
+/// Minimum size of any window: [WxRibbonControl.getMinSize] (computed by
+/// the ribbon control), otherwise the effective minimum size, i.e. the
+/// size set for the window or its best size (C++: GetEffectiveMinSize).
+WxSize _ribbonMinSize( WxWindow window ) =>
+    window is WxRibbonControl ? window.getMinSize() : window.getEffectiveMinSize();
 
 /// Topmost window of the parent chain of [window] (C++: wxGetTopLevelParent).
 WxWindow _ribbonTopLevel( WxWindow window ) {

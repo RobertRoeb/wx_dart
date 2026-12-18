@@ -103,7 +103,25 @@ const int wxTE_PASSWORD = 0x0800;
 /// * [canRedo]
 
 
+/// Height of a one-line text field with a border on the desktop (font
+/// height plus the padding of the dense InputDecoration), -1 on touch
+/// devices, where the decoration is larger. See [WxWindow._doGetBestSize].
+int _wxTextFieldHeight( WxWindow win ) {
+  if (wxTheApp.isTouch()) return -1;
+  return win.getTextExtent( "Hg" ).y + 14;
+}
+
+/// True if [win] has one of the styles that remove the normal border
+bool _wxHasNoNormalBorder( WxWindow win ) =>
+    win.hasFlag( wxNO_BORDER ) || win.hasFlag( wxBORDER_SIMPLE ) || win.hasFlag( wxBORDER_DOUBLE );
+
+
 class WxTextCtrl extends WxTextEntry {
+
+  // Size before the control is built, see WxWindow._doGetBestSize
+  @override
+  WxSize _doGetBestSize() => WxSize( -1, (hasFlag( wxTE_MULTILINE ) || _wxHasNoNormalBorder( this )) ? -1 : _wxTextFieldHeight( this ) );
+
   /// Creates the control
   WxTextCtrl( super.parent, super.id, { super.value, super.pos, WxSize size = wxDefaultSize, super.style } ) 
   : super( size: WxSize( size.x == -1 ? 180 : size.x , size.y ) );

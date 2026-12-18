@@ -53,6 +53,11 @@ const int wxSP_WRAP = 0x8000;
 /// | wxSP_WRAP | 0x8000 (wraps number when reaching min or max) |
 
 class WxSpinCtrl extends WxControl {
+
+  // Size before the control is built, see WxWindow._doGetBestSize
+  @override
+  WxSize _doGetBestSize() => WxSize( -1, _wxTextFieldHeight( this ) );
+
   /// Creates the control with text [value] and integer [min], [max] and [initial] values 
   WxSpinCtrl( super.parent, super.id, String value, { super.pos, super.size, super.style = wxSP_ARROW_KEYS, int min = 0, int max = 100, int initial = 0 } ) {
       _min = min;

@@ -628,6 +628,39 @@ class WxWindow extends WxEvtHandler {
     return _initialSize;
   }
 
+  /// Returns the size the window would like to have, its natural size.
+  ///
+  /// wxDart Flutter knows the size of a window only after it has been
+  /// built and laid out by Flutter. Before that, controls with a predictable
+  /// size (one-line text entries, combo boxes, spin controls, choices,
+  /// labels, check boxes and radio buttons) return the size that Flutter
+  /// will give them, computed from their font and label. Other windows
+  /// return -1 where the size is unknown, and so do all windows on touch
+  /// devices, where the controls are larger.
+  ///
+  /// Do not override this method: override [getMinSize] instead.
+  WxSize getBestSize() => _doGetBestSize();
+
+  /// Size returned by [getBestSize]. Overridden by controls.
+  WxSize _doGetBestSize() => wxDefaultSize;
+
+  /// Returns the minimal size the window needs: for each direction, the
+  /// size from [getMinSize] if one was given, else [getBestSize].
+  ///
+  /// Unlike in wxWidgets, the sizers of wxDart Flutter do not use this
+  /// method but [getMinSize] only: Flutter lays out a window in its natural
+  /// size itself, and the estimate of [getBestSize] may be a pixel off, so
+  /// that a label in a box one pixel too narrow would wrap.
+  ///
+  /// Do not override this method: override [getMinSize] instead.
+  WxSize getEffectiveMinSize() {
+    final min = getMinSize();
+    if (min.x != -1 && min.y != -1) return min;
+    final best = getBestSize();
+    return WxSize( min.x != -1 ? min.x : best.x,
+                   min.y != -1 ? min.y : best.y );
+  }
+
   /// Returns the current actual size, if known aleady.
   WxSize getSize() {
     return _size;
@@ -782,18 +815,21 @@ class WxWindow extends WxEvtHandler {
     if (getParent() == null) {
       return WxPoint(-1, -1);
     }
+    // Before the window has been built (or while it is not built), the
+    // position set with setPosition() & co. is returned, as in wxWidgets.
+    // It is wxDefaultPosition if none was set.
     final RenderObject? renderObject = _widgetKey.currentContext?.findRenderObject();
     if (renderObject == null) {
-      return WxPoint(-1, -1);
+      return _position;
     }
     final RenderObject? renderParentObject = getParent()!._widgetKey.currentContext?.findRenderObject();
     if (renderParentObject == null) {
-      return WxPoint(-1, -1);
+      return _position;
     }
     final RenderBox renderBox = renderObject as RenderBox;
     final Offset offset = renderBox.localToGlobal(Offset.zero, ancestor: renderParentObject);
     if ((offset.dx.isNaN) || (offset.dx.isInfinite) || (offset.dy.isNaN) || (offset.dy.isInfinite)) {
-      return WxPoint(-1, -1);
+      return _position;
     }
     return WxPoint( offset.dx.floor(), offset.dy.floor());
   }

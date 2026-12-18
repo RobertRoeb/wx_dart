@@ -91,6 +91,14 @@ typedef _WxWindowCentreOnParentNative = Void Function( Pointer, Int32  );
 typedef _WxWindowCentreOnParent = void Function( Pointer, int  );
 late _WxWindowCentreOnParent _wxWindowCentreOnParent;
 
+typedef _WxWindowGetEffectiveMinSizeNative = WxSizeNative Function( Pointer  );
+typedef _WxWindowGetEffectiveMinSize = WxSizeNative Function( Pointer  );
+late _WxWindowGetEffectiveMinSize _wxWindowGetEffectiveMinSize;
+
+typedef _WxWindowGetBestSizeNative = WxSizeNative Function( Pointer  );
+typedef _WxWindowGetBestSize = WxSizeNative Function( Pointer  );
+late _WxWindowGetBestSize _wxWindowGetBestSize;
+
 typedef _WxWindowGetSizeNative = WxSizeNative Function( Pointer  );
 typedef _WxWindowGetSize = WxSizeNative Function( Pointer  );
 late _WxWindowGetSize _wxWindowGetSize;
@@ -607,6 +615,16 @@ class WxWindow extends WxEvtHandler {
 
   void centreOnParent( { int direction = wxBOTH } ) {
     _wxWindowCentreOnParent( nativeHandle, direction );
+  }
+
+  WxSize getEffectiveMinSize( ) {
+    final WxSizeNative sizeReturn = _wxWindowGetEffectiveMinSize( nativeHandle  );
+    return WxSize(sizeReturn.x, sizeReturn.y);
+  }
+
+  WxSize getBestSize( ) {
+    final WxSizeNative sizeReturn = _wxWindowGetBestSize( nativeHandle  );
+    return WxSize(sizeReturn.x, sizeReturn.y);
   }
 
   WxSize getSize( ) {
@@ -2375,6 +2393,12 @@ void setupWxWindows( DynamicLibrary dylib )
 
   final wxWindowCentreOnParentPtr = dylib.lookup <NativeFunction<_WxWindowCentreOnParentNative>>('wxWindowCentreOnParent');
   _wxWindowCentreOnParent = wxWindowCentreOnParentPtr.asFunction<_WxWindowCentreOnParent>();
+
+  final wxWindowGetEffectiveMinSizePtr = dylib.lookup <NativeFunction<_WxWindowGetEffectiveMinSizeNative>>('wxWindowGetEffectiveMinSize');
+  _wxWindowGetEffectiveMinSize = wxWindowGetEffectiveMinSizePtr.asFunction<_WxWindowGetEffectiveMinSize>();
+
+  final wxWindowGetBestSizePtr = dylib.lookup <NativeFunction<_WxWindowGetBestSizeNative>>('wxWindowGetBestSize');
+  _wxWindowGetBestSize = wxWindowGetBestSizePtr.asFunction<_WxWindowGetBestSize>();
 
   final wxWindowGetSizePtr = dylib.lookup <NativeFunction<_WxWindowGetSizeNative>>('wxWindowGetSize');
   _wxWindowGetSize = wxWindowGetSizePtr.asFunction<_WxWindowGetSize>();

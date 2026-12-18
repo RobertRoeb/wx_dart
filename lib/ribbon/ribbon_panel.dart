@@ -30,10 +30,13 @@ abstract final class WxRibbonPanelOption {
 //   navigation in the popup are missing.
 // * Accessibility (wxRibbonPanelAccessible)
 //
-// * Panels with a sizer (several children) are not supported: In wxDart
-//   Flutter the minimum size of a sizer can only be determined when building the
-//   widgets (no calcMin()). Only a single child
-//   (typically: toolbar, button bar, gallery) is supported.
+// * Panels with a sizer are only supported together with setFixedClientSize():
+//   In wxDart Flutter the minimum size of a sizer can only be determined when
+//   building the widgets (no calcMin()). Instead, a panel with several children
+//   and no sizer takes its size from the rectangle around the children, as
+//   wxWindowBase::DoGetBestSize does for a window without sizer, and layout()
+//   moves them into the client area as a block (_placeChildren). This works in
+//   all ports, because it only needs absolute positions.
 //
 // ASSUMPTIONS about wxDart (please check): reparent(), clientToScreen(), fromDIP(),
 // event binders for Enter/Leave/LeftDown/Motion (check arity).
@@ -44,8 +47,14 @@ abstract final class WxRibbonPanelOption {
 /// [WxRibbonGallery], which fills the panel. The panel takes its size from that
 /// control.
 ///
-/// Other controls, e.g. a [WxTextCtrl] or a [WxComboBox], can be put into a
-/// panel as well. Then the panel needs a fixed size for its content
+/// Other controls, e.g. a [WxTextCtrl], a [WxComboBox] or several small
+/// [WxRibbonToolBar]s, can be put into a panel as well. Give them positions
+/// relative to each other (and a size where the control has no natural size);
+/// the panel takes the size of its content from the rectangle around them and
+/// moves them into its client area as a block, centred, above the label. Use no
+/// sizer for this.
+///
+/// Alternatively the panel gets a fixed size for its content
 /// ([setFixedClientSize]) and a sizer that places the controls, as in a
 /// [WxDialog]. The sizer covers the whole panel, so leave room for the label at
 /// the bottom.
@@ -70,7 +79,19 @@ abstract final class WxRibbonPanelOption {
 /// panel.bindRibbonPanelExtButtonActivatedEvent( (event) => showShapesDialog(), panel.getId() );
 /// ```
 ///
-/// Example usage with other controls:
+/// Example usage with several controls (two rows):
+/// ```dart
+/// final fontPanel = WxRibbonPanel( page, label: "Font" );
+/// final fontCombo = WxComboBox( fontPanel, -1, value: "Sans Serif",
+///     pos: WxPoint( 0, 0 ), size: WxSize( 150, -1 ),
+///     choices: [ "Sans Serif", "Serif", "Monospace" ] );
+/// final styles = WxRibbonToolBar( fontPanel );
+/// styles.setPosition( WxPoint( 0, 30 ) );
+/// styles.addToggleTool( idBold, boldBundle );
+/// styles.addToggleTool( idItalic, italicBundle );
+/// ```
+///
+/// Example usage with a sizer and a fixed size:
 /// ```dart
 /// final fontPanel = WxRibbonPanel( page, label: "Font" );
 /// fontPanel.setFixedClientSize( WxSize( 170, 50 ) );
@@ -433,12 +454,12 @@ class WxRibbonPanel extends WxRibbonControl {
   /// Sets a fixed size for the content of the panel (without border and label).
   ///
   /// With a fixed size the panel does not take its size from a single
-  /// child, but is exactly as large as specified here, never smaller and never
-  /// larger. If there is not enough room for it in the ribbon, the panel is minimised
+  /// child or the rectangle around several children, but is exactly as large
+  /// as specified here, never smaller and never larger. If there is not enough room for it in the ribbon, the panel is minimised
   /// (like any other panel). The children are arranged by a sizer, which is
   /// set with [setSizer]. See the second example of [WxRibbonPanel].
   ///
-  /// With null the size is determined from the child again.
+  /// With null the size is determined from the children again.
   /// [WxRibbonBar.realize] must be called afterwards.
   void setFixedClientSize( WxSize? size ) {
     _fixedClientSize = size;
@@ -447,9 +468,92 @@ class WxRibbonPanel extends WxRibbonControl {
   /// Returns the size set with [setFixedClientSize], otherwise null
   WxSize? getFixedClientSize() => _fixedClientSize;
 
-  /// Panel size for the fixed client size
+  /// True if the content has a size of its own that does not come from a
+  /// single ribbon child: a size set with [setFixedClientSize], or several
+  /// children (see [_childrenBoundingRect])
+  bool get _hasFixedContent =>
+      _fixedClientSize != null || _ribbonChildren( this ).length > 1;
+
+  /// Size of the content: the fixed client size or the size of the
+  /// rectangle around several children
+  WxSize _contentClientSize() {
+    final fixed = _fixedClientSize;
+    if (fixed != null) {
+      return fixed;
+    }
+    final rect = _childrenBoundingRect();
+    return WxSize( rect.width, rect.height );
+  }
+
+  /// Panel size for the content size
   WxSize _fixedPanelSize() =>
-      _art!.getPanelSize( WxInfoDC( this ), this, _fixedClientSize! ).size;
+      _art!.getPanelSize( WxInfoDC( this ), this, _contentClientSize() ).size;
+
+  /// Size of a child in a panel with several children: its minimum size for
+  /// ribbon controls (tool bars, button bars), otherwise the larger one of
+  /// its size and its effective minimum size (wxDart Flutter knows the size
+  /// only after the child has been built, and estimates it before)
+  static WxSize _childContentSize( WxWindow child ) {
+    if (child is WxRibbonControl) {
+      return child.getMinSize();
+    }
+    final size = child.getSize();
+    final minSize = child.getEffectiveMinSize();
+    return WxSize( max( 0, max( size.width, minSize.width ) ),
+                   max( 0, max( size.height, minSize.height ) ) );
+  }
+
+  /// Rectangle around all children, in the positions they have relative to
+  /// each other. Hidden children count as well: a minimised panel hides its
+  /// children, but needs the size of its content.
+  ///
+  /// wxWidgets takes the best size of a window with several children and
+  /// no sizer from the rectangle around them (wxWindowBase::DoGetBestSize).
+  /// The panel does the same, but without the space between the client
+  /// origin and the first child: [layout] moves the children into the
+  /// client area of the panel, so the rectangle has to stay the same
+  /// when the children are moved.
+  WxRect _childrenBoundingRect() {
+    int left = 0, top = 0, right = 0, bottom = 0;
+    bool first = true;
+    for (final child in _ribbonChildren( this )) {
+      final pos = child.getPosition();
+      final size = _childContentSize( child );
+      if (first) {
+        left = pos.x;
+        top = pos.y;
+        right = pos.x + size.width;
+        bottom = pos.y + size.height;
+        first = false;
+      } else {
+        left = min( left, pos.x );
+        top = min( top, pos.y );
+        right = max( right, pos.x + size.width );
+        bottom = max( bottom, pos.y + size.height );
+      }
+    }
+    return WxRect( left, top, right - left, bottom - top );
+  }
+
+  /// Moves several children (no sizer) into the client area: the rectangle
+  /// around them is centred in it, the children keep their positions
+  /// relative to each other. Ribbon controls get their minimum size.
+  void _placeChildren( WxPoint clientOffset, WxSize clientSize ) {
+    final rect = _childrenBoundingRect();
+    final int freeX = clientSize.width > rect.width ? (clientSize.width - rect.width) ~/ 2 : 0;
+    final int freeY = clientSize.height > rect.height ? (clientSize.height - rect.height) ~/ 2 : 0;
+    final int dx = clientOffset.x + freeX - rect.x;
+    final int dy = clientOffset.y + freeY - rect.y;
+    for (final child in _ribbonChildren( this )) {
+      final pos = child.getPosition();
+      if (child is WxRibbonControl) {
+        final size = child.getMinSize();
+        child.setPositionAndSize( pos.x + dx, pos.y + dy, size.width, size.height );
+      } else if (dx != 0 || dy != 0) {
+        child.setPosition( WxPoint( pos.x + dx, pos.y + dy ) );
+      }
+    }
+  }
 
   /// Returns true if the panel can be minimised: it has no
   /// [WxRibbonPanelOption.noAutoMinimise] style and a minimised size makes sense
@@ -508,7 +612,7 @@ class WxRibbonPanel extends WxRibbonControl {
     if (!isShown()) {
       return WxSize( 0, 0 );
     }
-    if (_fixedClientSize != null) {
+    if (_hasFixedContent) {
       return _fixedPanelSize();
     }
     final children = _ribbonChildren( this );
@@ -532,8 +636,8 @@ class WxRibbonPanel extends WxRibbonControl {
       return expanded.doGetNextSmallerSize( direction, relativeTo );
     }
 
-    if (_fixedClientSize != null && _art != null) {
-      // Fixed size: the only smaller size is the minimised one
+    if (_hasFixedContent && _art != null) {
+      // Fixed size or several children: the only smaller size is the minimised one
       if (canAutoMinimise()) {
         int w = _minimisedSize.width;
         int h = _minimisedSize.height;
@@ -627,8 +731,8 @@ class WxRibbonPanel extends WxRibbonControl {
       }
     }
 
-    if (_fixedClientSize != null) {
-      // Fixed size: if the panel is minimised, the fixed size is the next
+    if (_hasFixedContent) {
+      // Fixed size (or several children): if the panel is minimised, the fixed size is the next
       // larger one. The height may be larger than the fixed height, because the page
       // gives all panels the same height (the sizer centres the content). There is
       // nothing larger than the fixed size.
@@ -705,14 +809,14 @@ class WxRibbonPanel extends WxRibbonControl {
     if (!isShown()) {
       return WxSize( 0, 0 );
     }
-    if (_fixedClientSize != null) {
+    if (_hasFixedContent) {
       return _fixedPanelSize();
     }
     if (_ribbonChildren( this ).length == 1) {
       // A single child fills the whole panel
       final child = _ribbonChildren( this ).first;
       final dc = WxInfoDC( this );
-      return _art!.getPanelSize( dc, this, child.getMinSize() ).size;
+      return _art!.getPanelSize( dc, this, _ribbonMinSize( child ) ).size;
     }
 
     return super.getMinSize();
@@ -721,7 +825,7 @@ class WxRibbonPanel extends WxRibbonControl {
   /// Returns the preferred size: the content in its preferred size plus border and label
   @override
   WxSize doGetBestSize() {
-    if (_fixedClientSize != null) {
+    if (_hasFixedContent) {
       return _fixedPanelSize();
     }
     if (_ribbonChildren( this ).length == 1) {
@@ -763,10 +867,10 @@ class WxRibbonPanel extends WxRibbonControl {
     // (if any) must not be used there.
     _smallestUnminimisedSize = WxSize( -1, -1 );
 
-    if (_fixedClientSize != null) {
-      minimumChildrenSize = _fixedClientSize!;
+    if (_hasFixedContent) {
+      minimumChildrenSize = _contentClientSize();
     } else if (_ribbonChildren( this ).length == 1) {
-      minimumChildrenSize = _ribbonChildren( this ).first.getMinSize();
+      minimumChildrenSize = _ribbonMinSize( _ribbonChildren( this ).first );
     }
 
     final art = _art;
@@ -818,15 +922,19 @@ class WxRibbonPanel extends WxRibbonControl {
     final position = client.clientOffset;
     final clientSize = client.size;
 
-    if (_fixedClientSize != null) {
+    final children = _ribbonChildren( this );
+    if (_fixedClientSize != null && getSizer() != null) {
       // Fixed size: the children are arranged by the sizer of the panel (like in a
       // WxDialog). wxDart Web lays out sizers in layout(), which this method
       // overrides, so the base class has to do it.
       super.layout();
-    } else if (_ribbonChildren( this ).length == 1) {
+    } else if (children.length == 1) {
       // A single child fills the whole panel
-      final child = _ribbonChildren( this ).first;
+      final child = children.first;
       child.setPositionAndSize( position.x, position.y, clientSize.width, clientSize.height );
+    } else if (children.length > 1) {
+      // Several children without sizer: moved into the client area as a block
+      _placeChildren( position, clientSize );
     }
 
     if (hasExtButton()) {

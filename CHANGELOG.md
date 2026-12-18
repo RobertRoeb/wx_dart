@@ -1,3 +1,17 @@
+## 0.9.39
+
+* Align signature of WxTopLevelWindow.close() on all ports
+* Interpret Meta key on Apple system as Ctrl everywhere
+* Added WxWindow.getBestSize() that returns a calculated best size from controls
+* Added WxWindow.getEffectiveMinSize() that mixes getMinSize() and getBestSize()
+* Make Controls return a calculated/estimated best size before they are built in Flutter
+* Adapt WxRibbonPanel to use the new .getBestSize() 
+* Correct WxGLContext.texImage2D on Native/OpenGL to accept null as no supplied pixel data
+* Reinterpret gl.drawBuffers( WebGL.GL_BACK ) as glDrawBuffers( GL_BACK_LEFT )
+* Make ThreeJS water reflections work on OpenGL
+* [external] Wrote the Flutter Linux port of flutter_angle
+* [external] Began work to make ThreeJS be available for wxDart Web without Flutter
+
 ## 0.9.38
 
 * Adapt WxChoice and WxComboBox better to desktop in wxDart Flutter

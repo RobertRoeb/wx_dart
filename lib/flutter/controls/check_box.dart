@@ -16,6 +16,34 @@ const int wxCHK_UNCHECKED = 0;
 const int wxCHK_CHECKED = 1;
 const int wxCHK_UNDETERMINED = 2;
 
+/// Visual density of check boxes and radio buttons on the desktop: as small
+/// as Material allows, close to the native controls of the other ports
+const VisualDensity _wxCompactDensity = VisualDensity(
+    horizontal: VisualDensity.minimumDensity, vertical: VisualDensity.minimumDensity );
+
+/// Size of a compact check box or radio button on the desktop, the height
+/// of the native controls on macOS
+const int _kCompactBoxSize = 18;
+
+/// Scale of the Material check box (an 18 px box) and radio button (an
+/// 18 px circle) on the desktop: 14 px and 16 px, as the native controls
+const double _kCompactCheckScale = 14 / 18;
+const double _kCompactRadioScale = 16 / 18;
+
+/// Shows the Material [toggle] (laid out in 24 x 24 with [_wxCompactDensity])
+/// scaled by [scale] in a box of [_kCompactBoxSize], on the desktop only
+Widget _wxCompactToggle( Widget toggle, double scale ) {
+  if (wxTheApp.isTouch()) return toggle;
+  return SizedBox.square(
+    dimension: _kCompactBoxSize.toDouble(),
+    child: OverflowBox(
+      minWidth: 24, maxWidth: 24, minHeight: 24, maxHeight: 24,
+      child: Transform.scale( scale: scale, child: toggle ) ) );
+}
+
+/// Space between a compact check box or radio button and its label
+const double _kCompactLabelGap = 4;
+
 /// Lets the user check a box.
 /// 
 /// Example usage
@@ -55,6 +83,20 @@ const int wxCHK_UNDETERMINED = 2;
 /// * [getLabel]
 
 class WxCheckBox extends WxControl {
+
+  // Size before the control is built, see WxWindow._doGetBestSize
+  @override
+  WxSize _doGetBestSize() {
+    // Compact check box and the label beside it, desktop only
+    if (wxTheApp.isTouch()) return wxDefaultSize;
+    final label = getLabel();
+    if (label.isEmpty) return WxSize( _kCompactBoxSize, _kCompactBoxSize );
+    final extent = getTextExtent( label );
+    // the label is laid out with the strut of the font, 4 pixels higher than its extent
+    return WxSize( _kCompactBoxSize + _kCompactLabelGap.toInt() + extent.x + 1,
+                   max( _kCompactBoxSize, extent.y + 4 ) );
+  }
+
   WxCheckBox( super.parent, super.id, String label, { super.pos = wxDefaultPosition, super.size = wxDefaultSize, super.style = 0 } ) {
     setLabel( label );
   }
@@ -140,10 +182,15 @@ class WxCheckBox extends WxControl {
               value: _value, 
               tristate: hasFlag(wxCHK_3STATE),
               onChanged: isEnabled() ? _onChanged: null )
-            : Checkbox(
+            : _wxCompactToggle( Checkbox(
               value: _value, 
               tristate: hasFlag(wxCHK_3STATE),
-              onChanged: isEnabled() ? _onChanged: null ),
+              // compact on the desktop, like the check boxes of the other
+              // ports; big enough for a finger on touch devices
+              materialTapTargetSize: wxTheApp.isTouch() ? null : MaterialTapTargetSize.shrinkWrap,
+              visualDensity: wxTheApp.isTouch() ? null : _wxCompactDensity,
+              onChanged: isEnabled() ? _onChanged: null ), _kCompactCheckScale ),
+              if (!wxTheApp.isTouch() && _labelText.isNotEmpty) const SizedBox( width: _kCompactLabelGap ),
               Text( _labelText )
           ] ) );
   }

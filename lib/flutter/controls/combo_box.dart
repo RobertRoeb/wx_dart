@@ -130,6 +130,11 @@ const int wxCB_DROPDOWN = 0x0020;
 
 class WxComboBox extends WxItemContainer {
 
+  // Size before the control is built, see WxWindow._doGetBestSize
+  @override
+  WxSize _doGetBestSize() => WxSize( -1, _wxHasNoNormalBorder( this ) ? -1 : _wxTextFieldHeight( this ) );
+
+
   /// Creates a combobox control with an initial [value] in the text field and [choices] as a drop down list
   WxComboBox( super.parent, super.id, { String value = '', super.pos, super.size, List<String>? choices, super.style } ) 
   {

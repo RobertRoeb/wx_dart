@@ -81,10 +81,10 @@ class WxRibbonControl extends WxWindow {
   /// Ends the keytip mode of the bar if active (deferred)
   void dismissKeyTips() {}
 
-  /// Preferred size (C++: wxWindow::GetBestSize). wxDart does not have this for
-  /// normal windows, so it only exists here for ribbon controls.
-  /// For windows that are not ribbon controls, use
+  /// Preferred size (C++: wxWindow::GetBestSize), computed by
+  /// [doGetBestSize]. For any window, ribbon control or not, use
   /// [_ribbonBestSize].
+  @override
   WxSize getBestSize() => doGetBestSize();
 
   /// Calculates the preferred size. Default: [getMinSize]. Subclasses

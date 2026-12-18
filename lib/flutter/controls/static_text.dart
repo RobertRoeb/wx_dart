@@ -41,6 +41,17 @@ const int wxST_SELECTABLE = 0x0020;
 /// | wxST_ELLIPSIZE_END | 0x0010 |
 
 class WxStaticText extends WxControl {
+
+  // Size before the control is built, see WxWindow._doGetBestSize
+  @override
+  WxSize _doGetBestSize() {
+    // One line of text, laid out with the strut of the font (4 pixels
+    // higher than the text extent); wrapped text has no natural size
+    if (hasFlag( wxST_WRAP ) || _labelText.contains( '\n' )) return wxDefaultSize;
+    final extent = getTextExtent( _labelText.isEmpty ? 'Hg' : _labelText );
+    return WxSize( _labelText.isEmpty ? 0 : extent.x + 1, extent.y + 4 );
+  }
+
   WxStaticText( super.parent, super.id, String label, { super.pos = wxDefaultPosition, super.size = wxDefaultSize, super.style = 0 } ) 
   {
     setLabel( label );
