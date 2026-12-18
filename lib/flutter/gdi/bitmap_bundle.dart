@@ -221,7 +221,9 @@ class WxBitmapBundle extends WxClass {
 
   /// Returns the size of the unscaled smallest bitmap (at 100% DPI)
   WxSize getDefaultSize( ) {
-    return WxSize( _bitmap.getWidth(), _bitmap.getHeight() );
+    // the size at 100% DPI, as in wxWidgets: for a bitmap with a scale
+    // factor its size in pixels divided by the scale factor
+    return WxSize( _bitmap.getLogicalWidth().round(), _bitmap.getLogicalHeight().round() );
   }
 
   /// Create a new bitmap bundle with greyed out bitmaps

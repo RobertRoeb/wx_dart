@@ -160,9 +160,11 @@ class WxBitmapBundle extends WxClass {
     return _scaledCopy(size.x, size.y, null);
   }
 
-  /// Returns the size of the unscaled smallest bitmap (at 100% DPI)
+  /// Returns the size of the bitmap at 100% DPI, as in wxWidgets: for a
+  /// bitmap with a scale factor (e.g. drawn in a [WxMemoryDC] for a high
+  /// DPI screen) its size in pixels divided by the scale factor
   WxSize getDefaultSize() {
-    return _defaultSize ?? WxSize(_bitmap.getWidth(), _bitmap.getHeight());
+    return _logicalSize();
   }
 
   /// Size on screen in logical pixels: the default size if given, otherwise
