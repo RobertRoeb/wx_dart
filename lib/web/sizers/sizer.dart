@@ -494,8 +494,20 @@ class WxSizer extends WxObject {
   /// Adds a spacer with the given [size]
   ///
   /// Returns the newly created [WxSizerItem]
+  // As in wxWidgets (wxBoxSizer::AddSpacer): in a box sizer a spacer only
+  // takes room in the direction of the sizer, elsewhere it is a square.
+  WxSizerItem _spacerItem(int size) {
+    final WxSizer self = this;
+    if (self is WxBoxSizer) {
+      return self.getOrientation() == wxHORIZONTAL
+          ? WxSizerItem._asSpacer(size, 0)
+          : WxSizerItem._asSpacer(0, size);
+    }
+    return WxSizerItem._asSpacer(size, size);
+  }
+
   WxSizerItem addSpacer(int size) {
-    return _insertItem(-1, WxSizerItem._asSpacer(size, size));
+    return _insertItem(-1, _spacerItem(size));
   }
 
   /// Adds a spacer of the given width and height
@@ -520,7 +532,7 @@ class WxSizer extends WxObject {
   ///
   /// Returns the newly created [WxSizerItem]
   WxSizerItem prependSpacer(int size) {
-    return _insertItem(0, WxSizerItem._asSpacer(size, size));
+    return _insertItem(0, _spacerItem(size));
   }
 
   /// Prepends a stretchable spacer with the given relative proportion
@@ -536,7 +548,7 @@ class WxSizer extends WxObject {
   ///
   /// Returns the newly created [WxSizerItem]
   WxSizerItem insertSpacer(int index, int size) {
-    return _insertItem(index, WxSizerItem._asSpacer(size, size));
+    return _insertItem(index, _spacerItem(size));
   }
 
   /// Inserts a stretchable spacer with the given relative proportion at [index]
