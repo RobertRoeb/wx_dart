@@ -199,6 +199,14 @@ typedef _WxControlGetLabelTextNative = Pointer<Utf8> Function( Pointer  );
 typedef _WxControlGetLabelText = Pointer<Utf8> Function( Pointer  );
 late _WxControlGetLabelText _wxControlGetLabelText;
 
+typedef _WxControlGetSizeFromTextSizeNative = WxSizeNative Function( Pointer, Int32, Int32  );
+typedef _WxControlGetSizeFromTextSize = WxSizeNative Function( Pointer, int, int  );
+late _WxControlGetSizeFromTextSize _wxControlGetSizeFromTextSize;
+
+typedef _WxControlGetSizeFromTextNative = WxSizeNative Function( Pointer, Pointer<Utf8>  );
+typedef _WxControlGetSizeFromText = WxSizeNative Function( Pointer, Pointer<Utf8>  );
+late _WxControlGetSizeFromText _wxControlGetSizeFromText;
+
 class WxControl extends WxWindow {
   WxControl._defaultConstructor() : super._defaultConstructor();
   WxControl.fromHandle( Pointer handle ) : super._defaultConstructor() {
@@ -212,6 +220,18 @@ class WxControl extends WxWindow {
     final String textReturn = ptrReturn.toDartString();
     malloc.free( ptrReturn );
     return textReturn;
+  }
+
+  WxSize getSizeFromTextSize( int xlen, { int ylen = -1 } ) {
+    final WxSizeNative sizeReturn = _wxControlGetSizeFromTextSize( nativeHandle, xlen, ylen );
+    return WxSize(sizeReturn.x, sizeReturn.y);
+  }
+
+  WxSize getSizeFromText( String text ) {
+    final textUtf8 = text.toNativeUtf8();
+    final WxSizeNative sizeReturn = _wxControlGetSizeFromText( nativeHandle, textUtf8 );
+    malloc.free( textUtf8 );
+    return WxSize(sizeReturn.x, sizeReturn.y);
   }
 }
 
@@ -3102,6 +3122,12 @@ void setupWxControls( DynamicLibrary dylib )
 
   final wxControlGetLabelTextPtr = dylib.lookup <NativeFunction<_WxControlGetLabelTextNative>>('wxControlGetLabelText');
   _wxControlGetLabelText = wxControlGetLabelTextPtr.asFunction<_WxControlGetLabelText>();
+
+  final wxControlGetSizeFromTextSizePtr = dylib.lookup <NativeFunction<_WxControlGetSizeFromTextSizeNative>>('wxControlGetSizeFromTextSize');
+  _wxControlGetSizeFromTextSize = wxControlGetSizeFromTextSizePtr.asFunction<_WxControlGetSizeFromTextSize>();
+
+  final wxControlGetSizeFromTextPtr = dylib.lookup <NativeFunction<_WxControlGetSizeFromTextNative>>('wxControlGetSizeFromText');
+  _wxControlGetSizeFromText = wxControlGetSizeFromTextPtr.asFunction<_WxControlGetSizeFromText>();
 
   // ------------------------- wxAnyButton ----------------------
 
