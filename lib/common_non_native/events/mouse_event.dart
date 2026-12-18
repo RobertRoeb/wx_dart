@@ -521,7 +521,9 @@ class WxMouseEvent extends WxEvent {
   }
 /// Returns true if CMD key is currently down
   bool cmdDown() {
-    return controlDown();
+    // As in wxWidgets: the Command key on Apple platforms, Ctrl elsewhere.
+    // (controlDown() always means the Ctrl key in wxDart Web and Flutter.)
+    return _wxCommandKeyIsMeta() ? metaDown() : controlDown();
   }
   void setControlDown( bool down ) {
     _controlDown = down;

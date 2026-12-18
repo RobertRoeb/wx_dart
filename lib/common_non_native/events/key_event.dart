@@ -219,7 +219,9 @@ class WxKeyEvent extends WxEvent {
   }
   /// Return true of the command key is currently pressed
   bool cmdDown() {
-    return controlDown();
+    // As in wxWidgets: the Command key on Apple platforms, Ctrl elsewhere.
+    // (controlDown() always means the Ctrl key in wxDart Web and Flutter.)
+    return _wxCommandKeyIsMeta() ? metaDown() : controlDown();
   }
   /// Used internally
   void setControlDown( bool down ) {

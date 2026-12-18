@@ -18,6 +18,11 @@ _wxInitMouseEventModifiers( WxMouseEvent event )
   event._shiftDown = keyboard.isShiftPressed;
 }
 
+/// Whether the Command key of the user's keyboard is the meta key (Apple
+/// platforms, also in a browser), used by cmdDown()
+bool _wxCommandKeyIsMeta() =>
+    defaultTargetPlatform == TargetPlatform.macOS || defaultTargetPlatform == TargetPlatform.iOS;
+
 _wxInitKeyEventModifiers( WxKeyEvent event )
 {
   final keyboard = HardwareKeyboard.instance;

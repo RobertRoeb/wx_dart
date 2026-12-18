@@ -324,6 +324,13 @@ void _wxInitMouseEventModifiers( WxMouseEvent event ) {
 
 /// Sets the modifier keys of a new [WxKeyEvent] from the current state
 /// of the keyboard, see [_wxInitMouseEventModifiers]
+bool? _wxCommandIsMetaCache;
+
+/// Whether the Command key of the user's keyboard is the meta key (Apple
+/// platforms), used by cmdDown(). The browser decides, not wxIsMac(), which
+/// is always false in wxDart Web.
+bool _wxCommandKeyIsMeta() => _wxCommandIsMetaCache ??= _jsCommandIsMeta();
+
 void _wxInitKeyEventModifiers( WxKeyEvent event ) {
   final m = _jsModifiers();
   event._controlDown = (m & 1) != 0;

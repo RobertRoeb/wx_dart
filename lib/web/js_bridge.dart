@@ -429,6 +429,10 @@ external double _jsFontScale();
 @JS('wxc.modifiers')
 external int _jsModifiers();
 
+/// true on Apple platforms, where the Command key takes the role of Ctrl
+@JS('wxc.commandIsMeta')
+external bool _jsCommandIsMeta();
+
 @JS('wxc.popupMenu')
 external void _jsPopupMenu(int ownerId, String json, int x, int y);
 
