@@ -246,6 +246,77 @@ class WxSizer extends WxObject {
     }
   }
 
+  /// Returns the minimal size of the sizer: the minimal sizes of its
+  /// items with their borders, plus the gaps of a grid.
+  ///
+  /// In wxDart Flutter this is an estimate made before the widgets are
+  /// built (the real layout is done by Flutter): windows count with
+  /// [WxWindow.getEffectiveMinSize], hidden windows and stretch spacers
+  /// with 0. A [WxWrapSizer] counts as one line without wrapping, the
+  /// frame and label of a [WxStaticBoxSizer] are not included.
+  WxSize getMinSize() {
+    final self = this;
+    final horizontal = self is WxBoxSizer && self._orientation == wxHORIZONTAL;
+    WxSize itemMin( WxSizerItem item ) {
+      WxSize size;
+      switch (item._kind) {
+        case WxSizerKind.window:
+          if (!item._window!.isShown()) return WxSize.zero;
+          size = item._window!.getEffectiveMinSize();
+          break;
+        case WxSizerKind.sizer:
+          size = item._sizer!.getMinSize();
+          break;
+        case WxSizerKind.spacer:
+          // in a box sizer only in its direction, as wxBoxSizer::AddSpacer
+          size = self is! WxBoxSizer ? WxSize( item._width, item._height )
+              : horizontal ? WxSize( item._width, 0 ) : WxSize( 0, item._height );
+          break;
+        default:
+          size = WxSize.zero;
+      }
+      final f = item._flag;
+      final b = item._border;
+      return WxSize(
+          max( 0, size.x ) + ((f & wxLEFT) != 0 ? b : 0) + ((f & wxRIGHT) != 0 ? b : 0),
+          max( 0, size.y ) + ((f & wxTOP) != 0 ? b : 0) + ((f & wxBOTTOM) != 0 ? b : 0) );
+    }
+
+    final sizes = [ for (final item in _items) itemMin( item ) ];
+    if (self is WxGridSizer) {
+      final cols = max( 1, self._cols );
+      final rows = (sizes.length + cols - 1) ~/ cols;
+      if (rows == 0) return WxSize.zero;
+      final colWidths = List<int>.filled( cols, 0 );
+      final rowHeights = List<int>.filled( rows, 0 );
+      for (var i = 0; i < sizes.length; i++) {
+        colWidths[i % cols] = max( colWidths[i % cols], sizes[i].x );
+        rowHeights[i ~/ cols] = max( rowHeights[i ~/ cols], sizes[i].y );
+      }
+      int w, h;
+      if (self is WxFlexGridSizer) {
+        w = colWidths.fold( 0, (a, b) => a + b );
+        h = rowHeights.fold( 0, (a, b) => a + b );
+      } else {
+        // all cells as large as the largest one
+        w = cols * colWidths.reduce( max );
+        h = rows * rowHeights.reduce( max );
+      }
+      return WxSize( w + (cols - 1) * self._hgap, h + (rows - 1) * self._vgap );
+    }
+    var w = 0, h = 0;
+    for (final s in sizes) {
+      if (horizontal) {
+        w += s.x;
+        h = max( h, s.y );
+      } else {
+        w = max( w, s.x );
+        h += s.y;
+      }
+    }
+    return WxSize( w, h );
+  }
+
   void _setPositionInternal( WxPoint pos ) {
     _position = pos;
   }
