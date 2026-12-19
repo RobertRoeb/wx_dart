@@ -36,18 +36,21 @@ A cross-platform GUI library to build native desktop apps, web apps and mobile a
 ## wxDart Flutter, wxDart Native and wxDart Web
 
 wxDart consists of three separate libraries which offer the same API and can be used independently. 
-* 'wxDart Flutter' uses the [Flutter](https://flutter.dev) libary as its backend and is written in pure Dart.
-* 'wxDart Native' uses the [wxWidgets](https://wxwidgets.org) C++ GUI library as its backend using FFI calls.
-* 'wxDart Web' uses pure HTML/CSS/Javascript as its backend to allow fast start-up, SEO, screen accessibility etc.
+* _wxDart Native_ uses the [wxWidgets](https://wxwidgets.org) C++ GUI library as its backend using FFI calls.
+* _wxDart Web_ uses pure HTML/Javascript/CSS as its backend to allow fast start-up, crisp fonts, zoom in mobile browsers and more.
+* _wxDart Flutter_ uses the [Flutter](https://flutter.dev) libary as its backend and is written in pure Dart.
 
-Since wxDart Flutter is written in pure Dart, it supports [hot reload](https://docs.flutter.dev/tools/hot-reload)
-so that you can play with parameters or sizers while the app in running (also e.g. an iPhone simulator) without
-a full recompile.
+_wxDart Native_ offers the native look and feel on the three main desktop system including support for
+accessibility, RTL support, DPI changes and darkmode for Windows 11 and Windows 10, macOS 10.15 to macOS 26
+and Linux using GTK+.
 
-wxDart Web only runs in a browser and does not depend on Flutter, Skia or external fonts: a small app
-compiles into < 200K of Javascript including the Dart runtime. It supports both a desktop and a mobile
+_wxDart Web_ runs directly in a browser and does not depend on Flutter, Skia or external fonts: a small app
+compiles into <200K of Javascript including the Dart runtime. It supports both a desktop and a mobile
 interface and its fast start-up solves the biggest issue with Flutter (and other toolkits) on the web.
-Arguably, it also shows the native look and feel for Web apps.
+Arguably, it also offers the native look and feel for Web apps.
+
+_wxDart Flutter_ shines on mobile platforms and with high frame rates, smooth animations and pixel
+identical appearance on all platforms - or if you need integration with existing Flutter code.
 
 All three ports of of wxDart support
 * Asynchronous code using the [async await](https://dart.dev/libraries/async/async-await) paradigm
@@ -90,7 +93,11 @@ mobile browser screens. The ribbon control is not suitable for mobile screens, h
 
 ## Screenshot
 
-A screenshot showing the demo running side-by-side in a web browser (wxDart Flutter)
+A screenshot showing the Ribbon control and international Input Method running side-by-side in a
+web browser (wxDart Web) and on the desktop (wxDart Flutter and wxDart Native):
+![Ribbon and IME](https://wxdesigner-software.com/resources/Ribbon_IME.png).
+
+Another screenshot showing the demo running side-by-side in a web browser (wxDart Flutter)
 and running natively on macOS Tahoe (wxDart Native). There are more screenshots
 [below](#screenshots) and 
 ![Web vs macOS](https://wxdesigner-software.com/resources/macOS_Web.png)
@@ -281,6 +288,7 @@ of the Dart classes as well as the C++ classes which wxDart Native uses internal
 
 | Dart | C++ |
 | ------------------ | ----------------- |
+| [WxUILocale](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxUILocale-class.html) | [wxUILocale](https://docs.wxwidgets.org/trunk/classwx_u_i_locale.html) |
 | [WxUIAnimation](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxUIAnimation-class.html) | Only available in wxDart |
 | [WxTimer](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxTimer-class.html) | [wxTimer](https://docs.wxwidgets.org/trunk/classwx_timer.html) |
 | [WxStopWatch](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxStopWatch-class.html) | [wxStopWatch](https://docs.wxwidgets.org/trunk/classwx_stop_watch.html) |
