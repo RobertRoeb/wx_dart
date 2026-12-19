@@ -88,8 +88,18 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
     if (_isDestroyed) return true;
     _topLevelWindows.remove(this);
     if (theTLW == this) {
+      // As in wxWidgets, the application ends with the last top level
+      // window, not with the main one: another frame becomes the main
+      // window (it then has no back arrow any more).
       theTLW = null;
-      wxTheApp.onExit();
+      for (final tlw in _topLevelWindows) {
+        if (tlw is WxFrame && !tlw._isDestroyed) {
+          theTLW = tlw;
+          tlw._updateChrome();
+          break;
+        }
+      }
+      if (theTLW == null) wxTheApp.onExit();
     }
     return super.destroy();
   }

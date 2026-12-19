@@ -196,7 +196,10 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
   /// Shows window, or hides it if [show] is false.
   @override
   void show( { bool show = true } ) {
-    if (_parent == null) {
+    // The main window is the Flutter window itself. Every other top level
+    // window, with or without a parent, is shown as a page above it, as in
+    // wxDart Web (there is one window on the screen).
+    if (theTLW == this) {
       super.show( show: show );
       return;
     }
@@ -226,7 +229,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
         _isBeingDeleted = true;
         Navigator.pop(parentContext);
         _hasBeenPushed = false;
-        _parent!._children.remove(this);
+        _parent?._children.remove(this);
       }
     }
     _hidden = !show;
@@ -270,7 +273,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
     // WxFileDialog doesn't use push(), or the dialog was
     // created and never shown.
     if (_hasBeenPushed) {
-      if (_parent != null) {
+      if (theTLW != this) {
         BuildContext? parentContext = _navigatorKey.currentContext;
         if (parentContext != null) {
           Navigator.pop(parentContext);
