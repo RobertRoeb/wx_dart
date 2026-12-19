@@ -1,5 +1,6 @@
 ## 0.9.39
 
+* Added WxUILocale to all ports
 * Align signature of WxTopLevelWindow.close() on all ports
 * Interpret Meta key on Apple system as Ctrl everywhere
 * Added WxWindow.getBestSize() that returns a calculated best size from controls

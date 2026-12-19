@@ -135,6 +135,16 @@ external void _jsSetAccent(String css, String onAccent);
 @JS('wxc.dpr')
 external double _jsDevicePixelRatio();
 
+@JS('wxc.systemLocale')
+external String _jsSystemLocale();
+
+// "decimal|group" of [tag], from Intl.NumberFormat
+@JS('wxc.localeSeparators')
+external String _jsLocaleSeparators(String tag);
+
+@JS('wxc.setDecimalSeparator')
+external void _jsSetDecimalSeparator(String sep);
+
 // ------------------------- event object from wxc.js ----------------------
 
 extension type _JsEvent._(JSObject _) implements JSObject {

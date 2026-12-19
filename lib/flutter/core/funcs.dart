@@ -431,3 +431,18 @@ Future<int> wxExportDocument( WxWindow? parent, Uint8List data, String fileName,
     return wxID_ANY;
   }
 }
+
+// ------------------------- WxUILocale (port part) ----------------------
+
+// the locale of the system, as Flutter reports it (e.g. "de-DE")
+String _systemLocaleTag() {
+  return WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag();
+}
+
+// Flutter has no number formatting of its own (that would be the intl
+// package): the separators come from a table of common languages
+(String, String) _localeSeparators( String tag ) => _tableSeparators( tag );
+
+// Controls created afterwards use the new separator. As in wxWidgets, the
+// locale is meant to be set in onInit(), before any control exists.
+void _uiLocaleChanged() {}

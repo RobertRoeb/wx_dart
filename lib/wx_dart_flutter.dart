@@ -55,6 +55,7 @@ part 'flutter/core/log.dart';
 part 'flutter/core/object.dart';
 
 part 'common_non_native/gdi/image.dart';
+part 'common_non_native/misc/ui_locale.dart';
 part 'common_non_native/events/event.dart';
 part 'common_non_native/events/evt_handler.dart';
 part 'common_non_native/events/events.dart';

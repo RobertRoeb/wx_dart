@@ -338,3 +338,24 @@ void _wxInitKeyEventModifiers( WxKeyEvent event ) {
   event._altDown = (m & 4) != 0;
   event._metaDown = (m & 8) != 0;
 }
+
+// ------------------------- WxUILocale (port part) ----------------------
+
+// the locale of the system: the language of the browser
+String _systemLocaleTag() => _jsSystemLocale();
+
+// separators of [tag] from Intl.NumberFormat of the browser
+(String, String) _localeSeparators( String tag ) {
+  final parts = _jsLocaleSeparators( tag ).split( '|' );
+  if (parts.length != 2 || parts[0].isEmpty) return _tableSeparators( tag );
+  return (parts[0], parts[1]);
+}
+
+// the number fields of wxc.js step with the decimal separator, and the
+// controls show their values again with it
+void _uiLocaleChanged() {
+  _jsSetDecimalSeparator( wxGetUILocale().getInfo( wxLOCALE_DECIMAL_POINT ) );
+  for (final window in List<WxWindow>.of( _windowsByHandle.values )) {
+    if (window is WxSpinCtrlDouble) window._update();
+  }
+}

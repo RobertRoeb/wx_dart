@@ -369,6 +369,190 @@ class WxDropTarget extends WxClass {
   }
 }
 
+// ------------------------- wxUILocale ----------------------
+
+typedef _WxUILocaleUsesMetricSystemNative = Int32 Function( Pointer  );
+typedef _WxUILocaleUsesMetricSystem = int Function( Pointer  );
+late _WxUILocaleUsesMetricSystem _wxUILocaleUsesMetricSystem;
+
+typedef _WxUILocaleUseDefaultNative = Bool Function( Pointer  );
+typedef _WxUILocaleUseDefault = bool Function( Pointer  );
+late _WxUILocaleUseDefault _wxUILocaleUseDefault;
+
+typedef _WxUILocaleUseLocaleNameNative = Bool Function( Pointer, Pointer<Utf8>  );
+typedef _WxUILocaleUseLocaleName = bool Function( Pointer, Pointer<Utf8>  );
+late _WxUILocaleUseLocaleName _wxUILocaleUseLocaleName;
+
+typedef _WxUILocaleIsSetNative = Bool Function( Pointer  );
+typedef _WxUILocaleIsSet = bool Function( Pointer  );
+late _WxUILocaleIsSet _wxUILocaleIsSet;
+
+typedef _WxUILocaleGetSystemLocaleTagNative = Pointer<Utf8> Function( Pointer, Int32  );
+typedef _WxUILocaleGetSystemLocaleTag = Pointer<Utf8> Function( Pointer, int  );
+late _WxUILocaleGetSystemLocaleTag _wxUILocaleGetSystemLocaleTag;
+
+typedef _WxUILocaleIsSupportedNative = Bool Function( Pointer  );
+typedef _WxUILocaleIsSupported = bool Function( Pointer  );
+late _WxUILocaleIsSupported _wxUILocaleIsSupported;
+
+typedef _WxUILocaleIsDefaultNative = Bool Function( Pointer  );
+typedef _WxUILocaleIsDefault = bool Function( Pointer  );
+late _WxUILocaleIsDefault _wxUILocaleIsDefault;
+
+typedef _WxUILocaleGetNameNative = Pointer<Utf8> Function( Pointer  );
+typedef _WxUILocaleGetName = Pointer<Utf8> Function( Pointer  );
+late _WxUILocaleGetName _wxUILocaleGetName;
+
+typedef _WxUILocaleGetLocaleTagNative = Pointer<Utf8> Function( Pointer, Int32  );
+typedef _WxUILocaleGetLocaleTag = Pointer<Utf8> Function( Pointer, int  );
+late _WxUILocaleGetLocaleTag _wxUILocaleGetLocaleTag;
+
+typedef _WxUILocaleGetInfoNative = Pointer<Utf8> Function( Pointer, Int32, Int32  );
+typedef _WxUILocaleGetInfo = Pointer<Utf8> Function( Pointer, int, int  );
+late _WxUILocaleGetInfo _wxUILocaleGetInfo;
+
+typedef _WxUILocaleGetLocalizedNameNative = Pointer<Utf8> Function( Pointer, Int32, Int32  );
+typedef _WxUILocaleGetLocalizedName = Pointer<Utf8> Function( Pointer, int, int  );
+late _WxUILocaleGetLocalizedName _wxUILocaleGetLocalizedName;
+
+typedef _WxUILocaleGetLayoutDirectionNative = Int32 Function( Pointer  );
+typedef _WxUILocaleGetLayoutDirection = int Function( Pointer  );
+late _WxUILocaleGetLayoutDirection _wxUILocaleGetLayoutDirection;
+
+typedef _WxUILocaleCompareStringsNative = Int32 Function( Pointer, Pointer<Utf8>, Pointer<Utf8>, Int32  );
+typedef _WxUILocaleCompareStrings = int Function( Pointer, Pointer<Utf8>, Pointer<Utf8>, int  );
+late _WxUILocaleCompareStrings _wxUILocaleCompareStrings;
+
+/// # Constants
+/// | constant | meaning |
+/// | -------- | -------- |
+/// | wxLOCALE_CAT_NUMBER | 0 |
+/// | wxLOCALE_CAT_DATE | 1 |
+/// | wxLOCALE_CAT_MONEY | 2 |
+/// | wxLOCALE_CAT_DEFAULT | 3 |
+/// | wxLOCALE_THOUSANDS_SEP | 0 |
+/// | wxLOCALE_DECIMAL_POINT | 1 |
+/// | wxLOCALE_SHORT_DATE_FMT | 2 |
+/// | wxLOCALE_LONG_DATE_FMT | 3 |
+/// | wxLOCALE_DATE_TIME_FMT | 4 |
+/// | wxLOCALE_TIME_FMT | 5 |
+/// | wxLOCALE_NAME_LOCALE | 0 |
+/// | wxLOCALE_NAME_LANGUAGE | 1 |
+/// | wxLOCALE_NAME_COUNTRY | 2 |
+/// | wxLOCALE_FORM_NATIVE | 0 |
+/// | wxLOCALE_FORM_ENGLISH | 1 |
+/// | wxLOCALE_TAGTYPE_DEFAULT | 0 |
+/// | wxLOCALE_TAGTYPE_SYSTEM | 1 |
+/// | wxLOCALE_TAGTYPE_BCP47 | 2 |
+/// | wxLOCALE_TAGTYPE_MACOS | 3 |
+/// | wxLOCALE_TAGTYPE_POSIX | 4 |
+/// | wxLOCALE_TAGTYPE_WINDOWS | 5 |
+/// | wxMEASUREMENT_UNKNOWN | 0 |
+/// | wxMEASUREMENT_METRIC | 1 |
+/// | wxMEASUREMENT_NON_METRIC | 2 |
+
+const int wxLOCALE_CAT_NUMBER = 0;
+const int wxLOCALE_CAT_DATE = 1;
+const int wxLOCALE_CAT_MONEY = 2;
+const int wxLOCALE_CAT_DEFAULT = 3;
+const int wxLOCALE_THOUSANDS_SEP = 0;
+const int wxLOCALE_DECIMAL_POINT = 1;
+const int wxLOCALE_SHORT_DATE_FMT = 2;
+const int wxLOCALE_LONG_DATE_FMT = 3;
+const int wxLOCALE_DATE_TIME_FMT = 4;
+const int wxLOCALE_TIME_FMT = 5;
+const int wxLOCALE_NAME_LOCALE = 0;
+const int wxLOCALE_NAME_LANGUAGE = 1;
+const int wxLOCALE_NAME_COUNTRY = 2;
+const int wxLOCALE_FORM_NATIVE = 0;
+const int wxLOCALE_FORM_ENGLISH = 1;
+const int wxLOCALE_TAGTYPE_DEFAULT = 0;
+const int wxLOCALE_TAGTYPE_SYSTEM = 1;
+const int wxLOCALE_TAGTYPE_BCP47 = 2;
+const int wxLOCALE_TAGTYPE_MACOS = 3;
+const int wxLOCALE_TAGTYPE_POSIX = 4;
+const int wxLOCALE_TAGTYPE_WINDOWS = 5;
+const int wxMEASUREMENT_UNKNOWN = 0;
+const int wxMEASUREMENT_METRIC = 1;
+const int wxMEASUREMENT_NON_METRIC = 2;
+
+class WxUILocale extends WxClass {
+  WxUILocale.fromHandle( Pointer handle ) : super._defaultConstructor() {
+    nativeHandle = handle;
+    ownsHandle = false;
+  }
+
+  int usesMetricSystem( ) {
+    return _wxUILocaleUsesMetricSystem( nativeHandle  );
+  }
+
+  bool useDefault( ) {
+    return _wxUILocaleUseDefault( nativeHandle  );
+  }
+
+  bool useLocaleName( String localeName ) {
+    final localeNameUtf8 = localeName.toNativeUtf8();
+    return _wxUILocaleUseLocaleName( nativeHandle, localeNameUtf8 );
+  }
+
+  bool isSet( ) {
+    return _wxUILocaleIsSet( nativeHandle  );
+  }
+
+  String getSystemLocaleTag( { int tagType = wxLOCALE_TAGTYPE_DEFAULT } ) {
+    Pointer<Utf8> ptrReturn = _wxUILocaleGetSystemLocaleTag( nativeHandle, tagType );
+    final String textReturn = ptrReturn.toDartString();
+    malloc.free( ptrReturn );
+    return textReturn;
+  }
+
+  bool isSupported( ) {
+    return _wxUILocaleIsSupported( nativeHandle  );
+  }
+
+  bool isDefault( ) {
+    return _wxUILocaleIsDefault( nativeHandle  );
+  }
+
+  String getName( ) {
+    Pointer<Utf8> ptrReturn = _wxUILocaleGetName( nativeHandle  );
+    final String textReturn = ptrReturn.toDartString();
+    malloc.free( ptrReturn );
+    return textReturn;
+  }
+
+  String getLocaleTag( { int tagType = wxLOCALE_TAGTYPE_DEFAULT } ) {
+    Pointer<Utf8> ptrReturn = _wxUILocaleGetLocaleTag( nativeHandle, tagType );
+    final String textReturn = ptrReturn.toDartString();
+    malloc.free( ptrReturn );
+    return textReturn;
+  }
+
+  String getInfo( int index, { int cat = wxLOCALE_CAT_DEFAULT } ) {
+    Pointer<Utf8> ptrReturn = _wxUILocaleGetInfo( nativeHandle, index, cat );
+    final String textReturn = ptrReturn.toDartString();
+    malloc.free( ptrReturn );
+    return textReturn;
+  }
+
+  String getLocalizedName( int name, int form ) {
+    Pointer<Utf8> ptrReturn = _wxUILocaleGetLocalizedName( nativeHandle, name, form );
+    final String textReturn = ptrReturn.toDartString();
+    malloc.free( ptrReturn );
+    return textReturn;
+  }
+
+  int getLayoutDirection( ) {
+    return _wxUILocaleGetLayoutDirection( nativeHandle  );
+  }
+
+  int compareStrings( String lhs, String rhs, { int flags = 0 } ) {
+    final lhsUtf8 = lhs.toNativeUtf8();
+    final rhsUtf8 = rhs.toNativeUtf8();
+    return _wxUILocaleCompareStrings( nativeHandle, lhsUtf8, rhsUtf8, flags );
+  }
+}
+
 // ------------------------- wxSystemSettings ----------------------
 
 typedef _WxSystemSettingsGetColourNative = Uint32 Function( Pointer, Int32  );
@@ -711,6 +895,47 @@ void setupWxMisc( DynamicLibrary dylib )
 
   final wxDropTargetSetDefaultActionPtr = dylib.lookup <NativeFunction<_WxDropTargetSetDefaultActionNative>>('wxDropTargetSetDefaultAction');
   _wxDropTargetSetDefaultAction = wxDropTargetSetDefaultActionPtr.asFunction<_WxDropTargetSetDefaultAction>();
+
+  // ------------------------- wxUILocale ----------------------
+
+  final wxUILocaleUsesMetricSystemPtr = dylib.lookup <NativeFunction<_WxUILocaleUsesMetricSystemNative>>('wxUILocaleUsesMetricSystem');
+  _wxUILocaleUsesMetricSystem = wxUILocaleUsesMetricSystemPtr.asFunction<_WxUILocaleUsesMetricSystem>();
+
+  final wxUILocaleUseDefaultPtr = dylib.lookup <NativeFunction<_WxUILocaleUseDefaultNative>>('wxUILocaleUseDefault');
+  _wxUILocaleUseDefault = wxUILocaleUseDefaultPtr.asFunction<_WxUILocaleUseDefault>();
+
+  final wxUILocaleUseLocaleNamePtr = dylib.lookup <NativeFunction<_WxUILocaleUseLocaleNameNative>>('wxUILocaleUseLocaleName');
+  _wxUILocaleUseLocaleName = wxUILocaleUseLocaleNamePtr.asFunction<_WxUILocaleUseLocaleName>();
+
+  final wxUILocaleIsSetPtr = dylib.lookup <NativeFunction<_WxUILocaleIsSetNative>>('wxUILocaleIsSet');
+  _wxUILocaleIsSet = wxUILocaleIsSetPtr.asFunction<_WxUILocaleIsSet>();
+
+  final wxUILocaleGetSystemLocaleTagPtr = dylib.lookup <NativeFunction<_WxUILocaleGetSystemLocaleTagNative>>('wxUILocaleGetSystemLocaleTag');
+  _wxUILocaleGetSystemLocaleTag = wxUILocaleGetSystemLocaleTagPtr.asFunction<_WxUILocaleGetSystemLocaleTag>();
+
+  final wxUILocaleIsSupportedPtr = dylib.lookup <NativeFunction<_WxUILocaleIsSupportedNative>>('wxUILocaleIsSupported');
+  _wxUILocaleIsSupported = wxUILocaleIsSupportedPtr.asFunction<_WxUILocaleIsSupported>();
+
+  final wxUILocaleIsDefaultPtr = dylib.lookup <NativeFunction<_WxUILocaleIsDefaultNative>>('wxUILocaleIsDefault');
+  _wxUILocaleIsDefault = wxUILocaleIsDefaultPtr.asFunction<_WxUILocaleIsDefault>();
+
+  final wxUILocaleGetNamePtr = dylib.lookup <NativeFunction<_WxUILocaleGetNameNative>>('wxUILocaleGetName');
+  _wxUILocaleGetName = wxUILocaleGetNamePtr.asFunction<_WxUILocaleGetName>();
+
+  final wxUILocaleGetLocaleTagPtr = dylib.lookup <NativeFunction<_WxUILocaleGetLocaleTagNative>>('wxUILocaleGetLocaleTag');
+  _wxUILocaleGetLocaleTag = wxUILocaleGetLocaleTagPtr.asFunction<_WxUILocaleGetLocaleTag>();
+
+  final wxUILocaleGetInfoPtr = dylib.lookup <NativeFunction<_WxUILocaleGetInfoNative>>('wxUILocaleGetInfo');
+  _wxUILocaleGetInfo = wxUILocaleGetInfoPtr.asFunction<_WxUILocaleGetInfo>();
+
+  final wxUILocaleGetLocalizedNamePtr = dylib.lookup <NativeFunction<_WxUILocaleGetLocalizedNameNative>>('wxUILocaleGetLocalizedName');
+  _wxUILocaleGetLocalizedName = wxUILocaleGetLocalizedNamePtr.asFunction<_WxUILocaleGetLocalizedName>();
+
+  final wxUILocaleGetLayoutDirectionPtr = dylib.lookup <NativeFunction<_WxUILocaleGetLayoutDirectionNative>>('wxUILocaleGetLayoutDirection');
+  _wxUILocaleGetLayoutDirection = wxUILocaleGetLayoutDirectionPtr.asFunction<_WxUILocaleGetLayoutDirection>();
+
+  final wxUILocaleCompareStringsPtr = dylib.lookup <NativeFunction<_WxUILocaleCompareStringsNative>>('wxUILocaleCompareStrings');
+  _wxUILocaleCompareStrings = wxUILocaleCompareStringsPtr.asFunction<_WxUILocaleCompareStrings>();
 
   // ------------------------- wxSystemSettings ----------------------
 

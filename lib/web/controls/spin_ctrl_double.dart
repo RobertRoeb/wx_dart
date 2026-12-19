@@ -50,7 +50,7 @@ class WxSpinCtrlDouble extends WxControl {
     _value = initial.clamp( min, max );
     _increment = inc > 0 ? inc : 1;
     if (value.isNotEmpty) {
-      final v = double.tryParse( value );
+      final v = wxGetUILocale()._parseDouble( value );
       if (v != null) _value = v.clamp( min, max );
     }
     // digits from the increment, as in wxWidgets
@@ -145,13 +145,14 @@ class WxSpinCtrlDouble extends WxControl {
   }
 
   /// Returns the current value as a String, formatted with
-  /// the number digits set by [setDigits].
+  /// the number digits set by [setDigits] and the decimal separator of
+  /// [wxGetUILocale].
   String getTextValue( ) {
-    return _value.toStringAsFixed( _decimals );
+    return wxGetUILocale()._formatDouble( _value, _decimals );
   }
 
   void _onJsSpin( String text, bool committed ) {
-    final v = double.tryParse( text );
+    final v = wxGetUILocale()._parseDouble( text );
     if (v == null) {
       if (committed) _update();
       return;

@@ -129,7 +129,8 @@ class WxSpinCtrlDouble extends WxControl {
     return text.split( '.' )[1].replaceAll( RegExp( r'0+$' ), '' ).length;
   }
 
-  String _format() => _value.toStringAsFixed( _digits() );
+  // with the decimal separator of wxGetUILocale()
+  String _format() => wxGetUILocale()._formatDouble( _value, _digits() );
 
   double _round( double v ) => double.parse( v.toStringAsFixed( _digits() ) );
 
@@ -154,8 +155,8 @@ class WxSpinCtrlDouble extends WxControl {
   }
 
   String _commit( String text ) {
-    // accept a decimal comma, too
-    final v = double.tryParse( text.trim().replaceAll( ',', '.' ) );
+    // the decimal separator of the locale; also a point or a comma
+    final v = wxGetUILocale()._parseDouble( text ) ?? double.tryParse( text.trim().replaceAll( ',', '.' ) );
     if (v != null) _changeByUser( _round( v ).clamp( _min, _max ) );
     return _format();
   }

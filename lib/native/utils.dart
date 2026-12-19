@@ -91,6 +91,23 @@ class WxTimer extends WxNativeTimer {
   }
 }
 
+// -------------------- wxUILocale -----------------------
+
+typedef _WxUILocaleGetNative = Pointer Function();
+typedef _WxUILocaleGet = Pointer Function();
+late _WxUILocaleGet _wxUILocaleGet;
+
+const int wxLayout_Default = 0;
+const int wxLayout_LeftToRight = 1;
+const int wxLayout_RightToLeft = 2;
+const int wxCompare_CaseSensitive = 0;
+const int wxCompare_CaseInsensitive = 1;
+
+WxUILocale wxGetUILocale() {
+  final handle = _wxUILocaleGet();
+  return WxUILocale.fromHandle( handle );
+}
+
 // -------------------- wxSystemSettings -----------------------
 
 typedef _WxSystemSettingsConstructorNative = Pointer Function();
@@ -697,6 +714,10 @@ void wxUnsetLogTargetNull() {
 
 void setupWxUtils( DynamicLibrary dylib )
 {
+  // -------------------- wxUILocaleGet -----------------------
+
+  final wxUILocaleGetPtr = dylib.lookup <NativeFunction<_WxUILocaleGetNative>>('wxUILocaleGet');
+  _wxUILocaleGet = wxUILocaleGetPtr.asFunction<_WxUILocaleGet>();
 
   // -------------------- wxSystemSettings -----------------------
 
