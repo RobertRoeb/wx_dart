@@ -21,7 +21,6 @@ part of '../wx_dart.dart';
 //    Windows accent colour from the registry. The accent colour is the
 //    selection colour of the system (C++: path for all other platforms).
 //  * The appearance (light/dark) comes from wxTheApp.isDark().
-//  * Disabled icons are not darkened (wxBitmap::MakeDisabled).
 //
 // ASSUMPTIONS about wxDart (please check, each bundled in one place):
 //  * WxReadOnlyDC.getContentScaleFactor() (see _msoContentScale)
@@ -175,6 +174,22 @@ double _msoContentScale( WxReadOnlyDC dc ) => dc.getContentScaleFactor();
 
 int _msoRight( WxRect r ) => r.x + r.width - 1;
 int _msoBottom( WxRect r ) => r.y + r.height - 1;
+
+/// Centre (y) and size of a chevron in its own line below a label that
+/// ends at [labelBottom]: on the desktop small and directly below the
+/// label, in touch mode larger (as far as the room allows: the chevron
+/// takes up the middle half of the glyph) and centred in the room down to
+/// [areaBottom] (exclusive).
+({double y, double size}) _msoChevronBelowLabel( WxReadOnlyDC dc,
+    int labelBottom, int areaBottom, int lineHeight ) {
+  final room = areaBottom - labelBottom;
+  final small = dc.fromDIP( _msoSmallGlyphSize );
+  if (_msoTouch() && 2 * room > small) {
+    final size = min( dc.fromDIP( _msoGlyphSize + _msoGlyphSize ~/ 2 ), 2 * room ).toDouble();
+    return (y: labelBottom + room / 2.0, size: size);
+  }
+  return (y: labelBottom + lineHeight / 2.0, size: small.toDouble());
+}
 bool _msoIsEmptyRect( WxRect r ) => r.width <= 0 || r.height <= 0;
 
 WxRect _msoDeflate( WxRect r, int dx, [int? dy] ) {
@@ -1789,6 +1804,9 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     );
   }
 
+  // greyed icons of disabled minimised panels, by icon bundle
+  final Expando<WxBitmapBundle> _disabledIcons = Expando<WxBitmapBundle>();
+
   @override
   void drawMinimisedPanel( WxDC dc, WxRibbonPanel wnd, WxRect rect, WxBitmap? bitmap ) {
     _fillPageBackground( dc, wnd, rect );
@@ -1817,8 +1835,14 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
 
     final labelColour = enabled ? _panelMinimisedLabelColour : _buttonBarLabelDisabledColour;
 
-    // TODO: darken disabled icons (C++: wxBitmap::MakeDisabled)
-    final iconBitmap = _ribbonBitmapReady( dc, bitmap ) ? bitmap : null;
+    // Disabled panels show their icon greyed (C++: wxBitmap::MakeDisabled).
+    // The greyed bundle is made once per icon bundle.
+    var icon = bitmap;
+    final iconBundle = wnd.getMinimisedIconBundle();
+    if (!enabled && iconBundle != null) {
+      icon = (_disabledIcons[iconBundle] ??= iconBundle.makeDisabled()).getBitmapFor( wnd );
+    }
+    final iconBitmap = _ribbonBitmapReady( dc, icon ) ? icon : null;
 
     final saved = _WxRibbonDcTextState( dc );
     try {
@@ -1864,9 +1888,9 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
         final labelSize = dc.getTextExtent( label );
         dc.drawText( label, button.x + (button.width - labelSize.x) ~/ 2, y );
 
+        final c = _msoChevronBelowLabel( dc, y + lineHeight, _msoBottom( button ) + 1 - pad, lineHeight );
         _drawGlyph( dc, _WxRibbonGlyph.chevronDown,
-            button.x + button.width / 2.0, y + lineHeight + lineHeight / 2.0,
-            glyphSize, labelColour );
+            button.x + button.width / 2.0, c.y, c.size, labelColour );
       }
     } finally {
       saved.restore();
@@ -1910,6 +1934,16 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
       _WxRibbonMsoPainter( dc, _highlightBorderColour ).roundedRect(
           buttonsOutline, radius, null, _galleryItemBorderPen.getColour() );
     } );
+
+    // A thin line separates the items from the buttons (the clipped outline
+    // above has no edge on that side)
+    if (vertical) {
+      _msoDrawHorzLine( dc, rect.x, _msoRight( rect ) + 1, buttons.y,
+          _galleryItemBorderPen.getColour() );
+    } else {
+      _msoDrawVertLine( dc, buttons.x, rect.y, _msoBottom( rect ) + 1,
+          _galleryItemBorderPen.getColour() );
+    }
 
     _drawGalleryGlyphButton( dc, upBtn, wnd.getUpButtonState(),
         vertical ? _WxRibbonGlyph.chevronLeft : _WxRibbonGlyph.chevronUp );
@@ -2239,6 +2273,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
 
       // The chevron is drawn at the end after the whole text.
       double chevronX = 0, chevronY = 0;
+      var chevronSize = dc.fromDIP( _msoSmallGlyphSize ).toDouble();
       var drawChevron = false;
 
       if ((state & WxRibbonButtonBarButtonState.sizeMask) ==
@@ -2255,13 +2290,18 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
         final avail = rect.width - 2 * dc.fromDIP( _msoLargeButtonSidePadding );
         final labelHeight = _msoLineHeight( dc, _buttonBarLabelFont );
 
+        // the bottom of the room for a chevron in its own line
+        final chevronAreaBottom = _msoBottom( rect ) + 1 - dc.fromDIP( _msoLargeButtonTopPadding );
+
         var ext = dc.getTextExtent( label );
         if (ext.x <= avail) {
           dc.drawText( label, rect.x + (rect.width - ext.x) ~/ 2, ypos );
           if (hasArrow) {
             // Chevron in its own line below the label
+            final c = _msoChevronBelowLabel( dc, ypos + labelHeight, chevronAreaBottom, labelHeight );
             chevronX = rect.x + rect.width / 2.0;
-            chevronY = ypos + labelHeight + labelHeight / 2.0;
+            chevronY = c.y;
+            chevronSize = c.size;
             drawChevron = true;
           }
         } else {
@@ -2308,8 +2348,10 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
             ext = dc.getTextExtent( fitted );
             dc.drawText( fitted, rect.x + (rect.width - ext.x) ~/ 2, ypos );
             if (hasArrow) {
+              final c = _msoChevronBelowLabel( dc, ypos + labelHeight, chevronAreaBottom, labelHeight );
               chevronX = rect.x + rect.width / 2.0;
-              chevronY = ypos + labelHeight + labelHeight / 2.0;
+              chevronY = c.y;
+              chevronSize = c.size;
               drawChevron = true;
             }
           }
@@ -2347,8 +2389,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
       }
 
       if (drawChevron) {
-        _drawGlyph( dc, _WxRibbonGlyph.chevronDown, chevronX, chevronY,
-            dc.fromDIP( _msoSmallGlyphSize ).toDouble(), colour );
+        _drawGlyph( dc, _WxRibbonGlyph.chevronDown, chevronX, chevronY, chevronSize, colour );
       }
     } finally {
       saved.restore();
