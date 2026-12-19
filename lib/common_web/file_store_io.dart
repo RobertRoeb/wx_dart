@@ -43,6 +43,20 @@ class WxLocalFileStore extends WxFileStore {
   /// The folder of the local file system which is "/" in this store
   String getRoot() => _root;
 
+  /// A [WxFileStoreFile] for the file at [path] in the local file system,
+  /// e.g. one chosen in a WxFileDialog. Its store is the folder of the file
+  /// (also its name), its path the file name. The file need not exist yet.
+  /// Throws an [UnsupportedError] in a browser.
+  static WxFileStoreFile fileOf( String path ) {
+    final file = File( path ).absolute;
+    final folder = file.parent.path;
+    var name = file.path.substring( folder.length );
+    while (name.startsWith( Platform.pathSeparator ) || name.startsWith( '/' )) {
+      name = name.substring( 1 );
+    }
+    return WxFileStoreFile( WxLocalFileStore( root: folder, name: folder ), '/$name' );
+  }
+
   @override
   String getName() => _name;
 

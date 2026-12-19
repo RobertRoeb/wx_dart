@@ -164,14 +164,23 @@ class WxFileDialog extends WxDialog {
     ownsHandle = false;
     _postCreation();
   }
-
   void showModal( void Function( int, dynamic )? onReturn )
   {
     int ret = _showModalSync();
     if (onReturn != null) {
-      onReturn( ret, getPath() );
+        onReturn( ret, getPath() );
     }
     destroy();
+  }
+
+  WxFileStoreFile? getStoreFile() {
+    final path = getPath();
+    return path.isEmpty ? null : WxLocalFileStore.fileOf( path );
+  }
+
+  List<WxFileStoreFile> getStoreFiles() {
+    final file = getStoreFile();
+    return file == null ? [] : [ file ];
   }
 
   String getPath( ) {

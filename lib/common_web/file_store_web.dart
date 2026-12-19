@@ -767,6 +767,8 @@ class WxLocalFileStore extends WxFileStore {
   final String? _root;
   @override
   String getName() => _name;
+  /// Only outside of a browser: throws an [UnsupportedError]
+  static WxFileStoreFile fileOf( String path ) => throw UnsupportedError( 'local files are not available in a browser' );
   @override
   bool isAvailable() => false;
   @override

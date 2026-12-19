@@ -50,6 +50,67 @@ class WxPickedFile {
   }
 }
 
+/// The store of a file chosen in a [WxFileDialog] in wxDart Web (see
+/// [WxFileDialog.getStoreFile]): it reads the picked file and writes by
+/// offering a download.
+class _WxPickedFileStore extends WxFileStore {
+  _WxPickedFileStore( this._picked );
+
+  final WxPickedFile? _picked;
+
+  @override
+  String getName() => 'This device';
+
+  @override
+  bool isAvailable() => true;
+
+  @override
+  Future<List<WxFileStoreEntry>> list( String folder ) async {
+    final picked = _picked;
+    if (picked == null) return [];
+    return [ WxFileStoreEntry( name: picked.name, path: '/${picked.name}', size: picked.size ) ];
+  }
+
+  @override
+  Future<Uint8List> read( String path ) {
+    final picked = _picked;
+    if (picked == null) throw UnsupportedError( 'a file chosen for saving cannot be read in a browser' );
+    return picked.read();
+  }
+
+  @override
+  Future<void> write( String path, Uint8List data ) async {
+    final name = wxFileStoreBaseName( path );
+    wxDownloadFile( name, data, mimeType: _wxMimeTypeOf( name ) ?? _picked?.mimeType ?? 'application/octet-stream' );
+  }
+
+  @override
+  Future<void> createFolder( String path ) => throw UnsupportedError( 'no folders in a download' );
+
+  @override
+  Future<void> delete( String path ) => throw UnsupportedError( 'a download cannot be deleted' );
+}
+
+/// The MIME type of common file names, for downloads; null if unknown
+String? _wxMimeTypeOf( String name ) {
+  final dot = name.lastIndexOf( '.' );
+  if (dot < 0) return null;
+  return switch (name.substring( dot + 1 ).toLowerCase()) {
+    'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'odt' => 'application/vnd.oasis.opendocument.text',
+    'pdf' => 'application/pdf',
+    'txt' => 'text/plain',
+    'html' || 'htm' => 'text/html',
+    'json' => 'application/json',
+    'png' => 'image/png',
+    'jpg' || 'jpeg' => 'image/jpeg',
+    'svg' => 'image/svg+xml',
+    _ => null,
+  };
+}
+
 /// Converts a wildcard like "*.jpg;*.jpeg" or "JPEG files (*.jpg)|*.jpg|PNG files (*.png)|*.png"
 /// to the accept attribute of an HTML file input (".jpg,.jpeg")
 String _wxWildcardToAccept( String wildcard ) {
@@ -212,6 +273,45 @@ class WxFileDialog extends WxDialog {
   /// contents. Only valid in the callback of [showModal].
   List<WxPickedFile> getFiles() {
     return _files;
+  }
+
+  /// Returns the chosen file as a [WxFileStoreFile], to read and write it
+  /// in the same way in all ports and as a file of [WxFileStoreDialog]; null
+  /// if none was chosen. Call it in the callback of [showModal].
+  ///
+  /// | | wxDart Web | wxDart Flutter, Native |
+  /// | --- | --- | --- |
+  /// | read() | the contents of the chosen file (wxFD_OPEN) | the file at [getPath] |
+  /// | write() | offers the data as a download with the file name ([wxDownloadFile]) | writes the file at [getPath] |
+  ///
+  /// So "Save" of an opened file is a download in wxDart Web: browsers do
+  /// not let a web page write a file it was given. After wxFD_SAVE,
+  /// read() fails in wxDart Web.
+  ///
+  /// ```dart
+  /// final dialog = WxFileDialog( this, "Open", defaultWildCard: "Documents (*.docx)|*.docx" );
+  /// dialog.showModal( (ret, _) async {
+  ///   if (ret != wxID_OK) return;
+  ///   final WxFileStoreFile file = dialog.getStoreFile()!;
+  ///   final data = await file.read();
+  ///   ...
+  ///   await file.write( changed );
+  /// } );
+  /// ```
+  WxFileStoreFile? getStoreFile() {
+    final files = getStoreFiles();
+    return files.isEmpty ? null : files.first;
+  }
+
+  /// Returns the chosen files as [WxFileStoreFile]s (several with
+  /// wxFD_MULTIPLE), see [getStoreFile]. Call it in the callback of
+  /// [showModal].
+  List<WxFileStoreFile> getStoreFiles() {
+    if (_hasFdFlag( wxFD_SAVE )) {
+      if (_savePath.isEmpty) return [];
+      return [ WxFileStoreFile( _WxPickedFileStore( null ), '/${_savePath.replaceAll( '/', '_' )}' ) ];
+    }
+    return _files.map( (file) => WxFileStoreFile( _WxPickedFileStore( file ), '/${file.name}' ) ).toList();
   }
 
   @override

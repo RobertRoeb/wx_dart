@@ -114,6 +114,8 @@ class WxLocalFileStore extends _UnavailableFileStore {
   final String _name;
   @override
   String getName() => _name;
+  /// Only outside of a browser: throws an [UnsupportedError]
+  static WxFileStoreFile fileOf( String path ) => throw UnsupportedError( 'local files are not available in a browser' );
 }
 
 /// Lets the user open and save files in their OneDrive, with a private
