@@ -116,6 +116,7 @@ abstract final class WxRibbonPanelOption {
 /// * [isMinimisedAt]
 /// * [getMinimisedIcon]
 /// * [getMinimisedIconBundle]
+/// * [setMinimisedIcon]
 /// * [showExpanded]
 /// * [hideExpanded]
 /// * [getExpandedPanel]
@@ -200,6 +201,15 @@ class WxRibbonPanel extends WxRibbonControl {
   WxBitmap? getMinimisedIcon() => _minimisedIcon?.getBitmapFor( this );
   /// Returns the icon shown when the panel is minimised, as given in the constructor
   WxBitmapBundle? getMinimisedIconBundle() => _minimisedIcon;
+
+  /// Replaces the icon shown when the panel is minimised, e.g. for icons
+  /// drawn in the colours of a light or dark appearance. Not in wxWidgets,
+  /// where the icon can only be given to the constructor.
+  void setMinimisedIcon( WxBitmapBundle? icon ) {
+    _minimisedIcon = icon;
+    _minimisedIconResized = icon?.getBitmapFor( this );
+    if (_minimised) refresh();
+  }
 
   /// Returns true if the panel is currently minimised
   bool isMinimised() => _minimised;
