@@ -150,6 +150,31 @@ class WxApp extends WxEvtHandler {
     return wxAPPEARANCE_RESULT_OK;
   }
 
+  // the device pixel ratio for which the windows were last told
+  double _devicePixelRatio = _jsDevicePixelRatio();
+
+  // The device pixel ratio changed (from wxc.js: zoom, other monitor): all
+  // windows get a WxDPIChangedEvent, as in wxWidgets (wxWindow sends it to
+  // a window and all its children). The DPI is 96 times the ratio.
+  void _onDevicePixelRatioChanged() {
+    final oldRatio = _devicePixelRatio;
+    final newRatio = _jsDevicePixelRatio();
+    _devicePixelRatio = newRatio;
+    if (newRatio == oldRatio) return;
+    final oldDPI = (96 * oldRatio).round();
+    final newDPI = (96 * newRatio).round();
+    for (final window in List<WxWindow>.of(_windowsByHandle.values)) {
+      final event = WxDPIChangedEvent(id: window.getId());
+      event._oldDPI = WxSize(oldDPI, oldDPI);
+      event._newDPI = WxSize(newDPI, newDPI);
+      event.setEventObject(window);
+      window.processEvent(event);
+    }
+    for (final tlw in _topLevelWindows) {
+      tlw._refreshRecursive();
+    }
+  }
+
   // The system switched between light and dark (from wxc.js)
   void _onSystemAppearanceChanged() {
     if (_appearance != wxAPPEARANCE_SYSTEM) return;

@@ -990,14 +990,20 @@ class WxWindow extends WxEvtHandler {
     return MediaQueryData.fromView(WidgetsBinding.instance.platformDispatcher.views.first).devicePixelRatio;
   }
 
-  /// Returns the current DPI scale factor on system which use device
-  /// dependent pixel scaling, essentially only wxDart Native on Windows.
-  /// All other system and wxDart Flutter on all platforms (including
-  /// Windows) return 1.0.
-  /// 
+  /// Returns the current DPI scale factor: the number of physical pixels
+  /// of the screen per logical pixel. Bitmaps drawn by the application
+  /// (e.g. in a [WxMemoryDC]) are sharp when made this many times larger
+  /// with [WxBitmap.setScaleFactor]. When it changes (the window was moved
+  /// to another monitor), all windows get a [WxDPIChangedEvent].
+  ///
+  /// In wxDart Flutter and wxDart Web this is the device pixel ratio, as in
+  /// wxWidgets on macOS and GTK3, where it equals [getContentScaleFactor].
+  /// In wxDart Native on Windows it is the DPI of the monitor divided by 96
+  /// and the content scale factor is 1.
+  ///
   /// See [getContentScaleFactor];
   double getDPIScaleFactor( ) {
-    return 1.0;
+    return getContentScaleFactor();
   }
 
   /// Sets the font of the window. This can have different effects in different

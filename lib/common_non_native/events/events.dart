@@ -459,7 +459,12 @@ class WxDPIChangedEventTableEntry extends WxEventTableEntry {
 /// | ----------------- |
 /// | void bindDPIChangedEvent( void function( [WxDPIChangedEvent] event ) |
 /// | void unbindDPIChangedEvent() |
-
+///
+/// wxDart Web and wxDart Flutter send it to all windows when the device
+/// pixel ratio changes (browser zoom, a window moved to another monitor);
+/// the DPI is 96 times the ratio (see [WxWindow.getDPIScaleFactor]). Widgets
+/// adapt by themselves; bitmaps drawn by the application have to be made
+/// again.
 class WxDPIChangedEvent extends WxEvent {
   WxDPIChangedEvent( { int id = 0 } ) : super( wxGetDPIChangedEventType(), id ) {
     _newDPI = WxSize( 96, 96 );

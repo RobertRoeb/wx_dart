@@ -157,6 +157,10 @@ JSBoolean _dispatchFromJsUnguarded(JSObject raw) {
       wxTheApp._onSystemAppearanceChanged();
       handled = true;
       break;
+    case 'dpi':
+      wxTheApp._onDevicePixelRatioChanged();
+      handled = true;
+      break;
     case 'drawer':
       final drawerOwner = _windowFromHandle(e.id);
       if (drawerOwner is WxAdaptiveFrame) drawerOwner._onDrawer(e.x != 0);

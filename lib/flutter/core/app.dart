@@ -167,6 +167,26 @@ class WxDartAppWidgetState extends State<WxDartAppWidget>
     });
   }
 
+  // the device pixel ratio for which the windows were last told
+  double _devicePixelRatio = WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
+
+  // Also called when the device pixel ratio changes, e.g. when the window
+  // is moved to a monitor with a different scaling. Then all windows get a
+  // WxDPIChangedEvent, as from wxWidgets on macOS, GTK3 and Windows. Called
+  // for every change of the window size as well, so it must stay cheap.
+  @override
+  void didChangeMetrics()
+  {
+    super.didChangeMetrics();
+    final ratio = WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
+    if (ratio == _devicePixelRatio) return;
+    final oldRatio = _devicePixelRatio;
+    _devicePixelRatio = ratio;
+    for (final current in List<WxTopLevelWindow>.of(_topLevelWindows)) {
+      current._sendDPIChangedEvent( oldRatio, ratio );
+    }
+  }
+
   @override
   void didChangePlatformBrightness()
   {

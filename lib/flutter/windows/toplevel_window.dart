@@ -140,6 +140,27 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
     _recursiveSendSysColourChangedEvent( this );
   }
 
+  // sends a WxDPIChangedEvent to this window and all its children (not to
+  // other top level windows); the DPI is 96 times the device pixel ratio
+  void _sendDPIChangedEvent( double oldRatio, double newRatio )
+  {
+    final oldDPI = (96 * oldRatio).round();
+    final newDPI = (96 * newRatio).round();
+    void send( WxWindow window ) {
+      final event = WxDPIChangedEvent( id: window.getId() );
+      event._oldDPI = WxSize( oldDPI, oldDPI );
+      event._newDPI = WxSize( newDPI, newDPI );
+      event.setEventObject( window );
+      window.processEvent( event );
+      for (final child in window._getChildren()) {
+        if (child is WxTopLevelWindow) continue;
+        send( child );
+      }
+    }
+    send( this );
+    refresh();
+  }
+
   void _recursiveSendSysColourChangedEvent( WxWindow current )
   {
     for (final child in current._getChildren()) {

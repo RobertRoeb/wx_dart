@@ -145,7 +145,9 @@ class WxBitmapBundle extends WxClass {
   {
     final enabled = _enabled;
     if (enabled != null) return _greyed( enabled.getBitmapFor( window ) );
-    final scale = window.getDPIScaleFactor() * window.getContentScaleFactor();
+    // as in wxWidgets (and wxDart Web): the DPI scale factor alone, which is
+    // the device pixel ratio in wxDart Flutter
+    final scale = window.getDPIScaleFactor();
     if (_isSVG && (scale > 1.25)) {
       final size = WxSize( (_defaultSize.x*scale).round(), (_defaultSize.y*scale).round() );
       return _derivedBitmap( size.x, size.y, scale );
