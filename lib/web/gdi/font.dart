@@ -21,20 +21,31 @@ final wxITALIC_FONT = WxFont(13, style: wxFONTSTYLE_ITALIC);
 
 /// A font. As in wxDart Flutter, the point size is used as the font
 /// size in logical (CSS) pixels so that both variants look alike.
+///
+/// A font is chosen by its [family] (a generic kind such as
+/// wxFONTFAMILY_SWISS) or by a [faceName] such as "Liberation Sans"; a
+/// face name that is not available falls back to the family:
+///
+/// ```dart
+/// final font = WxFont(12, family: wxFONTFAMILY_ROMAN, faceName: 'Liberation Serif');
+/// ```
 class WxFont extends WxObject {
   /// Creates a font with a given size in points.
   ///
-  /// This constructor will look for the best matching standard font.
+  /// This constructor will look for the best matching standard font, or
+  /// the font named [faceName] if it is not empty.
   WxFont(double pointSize,
       {int family = wxFONTFAMILY_DEFAULT,
       int style = wxFONTSTYLE_NORMAL,
       int weight = wxFONTWEIGHT_NORMAL,
-      bool underline = false}) {
+      bool underline = false,
+      String faceName = ''}) {
     _pointSize = pointSize;
     _family = family;
     _style = style;
     _weight = weight;
     _underline = underline;
+    _faceName = faceName;
   }
 
   /// Returns a bold font for a heading of the given [level] (1 to 6),
@@ -49,7 +60,7 @@ class WxFont extends WxObject {
   /// wxFont is copied by value.
   WxFont clone() {
     final font = WxFont(_pointSize,
-        family: _family, style: _style, weight: _weight, underline: _underline);
+        family: _family, style: _style, weight: _weight, underline: _underline, faceName: _faceName);
     font._strikethrough = _strikethrough;
     return font;
   }
@@ -67,12 +78,14 @@ class WxFont extends WxObject {
       {int family = wxFONTFAMILY_DEFAULT,
       int style = wxFONTSTYLE_NORMAL,
       int weight = wxFONTWEIGHT_NORMAL,
-      bool underline = false}) {
+      bool underline = false,
+      String faceName = ''}) {
     _pointSize = pixelSize.y.toDouble();
     _family = family;
     _style = style;
     _weight = weight;
     _underline = underline;
+    _faceName = faceName;
   }
 
   late double _pointSize;
@@ -80,6 +93,7 @@ class WxFont extends WxObject {
   late int _style;
   late int _weight;
   late bool _underline;
+  late String _faceName;
   bool _strikethrough = false;
   String? _cssCache;
 
@@ -101,6 +115,22 @@ class WxFont extends WxObject {
   /// Returns font family
   int getFamily() {
     return _family;
+  }
+
+  /// Returns the face name, e.g. "Liberation Sans", or an empty string if
+  /// the font was chosen by its family only.
+  String getFaceName() {
+    return _faceName;
+  }
+
+  /// Sets the face name, e.g. "Liberation Sans"; an empty string chooses
+  /// the font by its family only. A face name that is not available falls
+  /// back to the family. Returns true (wxDart Web cannot tell whether the
+  /// browser has the font).
+  bool setFaceName(String faceName) {
+    _faceName = faceName;
+    _cssCache = null;
+    return true;
   }
 
   /// Returns font style
@@ -146,6 +176,7 @@ class WxFont extends WxObject {
     final font = WxFont(_pointSize, family: _family, style: _style, weight: wxFONTWEIGHT_BOLD);
     font._underline = _underline;
     font._strikethrough = _strikethrough;
+    font._faceName = _faceName;
     return font;
   }
 
@@ -154,6 +185,7 @@ class WxFont extends WxObject {
     final font = WxFont(_pointSize, family: _family, style: wxFONTSTYLE_ITALIC, weight: _weight);
     font._underline = _underline;
     font._strikethrough = _strikethrough;
+    font._faceName = _faceName;
     return font;
   }
 
@@ -162,6 +194,7 @@ class WxFont extends WxObject {
     final font = WxFont(_pointSize * scale, family: _family, style: _style, weight: _weight);
     font._underline = _underline;
     font._strikethrough = _strikethrough;
+    font._faceName = _faceName;
     return font;
   }
 
@@ -184,6 +217,9 @@ class WxFont extends WxObject {
         break;
       default:
         families = 'system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif';
+    }
+    if (_faceName.isNotEmpty) {
+      families = '"${_faceName.replaceAll('"', '')}", $families';
     }
     final italic = (_style == wxFONTSTYLE_ITALIC || _style == wxFONTSTYLE_SLANT) ? "italic " : "";
     final weight = (_weight <= 0) ? 400 : min(_weight, 900);

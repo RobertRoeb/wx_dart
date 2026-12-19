@@ -1227,12 +1227,12 @@ class WxCursor extends WxObject {
 
 // ------------------------- wxFont ----------------------
 
-typedef _WxFontConstructorNative = Pointer Function( Double, Int32, Int32, Int32, Bool  );
-typedef _WxFontConstructor = Pointer Function( double, int, int, int, bool  );
+typedef _WxFontConstructorNative = Pointer Function( Double, Int32, Int32, Int32, Bool, Pointer<Utf8>  );
+typedef _WxFontConstructor = Pointer Function( double, int, int, int, bool, Pointer<Utf8>  );
 late _WxFontConstructor _wxFontConstructor;
 
-typedef _WxFontConstructorFromPixelSizeNative = Pointer Function( Int32, Int32, Int32, Int32, Int32, Bool  );
-typedef _WxFontConstructorFromPixelSize = Pointer Function( int, int, int, int, int, bool  );
+typedef _WxFontConstructorFromPixelSizeNative = Pointer Function( Int32, Int32, Int32, Int32, Int32, Bool, Pointer<Utf8>  );
+typedef _WxFontConstructorFromPixelSize = Pointer Function( int, int, int, int, int, bool, Pointer<Utf8>  );
 late _WxFontConstructorFromPixelSize _wxFontConstructorFromPixelSize;
 typedef _WxFontIsOkNative = Bool Function( Pointer  );
 typedef _WxFontIsOk = bool Function( Pointer  );
@@ -1245,6 +1245,14 @@ late _WxFontGetPointSize _wxFontGetPointSize;
 typedef _WxFontGetPixelSizeNative = WxSizeNative Function( Pointer  );
 typedef _WxFontGetPixelSize = WxSizeNative Function( Pointer  );
 late _WxFontGetPixelSize _wxFontGetPixelSize;
+
+typedef _WxFontGetFaceNameNative = Pointer<Utf8> Function( Pointer  );
+typedef _WxFontGetFaceName = Pointer<Utf8> Function( Pointer  );
+late _WxFontGetFaceName _wxFontGetFaceName;
+
+typedef _WxFontSetFaceNameNative = Bool Function( Pointer, Pointer<Utf8>  );
+typedef _WxFontSetFaceName = bool Function( Pointer, Pointer<Utf8>  );
+late _WxFontSetFaceName _wxFontSetFaceName;
 
 typedef _WxFontGetFamilyNative = Int32 Function( Pointer  );
 typedef _WxFontGetFamily = int Function( Pointer  );
@@ -1339,16 +1347,20 @@ const int wxFONTWEIGHT_EXTRAHEAVY = 1000;
 
 class WxFont extends WxObject {
   WxFont._defaultConstructor() : super._defaultConstructor();
-  WxFont( double pointSize, { int family = wxFONTFAMILY_DEFAULT, int style = wxFONTSTYLE_NORMAL, int weight = wxFONTWEIGHT_NORMAL, bool underline = false } ) : super._defaultConstructor() {
-    nativeHandle = _wxFontConstructor( pointSize, family, style, weight, underline );
+  WxFont( double pointSize, { int family = wxFONTFAMILY_DEFAULT, int style = wxFONTSTYLE_NORMAL, int weight = wxFONTWEIGHT_NORMAL, bool underline = false, String faceName = "" } ) : super._defaultConstructor() {
+    final faceNameUtf8 = faceName.toNativeUtf8();
+    nativeHandle = _wxFontConstructor( pointSize, family, style, weight, underline, faceNameUtf8 );
+    malloc.free( faceNameUtf8 );
     attachFinalizer();
   }
   WxFont.fromHandle( Pointer handle ) : super._defaultConstructor() {
     nativeHandle = handle;
     attachFinalizer();
   }
-  WxFont.fromPixelSize( WxSize pixelSize, { int family = wxFONTFAMILY_DEFAULT, int style = wxFONTSTYLE_NORMAL, int weight = wxFONTWEIGHT_NORMAL, bool underline = false } ) : super._defaultConstructor() {
-    nativeHandle = _wxFontConstructorFromPixelSize( pixelSize.x, pixelSize.y, family, style, weight, underline );
+  WxFont.fromPixelSize( WxSize pixelSize, { int family = wxFONTFAMILY_DEFAULT, int style = wxFONTSTYLE_NORMAL, int weight = wxFONTWEIGHT_NORMAL, bool underline = false, String faceName = "" } ) : super._defaultConstructor() {
+    final faceNameUtf8 = faceName.toNativeUtf8();
+    nativeHandle = _wxFontConstructorFromPixelSize( pixelSize.x, pixelSize.y, family, style, weight, underline, faceNameUtf8 );
+    malloc.free( faceNameUtf8 );
     attachFinalizer();
   }
   static WxFont heading(int level) {
@@ -1372,6 +1384,18 @@ class WxFont extends WxObject {
   WxSize getPixelSize( ) {
     final WxSizeNative sizeReturn = _wxFontGetPixelSize( nativeHandle  );
     return WxSize(sizeReturn.x, sizeReturn.y);
+  }
+
+  String getFaceName( ) {
+    Pointer<Utf8> ptrReturn = _wxFontGetFaceName( nativeHandle  );
+    final String textReturn = ptrReturn.toDartString();
+    malloc.free( ptrReturn );
+    return textReturn;
+  }
+
+  bool setFaceName( String faceName ) {
+    final faceNameUtf8 = faceName.toNativeUtf8();
+    return _wxFontSetFaceName( nativeHandle, faceNameUtf8 );
   }
 
   int getFamily( ) {
@@ -2560,6 +2584,12 @@ void setupWxGdi( DynamicLibrary dylib )
 
   final wxFontGetPixelSizePtr = dylib.lookup <NativeFunction<_WxFontGetPixelSizeNative>>('wxFontGetPixelSize');
   _wxFontGetPixelSize = wxFontGetPixelSizePtr.asFunction<_WxFontGetPixelSize>();
+
+  final wxFontGetFaceNamePtr = dylib.lookup <NativeFunction<_WxFontGetFaceNameNative>>('wxFontGetFaceName');
+  _wxFontGetFaceName = wxFontGetFaceNamePtr.asFunction<_WxFontGetFaceName>();
+
+  final wxFontSetFaceNamePtr = dylib.lookup <NativeFunction<_WxFontSetFaceNameNative>>('wxFontSetFaceName');
+  _wxFontSetFaceName = wxFontSetFaceNamePtr.asFunction<_WxFontSetFaceName>();
 
   final wxFontGetFamilyPtr = dylib.lookup <NativeFunction<_WxFontGetFamilyNative>>('wxFontGetFamily');
   _wxFontGetFamily = wxFontGetFamilyPtr.asFunction<_WxFontGetFamily>();

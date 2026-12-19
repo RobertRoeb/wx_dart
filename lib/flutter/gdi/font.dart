@@ -153,7 +153,13 @@ StrutStyle? _convertStrutStyle( WxFont? font )
     if (font == null) {
       return TextStyle( color: color );
     }
-    final (fontFamily, fallback) = _convertFontFamilies( font.getFamily() );
+    var (fontFamily, fallback) = _convertFontFamilies( font.getFamily() );
+    final faceName = font.getFaceName();
+    if (faceName.isNotEmpty) {
+      // the named font first, the family as fallback
+      fallback = [ if (fontFamily != null) fontFamily, ...?fallback ];
+      fontFamily = faceName;
+    }
     return TextStyle( 
         color: color,
         fontSize: font.getPointSize(),
@@ -307,24 +313,27 @@ const int wxFONTWEIGHT_EXTRAHEAVY = 1000;
 class WxFont extends WxObject {
   /// Creates a font with a given size in points. 
   /// 
-  /// This constructor will look for the best matching standard font.
-  WxFont( double pointSize, { int family = wxFONTFAMILY_DEFAULT, int style = wxFONTSTYLE_NORMAL, int weight = wxFONTWEIGHT_NORMAL, bool underline = false } ) 
+  /// This constructor will look for the best matching standard font, or
+  /// the font named [faceName] if it is not empty (see [setFaceName]).
+  WxFont( double pointSize, { int family = wxFONTFAMILY_DEFAULT, int style = wxFONTSTYLE_NORMAL, int weight = wxFONTWEIGHT_NORMAL, bool underline = false, String faceName = '' } ) 
   {
     _pointSize = pointSize;
     _family = family;
     _style = style;
     _weight = weight;
     _underline = underline;
+    _faceName = faceName;
   }
 
   /// Creates a font with a given size in pixels, not points
-  WxFont.fromPixelSize( WxSize pixelSize, { int family = wxFONTFAMILY_DEFAULT, int style = wxFONTSTYLE_NORMAL, int weight = wxFONTWEIGHT_NORMAL, bool underline = false } ) 
+  WxFont.fromPixelSize( WxSize pixelSize, { int family = wxFONTFAMILY_DEFAULT, int style = wxFONTSTYLE_NORMAL, int weight = wxFONTWEIGHT_NORMAL, bool underline = false, String faceName = '' } ) 
   {
     _pointSize = pixelSize.y.toDouble();
     _family = family;
     _style = style;
     _weight = weight;
     _underline = underline;
+    _faceName = faceName;
   }
 
   late double _pointSize;
@@ -332,6 +341,7 @@ class WxFont extends WxObject {
   late int _style;
   late int _weight;
   late bool _underline;
+  late String _faceName;
   bool _strikethrough = false;
 
   /// Returns a bold font for a heading of the given [level] (1 to 6),
@@ -359,7 +369,7 @@ class WxFont extends WxObject {
   /// wxFont is copied by value.
   WxFont clone() {
     final font = WxFont(_pointSize,
-        family: _family, style: _style, weight: _weight, underline: _underline);
+        family: _family, style: _style, weight: _weight, underline: _underline, faceName: _faceName);
     font._strikethrough = _strikethrough;
     return font;
   }
@@ -378,6 +388,21 @@ class WxFont extends WxObject {
   int getFamily() {
     return _family;
   }
+  /// Returns the face name, e.g. "Liberation Sans", or an empty string if
+  /// the font was chosen by its family only.
+  String getFaceName() {
+    return _faceName;
+  }
+
+  /// Sets the face name, e.g. "Liberation Sans"; an empty string chooses
+  /// the font by its family only. A face name that is not available falls
+  /// back to the family. Returns true (Flutter cannot tell whether the
+  /// font is available).
+  bool setFaceName( String faceName ) {
+    _faceName = faceName;
+    return true;
+  }
+
   /// Returns font style
   int getStyle() {
     return _style;
@@ -414,6 +439,7 @@ class WxFont extends WxObject {
     final font = WxFont( _pointSize, family: _family, style: _style, weight: wxFONTWEIGHT_BOLD );
     font._underline = _underline;
     font._strikethrough = _strikethrough;
+    font._faceName = _faceName;
     return font;
   }
 
@@ -422,6 +448,7 @@ class WxFont extends WxObject {
     final font = WxFont( _pointSize, family: _family, style: wxFONTSTYLE_ITALIC, weight: _weight );
     font._underline = _underline;
     font._strikethrough = _strikethrough;
+    font._faceName = _faceName;
     return font;
   }
 
@@ -430,6 +457,7 @@ class WxFont extends WxObject {
     final font = WxFont( _pointSize*scale, family: _family, style: _style, weight: _weight );
     font._underline = _underline;
     font._strikethrough = _strikethrough;
+    font._faceName = _faceName;
     return font;
   }
 }
