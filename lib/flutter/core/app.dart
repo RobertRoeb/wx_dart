@@ -363,6 +363,7 @@ class WxApp extends WxEvtHandler
   {
     // init engine
     WidgetsFlutterBinding.ensureInitialized();
+    _wxInstallCharHook();
 
     _isTouch = ((defaultTargetPlatform == TargetPlatform.iOS) || 
                 (defaultTargetPlatform == TargetPlatform.android));

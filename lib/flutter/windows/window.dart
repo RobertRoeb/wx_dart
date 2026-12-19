@@ -2002,6 +2002,10 @@ class WxWindow extends WxEvtHandler {
         },
         onKeyEvent: (node, event)
         {
+          // handled by a wxEVT_CHAR_HOOK handler already, see _wxOnCharHookKey
+          if (identical( event, _wxCharHookConsumed )) {
+            return KeyEventResult.handled;
+          }
           if (!_focusNode!.hasPrimaryFocus)
           {
             WxWindow? primaryFocus = _findAncestorWithPrimaryFocus(this);
@@ -2792,6 +2796,69 @@ class WxWindow extends WxEvtHandler {
 }
 
 /// helper functions
+
+// ------------------------- wxEVT_CHAR_HOOK ----------------------
+
+// The last key event that a wxEVT_CHAR_HOOK handler handled; the focus
+// handlers of the windows ignore it then.
+KeyEvent? _wxCharHookConsumed;
+bool _wxCharHookInstalled = false;
+
+/// Sends wxEVT_CHAR_HOOK for every key press, before the key down event.
+/// As in wxDart Web it goes to the top level window of the window with the
+/// focus (event object: that window), or to the top level window in front
+/// if no window has the focus (key events reach a window only through its
+/// focus node in Flutter, so shortcuts would not work without a focus).
+/// A handler that does not skip the event ends its processing. Installed
+/// once by WxApp.
+void _wxInstallCharHook() {
+  if (_wxCharHookInstalled) return;
+  _wxCharHookInstalled = true;
+  HardwareKeyboard.instance.addHandler( _wxOnCharHookKey );
+}
+
+// the deepest window in [win] whose focus node has the focus
+WxWindow? _wxFindFocusedIn( WxWindow win ) {
+  if (!(win._focusNode?.hasFocus ?? false) && win._focusNode != null) return null;
+  for (final child in win._children) {
+    final found = _wxFindFocusedIn( child );
+    if (found != null) return found;
+  }
+  return (win._focusNode?.hasFocus ?? false) ? win : null;
+}
+
+// Called by HardwareKeyboard before the focus system gets the event (which
+// it gets whatever this returns, hence _wxCharHookConsumed)
+bool _wxOnCharHookKey( KeyEvent event ) {
+  if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
+  WxTopLevelWindow? tlw;
+  WxWindow? target;
+  for (int i = _topLevelWindows.length-1; i >= 0; i--) {
+    final current = _topLevelWindows[i];
+    if (!current.isShown()) continue;
+    final focused = _wxFindFocusedIn( current );
+    if (focused != null) {
+      tlw = current;
+      target = focused;
+      break;
+    }
+    if (tlw == null) {
+      tlw = current;
+      target = current;
+    }
+  }
+  if (tlw == null || target == null) return false;
+  final hook = WxKeyEvent( wxGetCharHookEventType() );
+  hook.setEventObject( target );
+  hook.setId( target.getId() );
+  hook.setKeyCode( _getKeyCodeFromKeyEvent( event ) );
+  hook._unicode = _getUnicodeFromKeyEvent( event );
+  if (tlw.processEvent( hook )) {
+    _wxCharHookConsumed = event;
+    return true;
+  }
+  return false;
+}
 
 int _getUnicodeFromKeyEvent ( KeyEvent event ) 
 {
