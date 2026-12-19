@@ -143,6 +143,8 @@ class WxBitmapBundle extends WxClass {
   /// Picks bitmap based on [WxWindow.getDPIScaleFactor] from [window]
   WxBitmap getBitmapFor( WxWindow window )
   {
+    final enabled = _enabled;
+    if (enabled != null) return _greyed( enabled.getBitmapFor( window ) );
     final scale = window.getDPIScaleFactor() * window.getContentScaleFactor();
     if (_isSVG && (scale > 1.25)) {
       final size = WxSize( (_defaultSize.x*scale).round(), (_defaultSize.y*scale).round() );
@@ -173,6 +175,8 @@ class WxBitmapBundle extends WxClass {
   /// logical size, not the size in pixels
   WxBitmap getBitmapForSize( WxWindow window, WxSize dipSize )
   {
+    final enabled = _enabled;
+    if (enabled != null) return _greyed( enabled.getBitmapForSize( window, dipSize ) );
     final sz = WxSize( window.fromDIP( dipSize.width ),
                          window.fromDIP( dipSize.height ) );
     final scale = sz.height / dipSize.height;
@@ -203,6 +207,8 @@ class WxBitmapBundle extends WxClass {
   /// [WxBitmap.setScaleFactor]) without changing the bundle.
   WxBitmap getBitmap( WxSize size )
   {
+    final enabled = _enabled;
+    if (enabled != null) return _greyed( enabled.getBitmap( size ) );
     if (size == wxDefaultSize) {
       return _bitmap;
     }
@@ -221,15 +227,29 @@ class WxBitmapBundle extends WxClass {
 
   /// Returns the size of the unscaled smallest bitmap (at 100% DPI)
   WxSize getDefaultSize( ) {
+    final enabled = _enabled;
+    if (enabled != null) return enabled.getDefaultSize();
     // the size at 100% DPI, as in wxWidgets: for a bitmap with a scale
     // factor its size in pixels divided by the scale factor
     return WxSize( _bitmap.getLogicalWidth().round(), _bitmap.getLogicalHeight().round() );
   }
 
-  /// Create a new bitmap bundle with greyed out bitmaps
+  /// Creates a new bitmap bundle with greyed out bitmaps, as
+  /// wxBitmapBundle::MakeDisabled() does in wxWidgets (greyscale)
   WxBitmapBundle makeDisabled( ) {
-    return this;
+    final original = _enabled ?? this;
+    final bundle = WxBitmapBundle( WxBitmap._disabled( original._bitmap ) );
+    bundle._enabled = original;
+    return bundle;
   }
+
+  // for a bundle from makeDisabled(): the original bundle and the greyed
+  // copies of its bitmaps
+  WxBitmapBundle? _enabled;
+  final Map<WxBitmap, WxBitmap> _greyedCopies = Map.identity();
+
+  WxBitmap _greyed( WxBitmap bitmap ) =>
+      _greyedCopies[bitmap] ??= WxBitmap._disabled( bitmap );
 
   late WxBitmap _bitmap;
   WxBitmap? _bigBitmap;

@@ -5,7 +5,9 @@
 * Added WxWindow.getBestSize() that returns a calculated best size from controls
 * Added WxWindow.getEffectiveMinSize() that mixes getMinSize() and getBestSize()
 * Make Controls return a calculated/estimated best size before they are built in Flutter
+* Add WxSizer.getMinSize() based on above
 * Adapt WxRibbonPanel to use the new .getBestSize() 
+* Implemented WxBitmapBunde.makeDisabled() in Web and Flutter (like in Native)
 * Correct WxGLContext.texImage2D on Native/OpenGL to accept null as no supplied pixel data
 * Reinterpret gl.drawBuffers( WebGL.GL_BACK ) as glDrawBuffers( GL_BACK_LEFT )
 * Make ThreeJS water reflections work on OpenGL

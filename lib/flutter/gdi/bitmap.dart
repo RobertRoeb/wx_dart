@@ -376,16 +376,66 @@ class WxBitmap extends WxObject {
     bitmap._addDerivedBitmap(this);
   }
 
+  /// A greyed copy of [source] (see [WxBitmapBundle.makeDisabled]) with
+  /// the same size and scale factor, made when [source] has been built
+  /// and again when it is rebuilt (e.g. a themed material icon).
+  WxBitmap._disabled( WxBitmap source )
+  {
+    _greyedFrom = true;
+    _knownSize = source._knownSize;
+    _scaleFactor = source._scaleFactor;
+    source._addDerivedBitmap( this );
+    if (source.isOk()) {
+      _buildGreyed( source );
+    }
+  }
+
+  bool _greyedFrom = false;
+
+  // As wxBitmap::MakeDisabled() in wxWidgets (wxImage::ConvertToGreyscale):
+  // every pixel becomes its luminance, alpha is kept. The picture is turned into
+  // an image synchronously (toImageSync), so that the copy is ready as soon
+  // as its source is; this is meant for icons, not for large images.
+  void _buildGreyed( WxBitmap source )
+  {
+    final image = source._image;
+    if (image == null) return;
+    _knownSize = source._knownSize;
+    _scaleFactor = source._scaleFactor;
+    const r = 0.299, g = 0.587, b = 0.114, add = 0.0;
+    final paint = Paint()
+      ..colorFilter = const ColorFilter.matrix( <double>[
+        r, g, b, 0, add,
+        r, g, b, 0, add,
+        r, g, b, 0, add,
+        0, 0, 0, 1, 0,
+      ] );
+    final recorder = ui.PictureRecorder();
+    Canvas( recorder ).drawImage( image, Offset.zero, paint );
+    final picture = recorder.endRecording();
+    _image = picture.toImageSync( image.width, image.height );
+    picture.dispose();
+    _pendingImage = null;
+    _notify();
+  }
+
   void _buildDerived( WxBitmap original ) async
   {
+    if (_greyedFrom) {
+      _buildGreyed( original );
+      return;
+    }
+    // The size follows from the ratio of the heights, also if a scale
+    // factor was set with setScaleFactor() in the meantime (that one is kept)
+    final ratio = _knownSize.y / original.getHeight();
     if (_calcScaleFactorLater) {
-      _scaleFactor = _knownSize.y / original.getHeight();
+      _scaleFactor = ratio;
       _calcScaleFactorLater = false;
     }
     if (_calcSizeLater) {
       _knownSize = WxSize( 
-          (original._knownSize.x*_scaleFactor).round(), 
-          (original._knownSize.y*_scaleFactor).round() );
+          (original._knownSize.x*ratio).round(), 
+          (original._knownSize.y*ratio).round() );
       _calcSizeLater = false;
     }
 

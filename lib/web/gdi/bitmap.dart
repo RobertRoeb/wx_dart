@@ -153,7 +153,9 @@ class WxBitmap extends WxObject {
         _loaded = true;
         _width = width;
         _height = height;
-        _scaleFactor = scale ?? height / max(1, source.getHeight());
+        // a scale factor set with setScaleFactor() while the copy was
+        // waiting for the source is kept
+        if (!_scaleFactorSet) _scaleFactor = scale ?? height / max(1, source.getHeight());
       }
       if (!_completer.isCompleted) _completer.complete(this);
     }
@@ -161,6 +163,37 @@ class WxBitmap extends WxObject {
       build();
     } else {
       // repaint windows waiting for this copy, like for a loading bitmap
+      source.ready.then((_) {
+        build();
+        for (final window in _listeners) {
+          if (!window._isDestroyed) window.refresh();
+        }
+        _listeners.clear();
+      });
+    }
+  }
+
+  /// A greyed copy of [source] (see [WxBitmapBundle.makeDisabled]) with
+  /// the same size and scale factor, made once [source] has been loaded.
+  /// A themed material icon is greyed in the colours it had then.
+  WxBitmap._disabled(WxBitmap source) {
+    _handle = _nextBitmapHandle++;
+    _bitmapsByHandle[_handle] = this;
+    void build() {
+      if (source.hasFailed() || !_bitmapsByHandle.containsKey(source._handle)) {
+        _failed = true;
+      } else {
+        _jsDisabledImage(_handle, source._handle, source._width, source._height);
+        _loaded = true;
+        _width = source._width;
+        _height = source._height;
+        if (!_scaleFactorSet) _scaleFactor = source._scaleFactor;
+      }
+      if (!_completer.isCompleted) _completer.complete(this);
+    }
+    if (source.isOk() || source.hasFailed()) {
+      build();
+    } else {
       source.ready.then((_) {
         build();
         for (final window in _listeners) {
@@ -259,6 +292,7 @@ class WxBitmap extends WxObject {
   int _width = 0;
   int _height = 0;
   double _scaleFactor = 1.0;
+  bool _scaleFactorSet = false;   // set with setScaleFactor()
 
   /// Completes when the bitmap has been loaded or loading failed;
   /// check [isOk] afterwards.
@@ -335,6 +369,7 @@ class WxBitmap extends WxObject {
   /// Sets the scale factor. This is very, very rarely needed.
   void setScaleFactor(double scale) {
     _scaleFactor = scale;
+    _scaleFactorSet = true;
   }
 
   /// Returns the width of the bitmap in logical pixels.

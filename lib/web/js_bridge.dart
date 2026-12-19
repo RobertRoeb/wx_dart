@@ -347,6 +347,9 @@ external void _jsImageFromRGBA(int handle, int width, int height, JSUint8Array d
 @JS('wxc.scaleImage')
 external void _jsScaleImage(int handle, int src, int width, int height);
 
+@JS('wxc.disabledImage')
+external void _jsDisabledImage(int handle, int src, int width, int height);
+
 @JS('wxc.imageToRGBA')
 external JSUint8Array _jsImageToRGBA(int handle, int width, int height);
 

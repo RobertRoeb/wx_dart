@@ -13,8 +13,8 @@ part of '../../wx_dart.dart';
 ///
 /// In wxDart Web, the browser does the scaling: an SVG bundle is
 /// rendered sharply at any size and device pixel ratio, a PNG bundle is
-/// drawn at its default size. Disabled tools are greyed out with CSS, so
-/// [makeDisabled] returns the bundle itself.
+/// drawn at its default size. [makeDisabled] returns a bundle whose
+/// bitmaps are greyed copies, made once the bitmaps have been loaded.
 class WxBitmapBundle extends WxClass {
   /// Creates a bitmap bundle from a single bitmap.
   WxBitmapBundle(WxBitmap bitmap) {
@@ -115,6 +115,8 @@ class WxBitmapBundle extends WxClass {
   ///
   /// The bitmap (the browser scales it as needed)
   WxBitmap getBitmapFor(WxWindow window) {
+    final enabled = _enabled;
+    if (enabled != null) return _greyed(enabled.getBitmapFor(window));
     return _bitmap;
   }
 
@@ -135,6 +137,8 @@ class WxBitmapBundle extends WxClass {
   /// bitmap with a smaller size on screen. [dipSize] is the
   /// logical size, not the size in pixels
   WxBitmap getBitmapForSize(WxWindow window, WxSize dipSize) {
+    final enabled = _enabled;
+    if (enabled != null) return _greyed(enabled.getBitmapForSize(window, dipSize));
     // like wxDart Flutter and Native: really scaled to the logical size,
     // with the scale factor of the window
     final scale = window.getDPIScaleFactor();
@@ -156,6 +160,8 @@ class WxBitmapBundle extends WxClass {
   /// copied when changed, the caller may change it (e.g. with
   /// [WxBitmap.setScaleFactor]) without changing the bundle.
   WxBitmap getBitmap(WxSize size) {
+    final enabled = _enabled;
+    if (enabled != null) return _greyed(enabled.getBitmap(size));
     if (size.x <= 0 || size.y <= 0) return _bitmap;    // wxDefaultSize
     return _scaledCopy(size.x, size.y, null);
   }
@@ -164,6 +170,8 @@ class WxBitmapBundle extends WxClass {
   /// bitmap with a scale factor (e.g. drawn in a [WxMemoryDC] for a high
   /// DPI screen) its size in pixels divided by the scale factor
   WxSize getDefaultSize() {
+    final enabled = _enabled;
+    if (enabled != null) return enabled.getDefaultSize();
     return _logicalSize();
   }
 
@@ -180,10 +188,20 @@ class WxBitmapBundle extends WxClass {
     return !_bitmap.hasFailed();
   }
 
-  /// Create a new bitmap bundle with greyed out bitmaps
-  ///
-  /// Disabled tools are greyed out with CSS
+  /// Creates a new bitmap bundle with greyed out bitmaps, as
+  /// wxBitmapBundle::MakeDisabled() does in wxWidgets (greyscale)
   WxBitmapBundle makeDisabled() {
-    return this;
+    final bundle = WxBitmapBundle(WxBitmap._disabled(_bitmap));
+    bundle._defaultSize = _defaultSize;
+    bundle._enabled = _enabled ?? this;
+    return bundle;
   }
+
+  // for a bundle from makeDisabled(): the original bundle and the greyed
+  // copies of its bitmaps
+  WxBitmapBundle? _enabled;
+  final Map<WxBitmap, WxBitmap> _greyedCopies = Map.identity();
+
+  WxBitmap _greyed(WxBitmap bitmap) =>
+      _greyedCopies[bitmap] ??= WxBitmap._disabled(bitmap);
 }
