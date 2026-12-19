@@ -660,6 +660,10 @@ typedef _WxStaticBitmapGetScaleModeNative = Int32 Function( Pointer  );
 typedef _WxStaticBitmapGetScaleMode = int Function( Pointer  );
 late _WxStaticBitmapGetScaleMode _wxStaticBitmapGetScaleMode;
 
+typedef _WxStaticBitmapSetBitmapNative = Void Function( Pointer, Pointer  );
+typedef _WxStaticBitmapSetBitmap = void Function( Pointer, Pointer  );
+late _WxStaticBitmapSetBitmap _wxStaticBitmapSetBitmap;
+
 /// # Constants
 /// | constant | meaning |
 /// | -------- | -------- |
@@ -693,6 +697,10 @@ class WxStaticBitmap extends WxControl {
 
   int getScaleMode( ) {
     return _wxStaticBitmapGetScaleMode( nativeHandle  );
+  }
+
+  void setBitmap( WxBitmapBundle bitmap ) {
+    _wxStaticBitmapSetBitmap( nativeHandle, bitmap.nativeHandle );
   }
 }
 
@@ -3244,6 +3252,9 @@ void setupWxControls( DynamicLibrary dylib )
 
   final wxStaticBitmapGetScaleModePtr = dylib.lookup <NativeFunction<_WxStaticBitmapGetScaleModeNative>>('wxStaticBitmapGetScaleMode');
   _wxStaticBitmapGetScaleMode = wxStaticBitmapGetScaleModePtr.asFunction<_WxStaticBitmapGetScaleMode>();
+
+  final wxStaticBitmapSetBitmapPtr = dylib.lookup <NativeFunction<_WxStaticBitmapSetBitmapNative>>('wxStaticBitmapSetBitmap');
+  _wxStaticBitmapSetBitmap = wxStaticBitmapSetBitmapPtr.asFunction<_WxStaticBitmapSetBitmap>();
 
   // ------------------------- wxAnimationCtrl ----------------------
 
