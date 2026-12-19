@@ -10,7 +10,7 @@
 * Adapt WxRibbonPanel to use the new .getBestSize() 
 * Implemented WxBitmapBunde.makeDisabled() in Web and Flutter (like in Native)
 * Implemented WxDPIChangedEvent on Web and Flutter
-* Inplemented WxCharHookEvent in Flutter
+* Inplemented WxCharHookEvent in Flutter, Native and Web
 * Implemented WxFileDialog.getPath() in Flutter
 * Implemented common WxFileStoreFile interface for WxFileDialogs and WxFileStoreDialog everywhere
 * Correct WxGLContext.texImage2D on Native/OpenGL to accept null as no supplied pixel data
