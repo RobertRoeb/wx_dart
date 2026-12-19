@@ -152,6 +152,7 @@ String _wxGetStockLabel(int id) {
 /// | wxBU_ALIGN_MASK | ( wxBU_LEFT \| wxBU_TOP \| wxBU_RIGHT \| wxBU_BOTTOM ) |
 /// | wxBU_EXACTFIT | 0x0001 |
 /// | wxBU_NOTEXT | 0x0002 |
+/// | wxBORDER_NONE | a flat button: no frame and no background until the mouse is over it (as in wxWidgets) |
 ///
 /// A push button, implemented as an HTML <button>.
 class WxButton extends WxAnyButton {

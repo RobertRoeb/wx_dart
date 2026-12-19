@@ -48,6 +48,7 @@ part of '../../wx_dart.dart';
 /// | wxBU_ALIGN_MASK | ( wxBU_LEFT \| wxBU_TOP \| wxBU_RIGHT \| wxBU_BOTTOM ) |
 /// | wxBU_EXACTFIT | 0x0001 |
 /// | wxBU_NOTEXT | 0x0002 |
+/// | wxBORDER_NONE | a flat button: no frame and no background until the mouse is over it (as in wxWidgets) |
 /// 
 class WxButton extends WxAnyButton {
   WxButton( super.parent, super.id, String label, { super.pos = wxDefaultPosition, super.size = wxDefaultSize, super.style = 0 } ) 
@@ -109,6 +110,8 @@ class WxButton extends WxAnyButton {
       }
     }
 
+    // wxBORDER_NONE: a flat button without frame
+    final flat = hasFlag( wxBORDER_NONE );
     ButtonStyle? flatButtonStyle;
     if (!wxTheApp.isTouch())
     {
@@ -124,13 +127,15 @@ class WxButton extends WxAnyButton {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(5)),
         ),
+        side: flat ? BorderSide.none : null,
       );
     } 
     else
     {
-      if (_buttonColour != null) {
+      if (_buttonColour != null || flat) {
         flatButtonStyle = OutlinedButton.styleFrom(
-        backgroundColor:  Color.fromARGB( 
+        side: flat ? BorderSide.none : null,
+        backgroundColor: (_buttonColour == null) ? null : Color.fromARGB( 
                 _buttonColour!.getAlpha(),
                 _buttonColour!.getRed(),
                 _buttonColour!.getGreen(),
@@ -167,6 +172,11 @@ class WxButton extends WxAnyButton {
               child: Text ( _labelText ) 
             ) )
           : MaterialButton( 
+            // wxBORDER_NONE: flat, highlighted only under the mouse, as
+            // wxGTK (GTK_RELIEF_NONE) and wxMSW; without it a thin frame
+            elevation: flat ? 0 : null,
+            hoverElevation: flat ? 0 : null,
+            highlightElevation: flat ? 0 : null,
             onPressed:() {
               WxCommandEvent event = WxCommandEvent( wxGetButtonEventType(), getId() );
               event.setEventObject( this );
@@ -180,7 +190,7 @@ class WxButton extends WxAnyButton {
             minWidth: 16,
             padding: EdgeInsetsGeometry.all(0),
             shape: RoundedRectangleBorder(
-              side: BorderSide( width: 0.5 ),
+              side: flat ? BorderSide.none : BorderSide( width: 0.5 ),
               borderRadius: BorderRadius.all(Radius.circular(4))
             ),
             child: 

@@ -252,6 +252,10 @@ html, body {
 .wxc-button:focus-visible { outline: 2px solid var(--wxc-accent); outline-offset: 1px; }
 .wxc-button.wxc-default { background: var(--wxc-accent); color: var(--wxc-on-accent); border-color: transparent; }
 .wxc-button:disabled { opacity: 0.5; cursor: default; }
+/* wxBORDER_NONE: no frame and no background until the mouse is over it */
+.wxc-button.wxc-button-flat { background: transparent; border-color: transparent; }
+.wxc-button.wxc-button-flat:hover:not(:disabled) { background: var(--wxc-hover); }
+.wxc-button.wxc-button-flat:disabled { background: transparent; }
 
 .wxc-statictext {
   position: absolute;
