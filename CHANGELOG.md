@@ -12,9 +12,11 @@
 * Implemented WxDPIChangedEvent on Web and Flutter
 * Inplemented WxCharHookEvent in Flutter, Native and Web
 * Added faceName support to WxFont
+* Added WxFont.addPrivateFont()
 * Implemented WxFileDialog.getPath() in Flutter
 * Implemented common WxFileStoreFile interface for WxFileDialogs and WxFileStoreDialog everywhere
 * Correct WxGLContext.texImage2D on Native/OpenGL to accept null as no supplied pixel data
+* Fixed several memory leaks in wxDart Native
 * Reinterpret gl.drawBuffers( WebGL.GL_BACK ) as glDrawBuffers( GL_BACK_LEFT )
 * Make ThreeJS water reflections work on OpenGL
 * [external] Wrote the Flutter Linux port of flutter_angle
