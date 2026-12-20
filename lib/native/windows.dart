@@ -601,7 +601,7 @@ class WxWindow extends WxEvtHandler {
     _wxWindowEnableTouchEvents( nativeHandle, eventsMask );
   }
 
-  bool close( { bool force = false } ) {
+  bool close( [ bool force = false ] ) {
     return _wxWindowClose( nativeHandle, force );
   }
 
@@ -1931,6 +1931,8 @@ class WxToolBar extends WxControl {
     final labelUtf8 = label.toNativeUtf8();
     final shortHelpUtf8 = shortHelp.toNativeUtf8();
     final returnedNativeHandle = _wxToolBarAddTool( nativeHandle, id, labelUtf8, (bitmap == null) ? nullptr : bitmap.nativeHandle, shortHelpUtf8, kind );
+    malloc.free( labelUtf8 );
+    malloc.free( shortHelpUtf8 );
     return WxToolBarToolBase.fromHandle( returnedNativeHandle );
   }
 
@@ -1938,6 +1940,8 @@ class WxToolBar extends WxControl {
     final labelUtf8 = label.toNativeUtf8();
     final shortHelpUtf8 = shortHelp.toNativeUtf8();
     final returnedNativeHandle = _wxToolBarInsertTool( nativeHandle, pos, id, labelUtf8, (bitmap == null) ? nullptr : bitmap.nativeHandle, (bmpDisabled == null) ? nullptr : bmpDisabled.nativeHandle, kind, shortHelpUtf8 );
+    malloc.free( labelUtf8 );
+    malloc.free( shortHelpUtf8 );
     return WxToolBarToolBase.fromHandle( returnedNativeHandle );
   }
 
@@ -1945,6 +1949,8 @@ class WxToolBar extends WxControl {
     final labelUtf8 = label.toNativeUtf8();
     final shortHelpUtf8 = shortHelp.toNativeUtf8();
     final returnedNativeHandle = _wxToolBarAddCheckTool( nativeHandle, id, labelUtf8, (bitmap == null) ? nullptr : bitmap.nativeHandle, (bmpDisabled == null) ? nullptr : bmpDisabled.nativeHandle, shortHelpUtf8 );
+    malloc.free( labelUtf8 );
+    malloc.free( shortHelpUtf8 );
     return WxToolBarToolBase.fromHandle( returnedNativeHandle );
   }
 
@@ -1952,18 +1958,22 @@ class WxToolBar extends WxControl {
     final labelUtf8 = label.toNativeUtf8();
     final shortHelpUtf8 = shortHelp.toNativeUtf8();
     final returnedNativeHandle = _wxToolBarAddRadioTool( nativeHandle, id, labelUtf8, (bitmap == null) ? nullptr : bitmap.nativeHandle, (bmpDisabled == null) ? nullptr : bmpDisabled.nativeHandle, shortHelpUtf8 );
+    malloc.free( labelUtf8 );
+    malloc.free( shortHelpUtf8 );
     return WxToolBarToolBase.fromHandle( returnedNativeHandle );
   }
 
   WxToolBarToolBase addControl( WxControl control, { String label = "" } ) {
     final labelUtf8 = label.toNativeUtf8();
     final returnedNativeHandle = _wxToolBarAddControl( nativeHandle, control.nativeHandle, labelUtf8 );
+    malloc.free( labelUtf8 );
     return WxToolBarToolBase.fromHandle( returnedNativeHandle );
   }
 
   WxToolBarToolBase insertControl( int pos, WxControl control, { String label = "" } ) {
     final labelUtf8 = label.toNativeUtf8();
     final returnedNativeHandle = _wxToolBarInsertControl( nativeHandle, pos, control.nativeHandle, labelUtf8 );
+    malloc.free( labelUtf8 );
     return WxToolBarToolBase.fromHandle( returnedNativeHandle );
   }
 
@@ -2131,6 +2141,7 @@ class WxDialog extends WxTopLevelWindow {
   WxSizer createTextSizer( String message ) {
     final messageUtf8 = message.toNativeUtf8();
     final returnedNativeHandle = _wxDialogCreateTextSizer( nativeHandle, messageUtf8 );
+    malloc.free( messageUtf8 );
     return WxSizer.fromHandle( returnedNativeHandle );
   }
 
@@ -2277,6 +2288,7 @@ class WxAdaptiveFrame extends WxFrame {
       // There already is a Dart class associated with this C++ object
       return eh as WxAppBar;
     }
+    malloc.free( titleUtf8 );
     return WxAppBar.fromHandle( returnedNativeHandle );
   }
 
@@ -2288,6 +2300,7 @@ class WxAdaptiveFrame extends WxFrame {
       // There already is a Dart class associated with this C++ object
       return eh as WxButton;
     }
+    malloc.free( labelUtf8 );
     return WxButton.fromHandle( returnedNativeHandle );
   }
 
