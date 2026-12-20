@@ -369,6 +369,73 @@ class WxDropTarget extends WxClass {
   }
 }
 
+// ------------------------- wxClipboard ----------------------
+
+typedef _WxClipboardOpenNative = Bool Function( Pointer  );
+typedef _WxClipboardOpen = bool Function( Pointer  );
+late _WxClipboardOpen _wxClipboardOpen;
+
+typedef _WxClipboardFlushNative = Bool Function( Pointer  );
+typedef _WxClipboardFlush = bool Function( Pointer  );
+late _WxClipboardFlush _wxClipboardFlush;
+
+typedef _WxClipboardCloseNative = Void Function( Pointer  );
+typedef _WxClipboardClose = void Function( Pointer  );
+late _WxClipboardClose _wxClipboardClose;
+
+typedef _WxClipboardClearNative = Void Function( Pointer  );
+typedef _WxClipboardClear = void Function( Pointer  );
+late _WxClipboardClear _wxClipboardClear;
+
+typedef _WxClipboardGetDataNative = Bool Function( Pointer, Pointer  );
+typedef _WxClipboardGetData = bool Function( Pointer, Pointer  );
+late _WxClipboardGetData _wxClipboardGetData;
+
+typedef _WxClipboardSetDataNative = Bool Function( Pointer, Pointer  );
+typedef _WxClipboardSetData = bool Function( Pointer, Pointer  );
+late _WxClipboardSetData _wxClipboardSetData;
+
+typedef _WxClipboardIsSupportedNative = Bool Function( Pointer, Pointer  );
+typedef _WxClipboardIsSupported = bool Function( Pointer, Pointer  );
+late _WxClipboardIsSupported _wxClipboardIsSupported;
+
+class WxClipboard extends WxObject {
+  WxClipboard.fromHandle( Pointer handle ) : super._defaultConstructor() {
+    nativeHandle = handle;
+    ownsHandle = false;
+  }
+  Future<bool> getDataAsync( WxDataObject data ) {
+    return Future<bool>.value( getData( data ) );
+  }
+  bool open( ) {
+    return _wxClipboardOpen( nativeHandle  );
+  }
+
+  bool flush( ) {
+    return _wxClipboardFlush( nativeHandle  );
+  }
+
+  void close( ) {
+    _wxClipboardClose( nativeHandle  );
+  }
+
+  void clear( ) {
+    _wxClipboardClear( nativeHandle  );
+  }
+
+  bool getData( WxDataObject data ) {
+    return _wxClipboardGetData( nativeHandle, data.nativeHandle );
+  }
+
+  bool setData( WxDataObject data ) {
+    return _wxClipboardSetData( nativeHandle, data.nativeHandle );
+  }
+
+  bool isSupported( WxDataFormat format ) {
+    return _wxClipboardIsSupported( nativeHandle, format.nativeHandle );
+  }
+}
+
 // ------------------------- wxUILocale ----------------------
 
 typedef _WxUILocaleUsesMetricSystemNative = Int32 Function( Pointer  );
@@ -900,6 +967,29 @@ void setupWxMisc( DynamicLibrary dylib )
 
   final wxDropTargetSetDefaultActionPtr = dylib.lookup <NativeFunction<_WxDropTargetSetDefaultActionNative>>('wxDropTargetSetDefaultAction');
   _wxDropTargetSetDefaultAction = wxDropTargetSetDefaultActionPtr.asFunction<_WxDropTargetSetDefaultAction>();
+
+  // ------------------------- wxClipboard ----------------------
+
+  final wxClipboardOpenPtr = dylib.lookup <NativeFunction<_WxClipboardOpenNative>>('wxClipboardOpen');
+  _wxClipboardOpen = wxClipboardOpenPtr.asFunction<_WxClipboardOpen>();
+
+  final wxClipboardFlushPtr = dylib.lookup <NativeFunction<_WxClipboardFlushNative>>('wxClipboardFlush');
+  _wxClipboardFlush = wxClipboardFlushPtr.asFunction<_WxClipboardFlush>();
+
+  final wxClipboardClosePtr = dylib.lookup <NativeFunction<_WxClipboardCloseNative>>('wxClipboardClose');
+  _wxClipboardClose = wxClipboardClosePtr.asFunction<_WxClipboardClose>();
+
+  final wxClipboardClearPtr = dylib.lookup <NativeFunction<_WxClipboardClearNative>>('wxClipboardClear');
+  _wxClipboardClear = wxClipboardClearPtr.asFunction<_WxClipboardClear>();
+
+  final wxClipboardGetDataPtr = dylib.lookup <NativeFunction<_WxClipboardGetDataNative>>('wxClipboardGetData');
+  _wxClipboardGetData = wxClipboardGetDataPtr.asFunction<_WxClipboardGetData>();
+
+  final wxClipboardSetDataPtr = dylib.lookup <NativeFunction<_WxClipboardSetDataNative>>('wxClipboardSetData');
+  _wxClipboardSetData = wxClipboardSetDataPtr.asFunction<_WxClipboardSetData>();
+
+  final wxClipboardIsSupportedPtr = dylib.lookup <NativeFunction<_WxClipboardIsSupportedNative>>('wxClipboardIsSupported');
+  _wxClipboardIsSupported = wxClipboardIsSupportedPtr.asFunction<_WxClipboardIsSupported>();
 
   // ------------------------- wxUILocale ----------------------
 

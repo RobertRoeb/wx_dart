@@ -151,6 +151,8 @@ part 'web/gdi/graphics_path.dart';
 part 'web/gdi/graphics_context.dart';
 part 'web/misc/timer.dart';
 part 'web/misc/data_object.dart';
+part 'web/misc/clipboard.dart';
+part 'common_non_native/misc/clipboard.dart';
 part 'web/misc/drop_source.dart';
 part 'web/misc/drop_target.dart';
 

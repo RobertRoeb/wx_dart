@@ -1,6 +1,7 @@
 ## 0.9.39
 
 * Added WxUILocale to all ports
+* Added initial implementation of WxClipboard
 * Align signature of WxTopLevelWindow.close() on all ports
 * Added WxApp.getTextScale() indicating text scaling in mobile devices
 * Added WxApp.usesCommandKey(): whether shortcuts use the Command key (Apple platforms, also in a browser)

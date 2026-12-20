@@ -605,6 +605,19 @@ external JSPromise<JSUint8Array> _jsFetchBytes(String url);
 @JS('wxc.addFont')
 external JSPromise<JSBoolean> _jsAddFont(String family, JSUint8Array data, int weight, String style);
 
+// ------------------------- clipboard ----------------------
+
+extension type _JsClipboardContent._(JSObject _) implements JSObject {
+  external String? get text;
+  external JSUint8Array? get png;
+}
+
+@JS('wxc.clipboardWrite')
+external JSPromise<JSBoolean> _jsClipboardWrite(String? text, JSUint8Array? png);
+
+@JS('wxc.clipboardRead')
+external JSPromise<_JsClipboardContent> _jsClipboardRead();
+
 // ------------------------- drag and drop ----------------------
 
 @JS('wxc.setDropTarget')

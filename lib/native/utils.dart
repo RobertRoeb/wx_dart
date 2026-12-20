@@ -97,6 +97,18 @@ typedef _WxFontAddPrivateFontNative = Bool Function( Pointer<Utf8> );
 typedef _WxFontAddPrivateFont = bool Function( Pointer<Utf8> );
 late _WxFontAddPrivateFont _wxFontAddPrivateFont;
 
+// -------------------- wxClipboard -----------------------
+
+typedef _WxClipboardGetNative = Pointer Function();
+typedef _WxClipboardGet = Pointer Function();
+late _WxClipboardGet _wxClipboardGet;
+
+
+WxClipboard wxGetClipboard() {
+  final handle = _wxClipboardGet();
+  return WxClipboard.fromHandle( handle );
+}
+
 // -------------------- wxUILocale -----------------------
 
 typedef _WxUILocaleGetNative = Pointer Function();
@@ -739,6 +751,11 @@ void setupWxUtils( DynamicLibrary dylib )
 
   final wxUILocaleGetPtr = dylib.lookup <NativeFunction<_WxUILocaleGetNative>>('wxUILocaleGet');
   _wxUILocaleGet = wxUILocaleGetPtr.asFunction<_WxUILocaleGet>();
+
+  // -------------------- wxClipboardGet -----------------------
+
+  final wxClipboardGetPtr = dylib.lookup <NativeFunction<_WxClipboardGetNative>>('wxClipboardGet');
+  _wxClipboardGet = wxClipboardGetPtr.asFunction<_WxClipboardGet>();
 
   // -------------------- wxSystemSettings -----------------------
 
