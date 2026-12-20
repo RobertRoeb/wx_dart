@@ -270,7 +270,7 @@ class _WxRibbonDcTextState {
   final int _mode;
 
   void restore() {
-    dc.setFont( _font );
+    dc.setFont( _font );;
     dc.setTextForeground( _foreground );
     dc.setBackgroundMode( _mode );
   }
@@ -501,9 +501,9 @@ const String _msoLineHeightSample = 'Čg';
 /// Size of [text] in [font], without changing the font of the DC
 WxSize _msoTextSize( WxReadOnlyDC dc, String text, WxFont font ) {
   final old = dc.getFont();
-  dc.setFont( font );
+  dc.setFont( _wxControlFont( font ) );
   final ext = dc.getTextExtent( text );
-  dc.setFont( old );
+  dc.setFont( old );;
   return WxSize( ext.x, ext.y );
 }
 
@@ -1290,7 +1290,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     try {
       // Active tab bold, inactive tabs semibold (in C++ only the active one is semibold,
       // but there the inactive ones looked too thin)
-      dc.setFont( tab.active ? _tabLabelFont.bold() : _msoSemiboldFont( _tabLabelFont ) );
+      dc.setFont( _wxControlFont( tab.active ? _tabLabelFont.bold() : _msoSemiboldFont( _tabLabelFont ) ) );
 
       var textWidth = 0;
       var textHeight = 0;
@@ -1399,7 +1399,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
 
     final saved = _WxRibbonDcTextState( dc );
     try {
-      dc.setFont( tab.active ? _tabLabelFont.bold() : _msoSemiboldFont( _tabLabelFont ) );
+      dc.setFont( _wxControlFont( tab.active ? _tabLabelFont.bold() : _msoSemiboldFont( _tabLabelFont ) ) );
       var textWidth = 0;
       var textHeight = 0;
       if (label.isNotEmpty) {
@@ -1719,7 +1719,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     final saved = _WxRibbonDcTextState( dc );
     try {
       // Choose the font of the label before the layout that measures the label with it
-      dc.setFont( _panelLabelFont );
+      dc.setFont( _wxControlFont( _panelLabelFont ) );
 
       final layout = _getPanelLabelLayout( dc, wnd, rect );
 
@@ -1846,7 +1846,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
 
     final saved = _WxRibbonDcTextState( dc );
     try {
-      dc.setFont( _buttonBarLabelFont );
+      dc.setFont( _wxControlFont( _buttonBarLabelFont ) );
       dc.setTextForeground( labelColour );
       dc.setBackgroundMode( wxBRUSHSTYLE_TRANSPARENT );
 
@@ -2267,7 +2267,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
 
     final saved = _WxRibbonDcTextState( dc );
     try {
-      dc.setFont( _buttonBarLabelFont );
+      dc.setFont( _wxControlFont( _buttonBarLabelFont ) );
       dc.setTextForeground( colour );
       dc.setBackgroundMode( wxBRUSHSTYLE_TRANSPARENT );
 
@@ -2615,7 +2615,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     final saved = _WxRibbonDcTextState( dc );
     try {
       // Use the normal font size for the key tips, not the larger one of the tabs
-      dc.setFont( _buttonBarLabelFont );
+      dc.setFont( _wxControlFont( _buttonBarLabelFont ) );
       final textSize = dc.getTextExtent( keytip );
 
       // The badges of single narrow characters should not look too thin.

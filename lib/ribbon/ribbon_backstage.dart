@@ -485,17 +485,17 @@ class WxRibbonBackstageList extends WxRibbonControl {
   int _headerHeight( WxReadOnlyDC dc, WxRibbonArtProvider art ) {
     if (_title.isEmpty) return _margin;
     final old = dc.getFont();
-    dc.setFont( _titleFont( art ) );
+    dc.setFont( _wxControlFont( _titleFont( art ) ) );
     final h = dc.getTextExtent( _title ).y;
-    dc.setFont( old );
+    dc.setFont( old );;
     return _margin + h + fromDIP( 16 );
   }
 
   int _rowHeight( WxReadOnlyDC dc, WxRibbonArtProvider art ) {
     final old = dc.getFont();
-    dc.setFont( art.getFont( WxRibbonArt.tabLabelFont ) );
+    dc.setFont( _wxControlFont( art.getFont( WxRibbonArt.tabLabelFont ) ) );
     final line = dc.getTextExtent( 'Hg' ).y;
-    dc.setFont( old );
+    dc.setFont( old );;
     return max( 2 * line + fromDIP( 18 ), fromDIP( _ribbonTouch() ? _ribbonTouchTarget : 56 ) );
   }
 
@@ -559,7 +559,7 @@ class WxRibbonBackstageList extends WxRibbonControl {
         x += entry.icon!.getDefaultSize().width + fromDIP( 12 );
       }
 
-      dc.setFont( font );
+      dc.setFont( _wxControlFont( font ) );
       final lineHeight = dc.getTextExtent( 'Hg' ).y;
       final hasSub = entry.subtitle.isNotEmpty;
       final top = rect.y + (rect.height - (hasSub ? 2 * lineHeight : lineHeight)) ~/ 2;
@@ -573,7 +573,7 @@ class WxRibbonBackstageList extends WxRibbonControl {
     dc.destroyClippingRegion();
 
     if (_title.isNotEmpty) {
-      dc.setFont( _titleFont( art ) );
+      dc.setFont( _wxControlFont( _titleFont( art ) ) );
       dc.setTextForeground( textColour );
       dc.drawText( _title, _margin, _margin );
     }

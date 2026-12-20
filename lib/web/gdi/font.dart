@@ -11,8 +11,8 @@ part of '../../wx_dart.dart';
 
 final wxNORMAL_FONT = WxFont(13);
 
-/// Factor for the size of all fonts on screen, larger than 1 on devices
-/// operated with fingers (see [WxApp.isTouch]); fixed at start-up
+/// Factor for the size of the text of controls, larger than 1 on devices
+/// operated with fingers (see [WxApp.getTextScale]); fixed at start-up
 final double _wxFontScale = _jsFontScale();
 final wxSMALL_FONT = WxFont(12);
 final wxITALIC_FONT = WxFont(13, style: wxFONTSTYLE_ITALIC);
@@ -108,6 +108,7 @@ class WxFont extends WxObject {
   late String _faceName;
   bool _strikethrough = false;
   String? _cssCache;
+  String? _canvasCssCache;
 
   /// Returns true if the font is defined
   bool isOk() {
@@ -122,6 +123,7 @@ class WxFont extends WxObject {
   void setPointSize(double size) {
     _pointSize = size;
     _cssCache = null;
+    _canvasCssCache = null;
   }
 
   /// Returns font family
@@ -142,6 +144,7 @@ class WxFont extends WxObject {
   bool setFaceName(String faceName) {
     _faceName = faceName;
     _cssCache = null;
+    _canvasCssCache = null;
     return true;
   }
 
@@ -214,6 +217,7 @@ class WxFont extends WxObject {
   void setWeight(int weight) {
     _weight = weight;
     _cssCache = null;
+    _canvasCssCache = null;
   }
 
   /// Returns true if font is underlined
@@ -230,12 +234,14 @@ class WxFont extends WxObject {
   void makeLarger() {
     _pointSize *= 1.2;
     _cssCache = null;
+    _canvasCssCache = null;
   }
 
   /// Make font a little smaller
   void makeSmaller() {
     _pointSize /= 1.2;
     _cssCache = null;
+    _canvasCssCache = null;
   }
 
   /// Returns a bold version of the current font
@@ -265,10 +271,15 @@ class WxFont extends WxObject {
     return font;
   }
 
-  /// CSS font shorthand, used for DOM elements and the canvas
-  String _css() {
-    final cached = _cssCache;
-    if (cached != null) return cached;
+  /// CSS font shorthand for controls (DOM elements): enlarged by
+  /// [WxApp.getTextScale] on devices operated with fingers.
+  String _css() => _cssCache ??= _cssAt(_wxFontScale);
+
+  /// CSS font shorthand for text drawn on the canvas ([WxDC],
+  /// [WxGraphicsContext]): the size of the font, never enlarged.
+  String _canvasCss() => _canvasCssCache ??= _cssAt(1);
+
+  String _cssAt(double scale) {
     String families;
     switch (_family) {
       case wxFONTFAMILY_ROMAN:
@@ -290,10 +301,7 @@ class WxFont extends WxObject {
     }
     final italic = (_style == wxFONTSTYLE_ITALIC || _style == wxFONTSTYLE_SLANT) ? "italic " : "";
     final weight = (_weight <= 0) ? 400 : min(_weight, 900);
-    // on devices operated with fingers, all fonts are a bit larger
-    final size = (_pointSize * _wxFontScale).toStringAsFixed(1);
-    final css = "$italic$weight ${size}px $families";
-    _cssCache = css;
-    return css;
+    final size = (_pointSize * scale).toStringAsFixed(1);
+    return "$italic$weight ${size}px $families";
   }
 }

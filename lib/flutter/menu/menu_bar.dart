@@ -91,6 +91,8 @@ class WxRealMenuBar extends WxWindow {
   {
     final size = getClientSize();
     final dc = WxPaintDC(this);
+    // as large as getTextExtent of the window measures it
+    dc.setFont( _wxControlFont( getFont() ) );
     int x = 0;
     int y = (size.y-getTextExtent("H").y) ~/2 -3;
     int count = 0;

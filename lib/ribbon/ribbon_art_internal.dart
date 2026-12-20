@@ -125,7 +125,7 @@ void _ribbonDrawKeyTip( WxDC dc, WxWindow? wnd, WxRect rect, String keytip, WxFo
     return;
   }
 
-  dc.setFont( font );   // ASSUMPTION: setFont(font) without colour
+  dc.setFont( _wxControlFont( font ) );   // ASSUMPTION: setFont(font) without colour
   final textSize = dc.getTextExtent( keytip );
 
   const paddingX = 3;

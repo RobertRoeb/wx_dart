@@ -1029,13 +1029,16 @@ class WxWindow extends WxEvtHandler {
   }
 
   /// Returns the size of [text] when using the font of the window
-  /// (see [getFont]), measured in the same way as [WxReadOnlyDC.getTextExtent]
+  /// (see [getFont]) as the window shows it: enlarged by
+  /// [WxApp.getTextScale] like the text of controls (text drawn with a
+  /// [WxDC] keeps the size of the font).
   WxSize getTextExtent( String text )
   {
     final font = getFont();
     TextPainter textPainter = TextPainter(
         text: TextSpan(text: text, style: _convertTextStyle(null, font)),
         strutStyle: _convertStrutStyle(font),
+        textScaler: TextScaler.linear( wxTheApp.getTextScale() ),
         textDirection: TextDirection.ltr)
       ..layout(minWidth: 0, maxWidth: double.infinity);
     final returnValue = WxSize( textPainter.size.width.ceil(), textPainter.size.height.ceil() );

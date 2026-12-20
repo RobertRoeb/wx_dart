@@ -230,9 +230,9 @@ abstract class WxRibbonArtProvider {
   /// Width of the tab that opens the backstage ("File"), including its padding
   int getBackstageTabWidth( WxReadOnlyDC dc, WxWindow wnd, String label ) {
     final old = dc.getFont();
-    dc.setFont( getFont( WxRibbonArt.tabLabelFont ).bold() );
+    dc.setFont( _wxControlFont( getFont( WxRibbonArt.tabLabelFont ).bold() ) );
     final width = dc.getTextExtent( label ).x;
-    dc.setFont( old );
+    dc.setFont( old );;
     return width + 2 * wnd.fromDIP( 18 );
   }
 
@@ -253,7 +253,7 @@ abstract class WxRibbonArtProvider {
     dc.setBrush( WxBrush( fill ) );
     dc.drawRectangle( rect.x, rect.y, rect.width, rect.height );
 
-    dc.setFont( getFont( WxRibbonArt.tabLabelFont ).bold() );
+    dc.setFont( _wxControlFont( getFont( WxRibbonArt.tabLabelFont ).bold() ) );
     dc.setTextForeground( _getContrastingFgColour( white, fill ) );
     final ext = dc.getTextExtent( label );
     dc.drawText( label, rect.x + (rect.width - ext.x) ~/ 2,
@@ -280,9 +280,9 @@ abstract class WxRibbonArtProvider {
   /// Height of an item in the sidebar of the backstage
   int getBackstageItemHeight( WxReadOnlyDC dc, WxWindow wnd ) {
     final old = dc.getFont();
-    dc.setFont( getFont( WxRibbonArt.tabLabelFont ) );
+    dc.setFont( _wxControlFont( getFont( WxRibbonArt.tabLabelFont ) ) );
     final textHeight = dc.getTextExtent( 'Hg' ).y;
-    dc.setFont( old );
+    dc.setFont( old );;
     return max( textHeight + 2 * wnd.fromDIP( 10 ), wnd.fromDIP( _ribbonTouch() ? _ribbonTouchTarget : 36 ) );
   }
 
@@ -324,7 +324,7 @@ abstract class WxRibbonArtProvider {
       x += icon.getLogicalWidth().round() + wnd.fromDIP( 10 );
     }
     final textColour = getColour( WxRibbonArt.tabLabelColour );
-    dc.setFont( getFont( WxRibbonArt.tabLabelFont ) );
+    dc.setFont( _wxControlFont( getFont( WxRibbonArt.tabLabelFont ) ) );
     dc.setTextForeground( disabled
         ? _ribbonAverageColour( textColour, background ) : textColour );
     final ext = dc.getTextExtent( label );

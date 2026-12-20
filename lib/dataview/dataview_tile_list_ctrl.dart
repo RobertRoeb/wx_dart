@@ -75,17 +75,17 @@ class WxDataViewTileRenderer extends WxDataViewRenderer {
     int textHeight = _margins;
     if (_value.big.isNotEmpty)
     {
-      dc.setFont( WxFont(_bigSize) );
+      dc.setFont( _wxControlFont( WxFont(_bigSize) ) );
       textHeight += dc.getTextExtent( 'H' ).y + _margins;
     }
     if (_value.medium.isNotEmpty)
     {
-      dc.setFont( WxFont(_mediumSize) );
+      dc.setFont( _wxControlFont( WxFont(_mediumSize) ) );
       textHeight += dc.getTextExtent( 'H' ).y + _margins;
     }
     if (_value.small.isNotEmpty)
     {
-      dc.setFont( WxFont(_smallSize) );
+      dc.setFont( _wxControlFont( WxFont(_smallSize) ) );
       textHeight += dc.getTextExtent( 'H' ).y + _margins;
     }
     _height = max( trailingHeight, leadingHeight );
@@ -155,7 +155,7 @@ class WxDataViewTileRenderer extends WxDataViewRenderer {
     }
     if (_value.big.isNotEmpty)
     {
-      dc.setFont( WxFont(_bigSize) );
+      dc.setFont( _wxControlFont( WxFont(_bigSize) ) );
       final height = dc.getTextExtent( 'H' ).y;
       if ((_value.medium.isEmpty) && (_value.small.isEmpty)) {
         // centre around bitmap
@@ -167,7 +167,7 @@ class WxDataViewTileRenderer extends WxDataViewRenderer {
     }
     if (_value.medium.isNotEmpty)
     {
-      dc.setFont( WxFont(_mediumSize) );
+      dc.setFont( _wxControlFont( WxFont(_mediumSize) ) );
       final height = dc.getTextExtent( 'H' ).y;
       renderText( _value.medium, 0, WxRect(xForText,yForText,widthForText,height), dc, state );
       yForText += height;
@@ -175,7 +175,7 @@ class WxDataViewTileRenderer extends WxDataViewRenderer {
     }
     if (_value.small.isNotEmpty)
     {
-      dc.setFont( WxFont(_smallSize) );
+      dc.setFont( _wxControlFont( WxFont(_smallSize) ) );
       final height = dc.getTextExtent( 'H' ).y;
       renderText( _value.small, 0, WxRect(xForText,yForText,widthForText,height), dc, state );
       yForText += height;

@@ -692,6 +692,8 @@ abstract class WxHeaderCtrl extends WxHeaderCtrlBase {
                                     sortArrow: sortArrow
                                 ); 
         dc.setTextForeground(  wxTheApp.isDark() ? wxWHITE : wxBLACK );
+        // as large as getTextExtent of the window measures it
+        dc.setFont( _wxControlFont( getFont() ) );
 
         String finalText = col.getTitle();
         final text = col.getTitle();

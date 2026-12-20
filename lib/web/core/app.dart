@@ -131,6 +131,23 @@ class WxApp extends WxEvtHandler {
     return _jsIsTouch();
   }
 
+  /// Returns the factor by which controls enlarge their text: their labels
+  /// and the text in them are this much larger than the size of their
+  /// font. Text drawn with [WxDC] and [WxGraphicsContext] keeps the size
+  /// of the font; a control that draws its own labels multiplies the font
+  /// size by this factor.
+  ///
+  /// In wxDart Web 15/13 on devices operated with fingers (phones,
+  /// tablets), else 1; fixed at start-up. In wxDart Flutter the text size
+  /// of the system (accessibility settings), in wxDart Native 1.
+  ///
+  /// ```dart
+  /// dc.setFont( getFont().scaled( wxTheApp.getTextScale() ) );
+  /// ```
+  double getTextScale() {
+    return _wxFontScale;
+  }
+
   /// Switch to dark mode, if [mode] is wxAPPEARANCE_DARK and to
   /// light mode otherwise. Switching at runtime is not supported
   /// under Windows in wxDart Native (but it is when using the

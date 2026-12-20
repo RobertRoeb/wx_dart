@@ -74,7 +74,7 @@ class WxReadOnlyDC extends WxObject {
   ///
   /// See also [getTextExtent], [getPartialTextExtents]
   WxTextExtent getTextExtentEx(String text) {
-    final css = getFont()._css();
+    final css = getFont()._canvasCss();
     final lines = text.split("\n");
     double width = 0;
     double ascent = 0, descent = 0;
@@ -93,7 +93,7 @@ class WxReadOnlyDC extends WxObject {
   ///
   /// See also [getTextExtent], [getTextExtentEx]
   List<int> getPartialTextExtents(String text) {
-    final css = getFont()._css();
+    final css = getFont()._canvasCss();
     final result = <int>[];
     for (int i = 1; i <= text.length; i++) {
       result.add(_jsMeasureText(css, text.substring(0, i)).w.round());
@@ -417,7 +417,7 @@ class WxDC extends WxReadOnlyDC {
   }
 
   void _applyFont(_Ctx2D c) {
-    final css = getFont()._css();
+    final css = getFont()._canvasCss();
     if (css != _lastFont) {
       c.font = css;
       _lastFont = css;
@@ -708,7 +708,7 @@ class WxDC extends WxReadOnlyDC {
     final c = _ctx;
     if (c == null) return;
     _applyFont(c);
-    final css = getFont()._css();
+    final css = getFont()._canvasCss();
     final lines = text.split("\n");
     double ty = y.toDouble();
     for (final line in lines) {

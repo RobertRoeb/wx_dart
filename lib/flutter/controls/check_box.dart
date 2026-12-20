@@ -65,6 +65,8 @@ Size _wxThemeTextSize( String text, { bool field = false } ) {
   final painter = TextPainter(
       text: TextSpan( text: text, style: field ? theme.textTheme.bodyLarge : theme.textTheme.bodyMedium ),
       textDirection: TextDirection.ltr,
+      // as the Text widgets scale it (the text size of the system)
+      textScaler: TextScaler.linear( wxTheApp.getTextScale() ),
       maxLines: 1 )
     ..layout();
   final size = painter.size;

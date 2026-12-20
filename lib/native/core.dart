@@ -991,6 +991,10 @@ class WxApp extends WxEvtHandler {
     return false;
   }
 
+  double getTextScale() {
+    return 1.0;
+  }
+
   bool isDark( ) {
     return _wxSystemAppearanceIsDark( nativeHandle  );
   }

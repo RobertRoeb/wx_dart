@@ -254,9 +254,9 @@ class WxDataViewRenderer extends WxObject {
     }
 
     if ((_attr != null) && _attr!.hasFont()) {
-      dc.setFont( _attr!.getFont()! );
+      dc.setFont( _wxControlFont( _attr!.getFont()! ) );
     } else {
-      dc.setFont( wxNORMAL_FONT );
+      dc.setFont( _wxControlFont( wxNORMAL_FONT ) );
     }
 
     render( rectItem, dc, state );
@@ -285,12 +285,12 @@ class WxDataViewRenderer extends WxObject {
       if (dc != null) {
         if ((_attr != null) && (_attr!._font != null))
         {
-          dc.setFont( _attr!._font! );
+          dc.setFont( _wxControlFont( _attr!._font! ) );
           return dc.getTextExtent( _value );
         }
         else
         {
-          dc.setFont( wxNORMAL_FONT );
+          dc.setFont( _wxControlFont( wxNORMAL_FONT ) );
           final size = dc.getTextExtent( _value );
           return WxSize( size.x + 2*wxDataViewTextRendererPadding, size.y );
         }

@@ -1343,7 +1343,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     if ((_flags & WxRibbonBarOption.showPageLabels) != 0) {
       final label = page.getLabel();
       if (label.isNotEmpty) {
-        dc.setFont( _tabLabelFont );
+        dc.setFont( _wxControlFont( _tabLabelFont ) );
 
         if (tab.active) {
           dc.setTextForeground( _tabActiveLabelColour );
@@ -1659,7 +1659,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
 
     int labelHeight;
     {
-      dc.setFont( _panelLabelFont );
+      dc.setFont( _wxControlFont( _panelLabelFont ) );
       dc.setPen( wxTRANSPARENT_PEN );
       if (wnd.isHovered()) {
         dc.setBrush( _panelHoverLabelBackgroundBrush );
@@ -1829,7 +1829,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     }
     final preview = WxRect( px, py, 32, 32 );
 
-    dc.setFont( _panelLabelFont );
+    dc.setFont( _wxControlFont( _panelLabelFont ) );
     final ext = dc.getTextExtent( wnd.getLabel() );
     final labelWidth = ext.x;
     final labelHeight = ext.y;
@@ -2127,7 +2127,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
       _drawLinesAt( dc, borderPoints, rect.x, rect.y );
     }
 
-    dc.setFont( _buttonBarLabelFont );
+    dc.setFont( _wxControlFont( _buttonBarLabelFont ) );
     dc.setTextForeground( _getButtonBarLabelColour( state ) );
     _drawButtonBarButtonForeground( dc, rect, kind, state, label, bitmapLarge, bitmapSmall );
   }
@@ -2369,7 +2369,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
       dc.drawRoundedRectangle( rect.x, rect.y, 20, 20, 1.0 );
     }
 
-    dc.setFont( _tabLabelFont );
+    dc.setFont( _wxControlFont( _tabLabelFont ) );
     dc.setTextForeground( isHovered ? _pageToggleHoverFaceColour : _pageToggleFaceColour );
     const label = '?';
     final sz = dc.getTextExtent( label );
@@ -2419,7 +2419,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     // getWidth() instead of isOk(): the size is known before the asynchronous build
     final bitmapOk = bitmap != null && bitmap.getWidth() > 0;
     if ((_flags & WxRibbonBarOption.showPageLabels) != 0 && label.isNotEmpty) {
-      dc.setFont( _tabLabelFont );
+      dc.setFont( _wxControlFont( _tabLabelFont ) );
       width += dc.getTextExtent( label ).x;
       minW += min( 25, width );   // enough for a few characters
       if (bitmapOk) {
@@ -2462,7 +2462,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     }
 
     if ((_flags & WxRibbonBarOption.showPageLabels) != 0) {
-      dc.setFont( _tabLabelFont );
+      dc.setFont( _wxControlFont( _tabLabelFont ) );
       textHeight = dc.getTextExtent( 'ABCDEFXj' ).y + 10;
     }
     if ((_flags & WxRibbonBarOption.showPageIcons) != 0) {
@@ -2493,7 +2493,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
   @override
   ({WxSize size, WxPoint clientOffset}) getPanelSize(
       WxReadOnlyDC dc, WxRibbonPanel wnd, WxSize clientSize ) {
-    dc.setFont( _panelLabelFont );
+    dc.setFont( _wxControlFont( _panelLabelFont ) );
     final labelSize = dc.getTextExtent( wnd.getLabel() );
     final vertical = (_flags & WxRibbonBarOption.flowVertical) != 0;
 
@@ -2515,7 +2515,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
   @override
   ({WxSize size, WxPoint clientOffset}) getPanelClientSize(
       WxReadOnlyDC dc, WxRibbonPanel wnd, WxSize size ) {
-    dc.setFont( _panelLabelFont );
+    dc.setFont( _wxControlFont( _panelLabelFont ) );
     final labelSize = dc.getTextExtent( wnd.getLabel() );
     final vertical = (_flags & WxRibbonBarOption.flowVertical) != 0;
 
@@ -2635,7 +2635,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
       getButtonBarButtonSize( WxReadOnlyDC dc, WxWindow wnd, int kind, int size,
           String label, int textMinWidth, WxSize bitmapSizeLarge, WxSize bitmapSizeSmall ) {
     final dropButtonWidth = _dropWidth;
-    dc.setFont( _buttonBarLabelFont );
+    dc.setFont( _wxControlFont( _buttonBarLabelFont ) );
     final r = _getButtonBarButtonSize( dc, kind, size, label, textMinWidth,
         bitmapSizeLarge, bitmapSizeSmall, dropButtonWidth );
     if (!_ribbonTouch()) return r;
@@ -2736,7 +2736,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
   @override
   int getButtonBarButtonTextWidth( WxReadOnlyDC dc, String label, int kind, int size ) {
     int bestWidth = 0;
-    dc.setFont( _buttonBarLabelFont );
+    dc.setFont( _wxControlFont( _buttonBarLabelFont ) );
 
     final sz = size & WxRibbonButtonBarButtonState.sizeMask;
     if (sz == WxRibbonButtonBarButtonState.large) {
@@ -2765,7 +2765,7 @@ class WxRibbonFlatArtProvider extends WxRibbonArtProvider {
     final vertical = (_flags & WxRibbonBarOption.flowVertical) != 0;
     const baseX = 42, baseY = 42;
 
-    dc.setFont( _panelLabelFont );
+    dc.setFont( _wxControlFont( _panelLabelFont ) );
     final ext = dc.getTextExtent( wnd.getLabel() );
     int lx = ext.x + 2 + 6;   // +2: difference between this DC and a paint DC; +6: gap for
     int ly = (ext.y + 2) * 2; // second line for the dropdown button

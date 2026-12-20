@@ -295,7 +295,31 @@ List <WxTopLevelWindow> _topLevelWindows = [];
 /// # Global objects 
 /// | Object | value |
 /// | -------- | -------- |
-///  |  [wxTheApp]  |  Reference to the single instance of your app | 
+/// |  [wxTheApp]  |  Reference to the single instance of your app | 
+/// 
+/// Main interface:
+/// * [onInit] can be overridden
+/// * [onExit] can be overridden
+/// * [run]
+/// * [isTouch] can be overridden
+/// * [getTextScale]
+/// * [setAppearance]
+/// * [isDark]
+/// 
+/// Main toplevel window
+/// * [getTopWindow]
+/// * [setTopWindow]
+/// 
+/// App name
+/// * [setAppName]
+/// * [getAppName]
+/// 
+/// Theme colours
+/// * [setAccentColour]
+/// * [getAccentColour]
+/// * [getPrimaryAccentColour]
+/// * [getSecondaryAccentColour]
+/// * [getColourOnAccent]
 /// 
 /// # Events emitted
 /// [Idle](/wxdart/wxGetIdleEventType.html) event gets sent when the app is idle |
@@ -468,6 +492,27 @@ class WxApp extends WxEvtHandler
 
   bool isUsingDarkBackground( ) {
     return isDark();
+  }
+
+  /// Returns the factor by which controls enlarge their text: their labels
+  /// and the text in them are this much larger than the size of their
+  /// font. Text drawn with [WxDC] and [WxGraphicsContext] keeps the size
+  /// of the font; a control that draws its own labels multiplies the font
+  /// size by this factor.
+  ///
+  /// In wxDart Flutter the text size of the system (the text scaler of
+  /// Flutter, set in the accessibility settings of iOS and Android; 1 on
+  /// most desktops), taken at 14 pt where the system scales text
+  /// nonlinearly. In wxDart Web 15/13 on devices operated with fingers,
+  /// else 1; in wxDart Native 1.
+  ///
+  /// ```dart
+  /// dc.setFont( getFont().scaled( wxTheApp.getTextScale() ) );
+  /// ```
+  double getTextScale() {
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    if (views.isEmpty) return 1.0;
+    return MediaQueryData.fromView( views.first ).textScaler.scale( 14 ) / 14;
   }
 
   /// Switch to dark mode, if [mode] is wxAPPEARANCE_DARK and to 

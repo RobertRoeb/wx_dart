@@ -488,7 +488,7 @@ class WxGraphicsContext extends WxGraphicsObject {
 
   /// Returns the size in pixels of [text] using the current font
   WxSize getTextExtent( String text ) {
-    final css = (_font ?? wxNORMAL_FONT)._css();
+    final css = (_font ?? wxNORMAL_FONT)._canvasCss();
     double width = 0, height = 0;
     for (final line in text.split("\n")) {
       final m = _jsMeasureText( css, line );
@@ -500,7 +500,7 @@ class WxGraphicsContext extends WxGraphicsObject {
 
   /// Draws a [text] at [x],[y] with the current pen
   void drawText( String text, double x, double y ) {
-    final css = (_font ?? wxNORMAL_FONT)._css();
+    final css = (_font ?? wxNORMAL_FONT)._canvasCss();
     _run( (c) {
       c.font = css;
       c.textBaseline = 'alphabetic';

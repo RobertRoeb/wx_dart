@@ -195,12 +195,7 @@ class WxScrolledWindow extends WxWindow {
   /// See [scrollPixels]
   void scroll( int x, int y )
   {
-    if (x != -1) {
-      _horizontalController.jumpTo( (x * _pixelsPerUnitX).toDouble() );
-    }
-    if (y != -1) {
-      _verticalController.jumpTo( (y * _pixelsPerUnitY).toDouble() );
-    }
+    scrollPixels( x == -1 ? -1 : x * _pixelsPerUnitX, y == -1 ? -1 : y * _pixelsPerUnitY );
   }
 
   /// Returns the view start (how much has been scrolled) in units, not pixels
@@ -218,19 +213,35 @@ class WxScrolledWindow extends WxWindow {
   /// See [scroll]
   void scrollPixels( int x, int y )
   {
+    // Before the scroll view has been built (no scroll position attached
+    // to the controllers yet) the position is kept and applied after the
+    // first build, as wxWidgets allows scrolling at any time.
     if (x != -1) {
-      _horizontalController.jumpTo( x.toDouble() );
+      if (_horizontalController.hasClients) {
+        _horizontalController.jumpTo( x.toDouble() );
+      } else {
+        _initialScrollPosX = x;
+      }
     }
     if (y != -1) {
-      _verticalController.jumpTo( y.toDouble() );
+      if (_verticalController.hasClients) {
+        _verticalController.jumpTo( y.toDouble() );
+      } else {
+        _initialScrollPosY = y;
+      }
     }
   }
+
 
   /// Returns the view start (how much has been scrolled) in pixels
   /// 
   /// see [getViewStart]
   WxPoint getViewStartPixels( )
   {
+    // not built yet: the position set with scroll() so far (see scrollPixels)
+    if (!_verticalController.hasClients || (!_onlyVerticalScrolling() && !_horizontalController.hasClients)) {
+      return WxPoint( _onlyVerticalScrolling() ? 0 : _initialScrollPosX, _initialScrollPosY );
+    }
     if (_onlyVerticalScrolling()) {
       return WxPoint( 0, _verticalController.offset.floor() );
     } else {
@@ -398,6 +409,17 @@ class WxScrolledWindow extends WxWindow {
   {
     _hasBeenBuiltWithinSizer = true;
     
+    if (_useInitialScrollPos && (_initialScrollPosX != 0 || _initialScrollPosY != 0)) {
+      // apply a position set with scroll() before the first build
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_horizontalController.hasClients && _initialScrollPosX != 0) {
+          _horizontalController.jumpTo( _initialScrollPosX.toDouble() );
+        }
+        if (_verticalController.hasClients && _initialScrollPosY != 0) {
+          _verticalController.jumpTo( _initialScrollPosY.toDouble() );
+        }
+      });
+    }
     _useInitialScrollPos = false;  // use scrollcontrollers from now on
     if (_scrollTargetWindow == this) {
       return super._build( context );

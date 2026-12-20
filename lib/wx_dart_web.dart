@@ -59,6 +59,7 @@ part 'common/webgl_constants.dart';
 part 'common/stop_watch.dart';
 part 'common/geometry.dart';
 part 'common/pen.dart';
+part 'common/control_font.dart';
 part 'common/brush.dart';
 part 'common/colour.dart';
 part 'common/text_input_client.dart';
