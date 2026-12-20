@@ -1335,16 +1335,16 @@ abstract class WxGLContext extends WxObject {
   {
     final varyingsPtr = calloc<Pointer<Int8>>(varyings.length);
 
-    int i = 0;
-    for(final varying in varyings) {
-      varyingsPtr[i] = varying.toNativeUtf8().cast<Int8>();
-      i = i + 1;
+    for (int i = 0; i < varyings.length; i++) {
+      varyingsPtr[i] = varyings[i].toNativeUtf8().cast<Int8>();
     }
 
-    glTransformFeedbackVaryings(program.getId(), count, varyingsPtr, bufferMode);
-    calloc.free(varyingsPtr);
+    glTransformFeedbackVaryings(program.getId(), varyings.length, varyingsPtr, bufferMode);
 
-    return;
+    for (int i = 0; i < varyings.length; i++) {
+      malloc.free(varyingsPtr[i]);
+    }
+    calloc.free(varyingsPtr);
   }
 
   void deleteTransformFeedback(WxGlTransformFeedback transformFeedback)
