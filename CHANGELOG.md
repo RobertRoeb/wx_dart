@@ -6,6 +6,10 @@
 * Added WxApp.usesCommandKey(): whether shortcuts use the Command key (Apple platforms, also in a browser)
 * Interpret Meta key on Apple system as Ctrl everywhere
 * Flutter: a double click needs both clicks at the same place with the same button
+* Web, Flutter: added bindQueryEndSessionEvent() and bindEndSessionEvent()
+* Web sends QueryEndSession to the app when the page is left (without a handler the main window gets a close event, as before)
+* Web, Flutter: the No button of a WxMessageDialog with wxYES_NO|wxCANCEL ends it with wxID_NO
+* Flutter: WxMessageDialog.setYesNoLabels() and the other label setters change the buttons
 * Added WxWindow.getBestSize() that returns a calculated best size from controls
 * Added WxWindow.getEffectiveMinSize() that mixes getMinSize() and getBestSize()
 * Make Controls return a calculated/estimated best size before they are built in Flutter

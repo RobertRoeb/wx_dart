@@ -111,6 +111,9 @@ JSBoolean _dispatchFromJsUnguarded(JSObject raw) {
     case 'close':
       handled = _dispatchClose(e);
       break;
+    case 'queryendsession':
+      handled = _dispatchQueryEndSession(e);
+      break;
     case 'infobaraction':
       final infoFrame = _windowFromHandle(e.id);
       if (infoFrame is WxFrame) infoFrame._onInfoBarAction();
@@ -550,6 +553,22 @@ bool _dispatchClose(_JsEvent e) {
   if (win is! WxTopLevelWindow) return false;
   // returns true if vetoed
   return !win._doClose(canVeto: e.canVeto);
+}
+
+/// The page is left (reload, the tab or the browser closed): the end of
+/// the session. As in wxWidgets (wxApp::OnQueryEndSession), an application
+/// that does not handle the event closes its main window. Returns true if
+/// the application or the main window vetoed; then the browser asks the
+/// user whether to leave the page.
+bool _dispatchQueryEndSession(_JsEvent e) {
+  final event = WxCloseEvent(wxGetQueryEndSessionEventType());
+  event.setCanVeto(e.canVeto);
+  event.setEventObject(wxTheApp);
+  if (wxTheApp.processEvent(event)) {
+    return event.canVeto() && event.getVeto();
+  }
+  final top = wxTheApp.getTopWindow();
+  return top is WxTopLevelWindow && !top._doClose(canVeto: e.canVeto);
 }
 
 /// Menu help texts in the status bar of a frame

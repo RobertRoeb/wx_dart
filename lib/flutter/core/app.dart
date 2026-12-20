@@ -334,11 +334,11 @@ List <WxTopLevelWindow> _topLevelWindows = [];
 /// | ----------------- |
 /// | void bindHibernateEvent( OnActivateEventFunc ) |
 /// | void unbindHibernateEvent() |
-/// [QueryEndSession](/wxdart/wxGetQueryEndSessionEventType.html) event gets sent when the system wants to end the session |
+/// [QueryEndSession](/wxdart/wxGetQueryEndSessionEventType.html) event gets sent when the system wants to end the session (not yet sent in wxDart Flutter) |
 /// | ----------------- |
 /// | void bindQueryEndSessionEvent( OnCloseEventFunc ) |
 /// | void unbindQueryEndSessionEvent() |
-/// [EndSession](/wxdart/wxGetEndSessionEventType.html) event gets sent when session ends |
+/// [EndSession](/wxdart/wxGetEndSessionEventType.html) event gets sent when session ends (not yet sent in wxDart Flutter) |
 /// | ----------------- |
 /// | void bindEndSessionEvent( OnCloseEventFunc ) |
 /// | void unbindEndSessionEvent() |

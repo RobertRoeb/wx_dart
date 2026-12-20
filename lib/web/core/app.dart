@@ -40,6 +40,19 @@ final List<WxTopLevelWindow> _topLevelWindows = [];
 /// | ----------------- |
 /// | void bindIdleEvent( OnIdleEventFunc ) |
 /// | void unbindIdleEvent() |
+/// [QueryEndSession](/wxdart/wxGetQueryEndSessionEventType.html) event gets sent when the page is left (reload, the tab or the browser closed) |
+/// | ----------------- |
+/// | void bindQueryEndSessionEvent( OnCloseEventFunc ) |
+/// | void unbindQueryEndSessionEvent() |
+/// [EndSession](/wxdart/wxGetEndSessionEventType.html) event: never sent in wxDart Web (the page is gone) |
+/// | ----------------- |
+/// | void bindEndSessionEvent( OnCloseEventFunc ) |
+/// | void unbindEndSessionEvent() |
+///
+/// When the QueryEndSession event is not handled, the main window gets a
+/// close event, as in wxWidgets. A veto (of either) makes the browser ask
+/// the user whether to leave the page; nothing can wait for a dialog of
+/// the application then.
 class WxApp extends WxEvtHandler {
   WxApp() {
     if (_wxcRuntime == null) {

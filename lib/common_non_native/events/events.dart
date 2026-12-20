@@ -996,3 +996,27 @@ extension CloseWindowEventBinder on WxEvtHandler {
     _eventTable.remove( _eventTable.lastWhere( (entry) => entry.matches(wxGetCloseWindowEventType(), -1) ));
   }
 }
+
+/// @nodoc
+
+extension QueryEndSessionEventBinder on WxEvtHandler {
+  void bindQueryEndSessionEvent( OnCloseEventFunc func ) {
+    _eventTable.add( WxCloseEventTableEntry(wxGetQueryEndSessionEventType(), -1, func));
+  }
+
+  void unbindQueryEndSessionEvent() {
+    _eventTable.remove( _eventTable.lastWhere( (entry) => entry.matches(wxGetQueryEndSessionEventType(), -1) ));
+  }
+}
+
+/// @nodoc
+
+extension EndSessionEventBinder on WxEvtHandler {
+  void bindEndSessionEvent( OnCloseEventFunc func ) {
+    _eventTable.add( WxCloseEventTableEntry(wxGetEndSessionEventType(), -1, func));
+  }
+
+  void unbindEndSessionEvent() {
+    _eventTable.remove( _eventTable.lastWhere( (entry) => entry.matches(wxGetEndSessionEventType(), -1) ));
+  }
+}
