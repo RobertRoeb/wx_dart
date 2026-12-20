@@ -51,6 +51,7 @@ part 'common_non_native/events/notify_event.dart';
 part 'common_non_native/events/drop_event.dart';
 part 'common_non_native/events/drag_event.dart';
 part 'common_non_native/gdi/image.dart';
+part 'common_non_native/gdi/font_file.dart';
 part 'common_non_native/misc/ui_locale.dart';
 
 part 'common/enums.dart';

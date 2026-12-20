@@ -599,6 +599,12 @@ external _JsSize _jsBookChrome(int id);
 @JS('wxc.fetchText')
 external JSPromise<JSString> _jsFetchText(String url);
 
+@JS('wxc.fetchBytes')
+external JSPromise<JSUint8Array> _jsFetchBytes(String url);
+
+@JS('wxc.addFont')
+external JSPromise<JSBoolean> _jsAddFont(String family, JSUint8Array data, int weight, String style);
+
 // ------------------------- drag and drop ----------------------
 
 @JS('wxc.setDropTarget')

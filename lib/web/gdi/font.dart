@@ -29,6 +29,18 @@ final wxITALIC_FONT = WxFont(13, style: wxFONTSTYLE_ITALIC);
 /// ```dart
 /// final font = WxFont(12, family: wxFONTFAMILY_ROMAN, faceName: 'Liberation Serif');
 /// ```
+///
+/// Fonts that come with the app (private fonts) are added with
+/// [addPrivateFont] and then used by their face name. In wxDart Web a font
+/// file is downloaded when it is added; until it has arrived, text is drawn
+/// with the fallback, and all windows are refreshed when it can be used.
+/// [loadPrivateFont] waits for it:
+///
+/// ```dart
+/// // lib/assets/fonts/LiberationSerif-Regular.ttf
+/// await WxFont.loadPrivateFont('fonts/LiberationSerif-Regular.ttf');
+/// final font = WxFont(12, faceName: 'Liberation Serif');
+/// ```
 class WxFont extends WxObject {
   /// Creates a font with a given size in points.
   ///
@@ -130,6 +142,61 @@ class WxFont extends WxObject {
   bool setFaceName(String faceName) {
     _faceName = faceName;
     _cssCache = null;
+    return true;
+  }
+
+  // Private fonts by file name: the result of loading them.
+  static final Map<String, Future<bool>> _privateFonts = <String, Future<bool>>{};
+
+  /// Adds the font file [filename] (TrueType or OpenType) to the fonts of
+  /// the app; it is then used by its face name (the family name in the
+  /// file, e.g. "Liberation Sans"). Add each style (regular, bold, italic,
+  /// bold italic) from its own file.
+  ///
+  /// A relative [filename] is taken relative to
+  /// [WxStandardPaths.getResourcesDir] (the assets, as for
+  /// [WxBitmap.fromAsset]); in wxDart Web an absolute one is a URL.
+  ///
+  /// Returns true if the font is being added. In wxDart Web and wxDart
+  /// Flutter the file is loaded in the background: until then text is
+  /// drawn with the fallback font, and all windows are refreshed when it
+  /// can be used. Use [loadPrivateFont] to wait for it. Adding the same
+  /// file again does nothing.
+  static bool addPrivateFont(String filename) {
+    loadPrivateFont(filename);
+    return true;
+  }
+
+  /// Like [addPrivateFont], but completes when the font can be used, with
+  /// true, or with false if the file could not be loaded or is not a font
+  /// file. Completes at once in wxDart Native.
+  static Future<bool> loadPrivateFont(String filename) {
+    return _privateFonts.putIfAbsent(filename, () => _loadPrivateFont(filename));
+  }
+
+  static Future<bool> _loadPrivateFont(String filename) async {
+    final bool absolute = filename.startsWith('/') || filename.contains('://');
+    final String url = absolute ? filename : '${wxGetStandardPaths().getResourcesDir()}/$filename';
+    try {
+      final Uint8List bytes = (await _jsFetchBytes(url).toDart).toDart;
+      final info = _wxReadFontFileInfo(bytes);
+      if (info == null) {
+        wxLogError('$filename is not a font file');
+        return false;
+      }
+      final bool ok = (await _jsAddFont(info.family, bytes.toJS, info.weight, info.italic ? 'italic' : 'normal').toDart).toDart;
+      if (!ok) {
+        wxLogError('Cannot use the font $filename');
+        return false;
+      }
+    } catch (_) {
+      wxLogError('Cannot load the font $filename');
+      return false;
+    }
+    // text drawn so far used the fallback
+    for (final tlw in _topLevelWindows) {
+      tlw._refreshRecursive();
+    }
     return true;
   }
 

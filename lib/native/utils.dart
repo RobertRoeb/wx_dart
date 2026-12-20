@@ -91,6 +91,12 @@ class WxTimer extends WxNativeTimer {
   }
 }
 
+// ----------------- WxFont.addPrivate ------------------
+
+typedef _WxFontAddPrivateFontNative = Bool Function( Pointer<Utf8> );
+typedef _WxFontAddPrivateFont = bool Function( Pointer<Utf8> );
+late _WxFontAddPrivateFont _wxFontAddPrivateFont;
+
 // -------------------- wxUILocale -----------------------
 
 typedef _WxUILocaleGetNative = Pointer Function();
@@ -634,7 +640,10 @@ const int wxBROWSER_NOBUSYCURSOR = 0x02;
 
 
 bool wxLaunchDefaultBrowser( String url, { int flags = 0 } ) {
-  return _wxLaunchDefaultBrowser( url.toNativeUtf8(), flags );
+  final str = url.toNativeUtf8();
+  final result = _wxLaunchDefaultBrowser( str, flags );
+  malloc.free( str );
+  return result;
 }
 
 // -------------------- wxLogging -----------------------
@@ -644,7 +653,9 @@ typedef _WxLogError = void Function( Pointer<Utf8> );
 late _WxLogError _wxLogError;
 
 void wxLogError( String text ) {
-  _wxLogError( text.toNativeUtf8() );
+  final textUtf8 = text.toNativeUtf8();
+  _wxLogError( textUtf8 );
+  malloc.free( textUtf8 );
 }
 
 typedef _WxLogWarningNative = Void Function( Pointer<Utf8> );
@@ -652,7 +663,9 @@ typedef _WxLogWarning = void Function( Pointer<Utf8> );
 late _WxLogWarning _wxLogWarning;
 
 void wxLogWarning( String text ) {
-  _wxLogWarning( text.toNativeUtf8() );
+  final textUtf8 = text.toNativeUtf8();
+  _wxLogWarning( textUtf8 );
+  malloc.free( textUtf8 );
 }
 
 typedef _WxLogMessageNative = Void Function( Pointer<Utf8> );
@@ -660,7 +673,9 @@ typedef _WxLogMessage = void Function( Pointer<Utf8> );
 late _WxLogMessage _wxLogMessage;
 
 void wxLogMessage( String text ) {
-  _wxLogMessage( text.toNativeUtf8() );
+  final textUtf8 = text.toNativeUtf8();
+  _wxLogMessage( textUtf8 );
+  malloc.free( textUtf8 );
 }
 
 typedef _WxLogStatusNative = Void Function( Pointer, Pointer<Utf8> );
@@ -668,7 +683,9 @@ typedef _WxLogStatus = void Function( Pointer, Pointer<Utf8> );
 late _WxLogStatus _wxLogStatus;
 
 void wxLogStatus( WxFrame frame, String text ) {
-  _wxLogStatus( frame.nativeHandle, text.toNativeUtf8() );
+  final textUtf8 = text.toNativeUtf8();
+  _wxLogStatus( frame.nativeHandle, textUtf8 );
+  malloc.free( textUtf8 );
 }
 
 typedef _WxLogDebugNative = Void Function( Pointer<Utf8> );
@@ -676,6 +693,7 @@ typedef _WxLogDebug = void Function( Pointer<Utf8> );
 late _WxLogDebug _wxLogDebug;
 
 void wxLogDebug( String text ) {
+  final textUtf8 = text.toNativeUtf8();
   _wxLogDebug( text.toNativeUtf8() );
 }
 
@@ -714,6 +732,9 @@ void wxUnsetLogTargetNull() {
 
 void setupWxUtils( DynamicLibrary dylib )
 {
+  final wxFontAddPrivateFontPtr = dylib.lookup <NativeFunction<_WxFontAddPrivateFontNative>>('wxFontAddPrivateFont');
+  _wxFontAddPrivateFont = wxFontAddPrivateFontPtr.asFunction<_WxFontAddPrivateFont>();
+
   // -------------------- wxUILocaleGet -----------------------
 
   final wxUILocaleGetPtr = dylib.lookup <NativeFunction<_WxUILocaleGetNative>>('wxUILocaleGet');

@@ -686,7 +686,7 @@ class WxImage extends WxObject {
   }
   WxImage.fromHandle( Pointer handle ) : super._defaultConstructor() {
     nativeHandle = handle;
-    ownsHandle = false;
+    attachFinalizer();
   }
   WxImage.fromFile( String file, int format, { int index = -1 } ) : super._defaultConstructor() {
     final fileUtf8 = file.toNativeUtf8();
@@ -1373,6 +1373,18 @@ class WxFont extends WxObject {
   // Return deep copy
   WxFont clone() => scaled( 1.0 );
 
+  static bool addPrivateFont( String filename ) {
+    final path = filename.startsWith('/') || filename.contains(':\\') ? filename : _wxConvertToAssetPath( filename );
+    final pathUtf8 = path.toNativeUtf8();
+    final ok = _wxFontAddPrivateFont( pathUtf8 );
+    malloc.free( pathUtf8 );
+    return ok;
+  }
+
+  static Future<bool> loadPrivateFont( String filename ) async {
+    return addPrivateFont( filename );
+  }
+
   bool isOk( ) {
     return _wxFontIsOk( nativeHandle  );
   }
@@ -1395,7 +1407,9 @@ class WxFont extends WxObject {
 
   bool setFaceName( String faceName ) {
     final faceNameUtf8 = faceName.toNativeUtf8();
-    return _wxFontSetFaceName( nativeHandle, faceNameUtf8 );
+    final result = _wxFontSetFaceName( nativeHandle, faceNameUtf8 );
+    malloc.free( faceNameUtf8 );
+    return result;
   }
 
   int getFamily( ) {
