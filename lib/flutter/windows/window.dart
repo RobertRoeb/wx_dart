@@ -500,6 +500,12 @@ class WxWindow extends WxEvtHandler {
   WxSize _virtualSize = wxDefaultSize;
   Timer? _doubleClickTimer;
   bool _hasRecentlyClicked = false;
+  // where and with which buttons the last click began (a double click
+  // needs the second one near it, with the same button)
+  Offset _lastClickPosition = Offset.zero;
+  int _lastClickButtons = 0;
+  // the buttons of the press, for the release (whose buttons are 0)
+  int _pressedButtons = 0;
   bool _hasFocus2 = false; // 2 in order to avoid accidentally overriding it
   FocusNode? _focusNode;
   bool _focusPending = false;   // setFocus() was called before the focus node existed
@@ -1820,7 +1826,15 @@ class WxWindow extends WxEvtHandler {
           if ((event.buttons & kTertiaryButton) != 0) {
             wxevent.setEventType(wxGetMiddleDownEventType());
           }
-          if (_hasRecentlyClicked) {
+          // A double click: the second press within the time of a double
+          // click, near the first (a few pixels with a mouse, as the
+          // systems do; the slop of a double tap with a finger), with the
+          // same button.
+          final double slop = event.kind == PointerDeviceKind.mouse ? 4 : kDoubleTapSlop;
+          final bool near = (event.localPosition - _lastClickPosition).distance <= slop &&
+              event.buttons == _lastClickButtons;
+          _pressedButtons = event.buttons;
+          if (_hasRecentlyClicked && near) {
             _hasRecentlyClicked = false;
             _doubleClickTimer?.cancel();
             if (wxevent.getEventType() == wxGetLeftDownEventType()) {
@@ -1832,6 +1846,9 @@ class WxWindow extends WxEvtHandler {
             } 
           } else {
             _hasRecentlyClicked = true;
+            _lastClickPosition = event.localPosition;
+            _lastClickButtons = event.buttons;
+            _doubleClickTimer?.cancel();
             _doubleClickTimer = Timer( const Duration(milliseconds: 500), () {
               _hasRecentlyClicked = false;
             });
@@ -1864,13 +1881,15 @@ class WxWindow extends WxEvtHandler {
             // print( "$_counter event eaten" );
             return;
           }
+          // the buttons of a release are 0: the button is the one pressed
           final wxevent = WxMouseEvent( wxGetLeftUpEventType() );
-          if ((event.buttons & kSecondaryMouseButton) != 0) {
+          if ((_pressedButtons & kSecondaryMouseButton) != 0) {
             wxevent.setEventType(wxGetRightUpEventType());
           } else 
-          if ((event.buttons & kTertiaryButton) != 0) {
+          if ((_pressedButtons & kTertiaryButton) != 0) {
             wxevent.setEventType(wxGetMiddleUpEventType());
           }
+          _pressedButtons = 0;
           wxevent.setEventObject( this );
           wxevent.setX( x ); 
           wxevent.setY( y ); 
@@ -1887,7 +1906,6 @@ class WxWindow extends WxEvtHandler {
         child: 
 
        MouseRegion(
-        hitTestBehavior: _captureMouse ? HitTestBehavior.opaque : null,
         cursor: cursor,
         opaque: true,
         onEnter: (event) {
@@ -2524,9 +2542,13 @@ class WxWindow extends WxEvtHandler {
   /// Captures mouse
   /// 
   /// see [releaseMouse] and [hasCapture]
+  ///
+  /// In wxDart Flutter the moves and the release of a pressed button go to
+  /// the window where it was pressed anyway, also outside of it (Flutter
+  /// sends all events of a pointer to the widgets it hit when it went
+  /// down), which is what a capture is used for while dragging. 
   void captureMouse() {
     _captureMouse = true;
-    _setState();
   }
 
   /// Releases mouse capture
@@ -2534,7 +2556,6 @@ class WxWindow extends WxEvtHandler {
   /// see [captureMouse] and [hasCapture]
   void releaseMouse() {
     _captureMouse = false;
-    _setState();
   }
 
   /// Returns true if mouse is being captured
