@@ -90,6 +90,18 @@ class WxMessageDialog extends WxDialog {
     return null;
   }
 
+  // As wxGenericMessageDialog in wxWidgets, every button of a message box
+  // ends it: also No, which a dialog with Yes, No and Cancel does not take
+  // as its affirmative or escape button.
+  @override
+  void _onButton( WxCommandEvent event ) {
+    if (event.getId() == wxID_NO) {
+      _endDialog( wxID_NO );
+      return;
+    }
+    super._onButton( event );
+  }
+
   void _updateLabels() {
     void label( int id, String text ) {
       final button = findWindow( id );

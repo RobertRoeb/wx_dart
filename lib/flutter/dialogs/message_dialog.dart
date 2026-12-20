@@ -98,6 +98,31 @@ class WxMessageDialog extends WxDialog {
   String _help = "Help";
   late WxBoxSizer _mainSizer;
 
+  // As wxGenericMessageDialog in wxWidgets, every button of a message box
+  // ends it: also No, which a dialog with Yes, No and Cancel does not take
+  // as its affirmative or escape button.
+  @override
+  void _onButton( WxCommandEvent event ) {
+    if (event.getId() == wxID_NO) {
+      _endDialog( wxID_NO );
+      return;
+    }
+    super._onButton( event );
+  }
+
+  // the labels on the buttons that the dialog has
+  void _updateLabels() {
+    void label( int id, String text ) {
+      final button = findWindow( id );
+      if (button is WxButton) button.setLabel( text );
+    }
+    label( wxID_YES, _yes );
+    label( wxID_NO, _no );
+    label( wxID_OK, _ok );
+    label( wxID_CANCEL, _cancel );
+    label( wxID_HELP, _help );
+  }
+
   /// Sets the message of the message box
   void setMessage( String message ) {
     _message.setLabel( message );
@@ -127,20 +152,20 @@ class WxMessageDialog extends WxDialog {
   /// Sets the label of the button with the wxID_OK ID
   void setOKLabel( String label ) {
     _ok = label;
-    layout();  // does nothing on wxDart Flutter
+    _updateLabels();
   }
 
   /// Sets the label of the button with the wxID_HELP ID
   void setHelpLabel( String label ) {
     _help = label;
-    layout();  // does nothing on wxDart Flutter
+    _updateLabels();
   }
 
   /// Sets the label of the yes/no buttons
   void setYesNoLabels( String yes, String no ) {
     _yes = yes;
     _no = no;
-    layout();  // does nothing on wxDart Flutter
+    _updateLabels();
   }
 
   /// Sets the label of the yes/no/cancel buttons
@@ -148,13 +173,13 @@ class WxMessageDialog extends WxDialog {
     _yes = yes;
     _no = no;
     _cancel = cancel;
-    layout();  // does nothing on wxDart Flutter
+    _updateLabels();
   }
 
   void setOKCancelLabels( String ok, String cancel ) {
     _ok = ok;
     _cancel = cancel;
-    layout();  // does nothing on wxDart Flutter
+    _updateLabels();
   }
 }
 
