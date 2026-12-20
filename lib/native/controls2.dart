@@ -1427,7 +1427,9 @@ class WxComboBox extends WxItemContainer {
 
   int findString( String string, { bool caseSensitive = false } ) {
     final stringUtf8 = string.toNativeUtf8();
-    return _wxComboBoxFindString( nativeHandle, stringUtf8, caseSensitive );
+    final result = _wxComboBoxFindString( nativeHandle, stringUtf8, caseSensitive );
+    malloc.free( stringUtf8 );
+    return result;
   }
 
   void setStringSelection( String sel ) {

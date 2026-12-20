@@ -162,7 +162,9 @@ class WxVariant extends WxObject {
 
   bool isType( String type ) {
     final typeUtf8 = type.toNativeUtf8();
-    return _wxVariantIsType( nativeHandle, typeUtf8 );
+    final result = _wxVariantIsType( nativeHandle, typeUtf8 );
+    malloc.free( typeUtf8 );
+    return result;
   }
 
   bool isNull( ) {
@@ -1204,7 +1206,9 @@ class WxRadioBox extends WxItemContainerImmutable {
 
   int findString( String string, { bool caseSensitive = false } ) {
     final stringUtf8 = string.toNativeUtf8();
-    return _wxRadioBoxFindString( nativeHandle, stringUtf8, caseSensitive );
+    final result = _wxRadioBoxFindString( nativeHandle, stringUtf8, caseSensitive );
+    malloc.free( stringUtf8 );
+    return result;
   }
 
   void setSelection( int index ) {
@@ -1404,7 +1408,9 @@ class WxChoice extends WxItemContainer {
 
   int findString( String string, { bool caseSensitive = false } ) {
     final stringUtf8 = string.toNativeUtf8();
-    return _wxChoiceFindString( nativeHandle, stringUtf8, caseSensitive );
+    final result = _wxChoiceFindString( nativeHandle, stringUtf8, caseSensitive );
+    malloc.free( stringUtf8 );
+    return result;
   }
 
   void setSelection( int index ) {
@@ -1742,7 +1748,9 @@ class WxListBox extends WxItemContainer {
 
   int findString( String string, { bool caseSensitive = false } ) {
     final stringUtf8 = string.toNativeUtf8();
-    return _wxListBoxFindString( nativeHandle, stringUtf8, caseSensitive );
+    final result = _wxListBoxFindString( nativeHandle, stringUtf8, caseSensitive );
+    malloc.free( stringUtf8 );
+    return result;
   }
 
   void setSelection( int index ) {

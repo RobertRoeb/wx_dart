@@ -30,7 +30,7 @@ class WxDataFormat extends WxClass {
   }
   WxDataFormat.fromHandle( Pointer handle ) : super._defaultConstructor() {
     nativeHandle = handle;
-    ownsHandle = false;
+    attachFinalizer();
   }
 
   String getId( ) {
@@ -492,7 +492,9 @@ class WxUILocale extends WxClass {
 
   bool useLocaleName( String localeName ) {
     final localeNameUtf8 = localeName.toNativeUtf8();
-    return _wxUILocaleUseLocaleName( nativeHandle, localeNameUtf8 );
+    final result = _wxUILocaleUseLocaleName( nativeHandle, localeNameUtf8 );
+    malloc.free( localeNameUtf8 );
+    return result;
   }
 
   bool isSet( ) {
@@ -549,7 +551,10 @@ class WxUILocale extends WxClass {
   int compareStrings( String lhs, String rhs, { int flags = 0 } ) {
     final lhsUtf8 = lhs.toNativeUtf8();
     final rhsUtf8 = rhs.toNativeUtf8();
-    return _wxUILocaleCompareStrings( nativeHandle, lhsUtf8, rhsUtf8, flags );
+    final result = _wxUILocaleCompareStrings( nativeHandle, lhsUtf8, rhsUtf8, flags );
+    malloc.free( lhsUtf8 );
+    malloc.free( rhsUtf8 );
+    return result;
   }
 }
 

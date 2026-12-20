@@ -346,12 +346,16 @@ class WxBookCtrlBase extends WxControl {
 
   bool addPage( WxWindow page, String text, { bool select = false, int image = wxNO_IMAGE } ) {
     final textUtf8 = text.toNativeUtf8();
-    return _wxBookCtrlBaseAddPage( nativeHandle, page.nativeHandle, textUtf8, select, image );
+    final result = _wxBookCtrlBaseAddPage( nativeHandle, page.nativeHandle, textUtf8, select, image );
+    malloc.free( textUtf8 );
+    return result;
   }
 
   bool insertPage( int pos, WxWindow page, String text, { bool select = false, int image = wxNO_IMAGE } ) {
     final textUtf8 = text.toNativeUtf8();
-    return _wxBookCtrlBaseInsertPage( nativeHandle, pos, page.nativeHandle, textUtf8, select, image );
+    final result = _wxBookCtrlBaseInsertPage( nativeHandle, pos, page.nativeHandle, textUtf8, select, image );
+    malloc.free( textUtf8 );
+    return result;
   }
 
   int getPageCount( ) {
@@ -665,12 +669,16 @@ class WxTreebook extends WxBookCtrlBase {
 
   bool addSubPage( WxWindow page, String text, { bool select = false, int image = wxNO_IMAGE } ) {
     final textUtf8 = text.toNativeUtf8();
-    return _wxTreebookAddSubPage( nativeHandle, page.nativeHandle, textUtf8, select, image );
+    final result = _wxTreebookAddSubPage( nativeHandle, page.nativeHandle, textUtf8, select, image );
+    malloc.free( textUtf8 );
+    return result;
   }
 
   bool insertSubPage( int pos, WxWindow page, String text, { bool select = false, int image = wxNO_IMAGE } ) {
     final textUtf8 = text.toNativeUtf8();
-    return _wxTreebookInsertSubPage( nativeHandle, pos, page.nativeHandle, textUtf8, select, image );
+    final result = _wxTreebookInsertSubPage( nativeHandle, pos, page.nativeHandle, textUtf8, select, image );
+    malloc.free( textUtf8 );
+    return result;
   }
 
   int getPageParent( int pagePos ) {

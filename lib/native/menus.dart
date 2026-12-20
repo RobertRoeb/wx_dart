@@ -110,12 +110,16 @@ class WxMenuBar extends WxWindow {
 
   bool append( WxMenu menu, String title ) {
     final titleUtf8 = title.toNativeUtf8();
-    return _wxMenuBarAppend( nativeHandle, menu.nativeHandle, titleUtf8 );
+    final result = _wxMenuBarAppend( nativeHandle, menu.nativeHandle, titleUtf8 );
+    malloc.free( titleUtf8 );
+    return result;
   }
 
   bool insert( int pos, WxMenu menu, String title ) {
     final titleUtf8 = title.toNativeUtf8();
-    return _wxMenuBarInsert( nativeHandle, pos, menu.nativeHandle, titleUtf8 );
+    final result = _wxMenuBarInsert( nativeHandle, pos, menu.nativeHandle, titleUtf8 );
+    malloc.free( titleUtf8 );
+    return result;
   }
 
   void checkItem( int id, { bool check = true } ) {
@@ -257,6 +261,8 @@ class WxMenu extends WxEvtHandler {
     final itemUtf8 = item.toNativeUtf8();
     final helpUtf8 = help.toNativeUtf8();
     final returnedNativeHandle = _wxMenuAppendItem( nativeHandle, id, itemUtf8, helpUtf8 );
+    malloc.free( itemUtf8 );
+    malloc.free( helpUtf8 );
     return WxMenuItem.fromHandle( returnedNativeHandle );
   }
 
@@ -264,6 +270,8 @@ class WxMenu extends WxEvtHandler {
     final itemUtf8 = item.toNativeUtf8();
     final helpUtf8 = help.toNativeUtf8();
     final returnedNativeHandle = _wxMenuAppendCheckItem( nativeHandle, id, itemUtf8, helpUtf8 );
+    malloc.free( itemUtf8 );
+    malloc.free( helpUtf8 );
     return WxMenuItem.fromHandle( returnedNativeHandle );
   }
 
@@ -271,6 +279,8 @@ class WxMenu extends WxEvtHandler {
     final itemUtf8 = item.toNativeUtf8();
     final helpUtf8 = help.toNativeUtf8();
     final returnedNativeHandle = _wxMenuAppendRadioItem( nativeHandle, id, itemUtf8, helpUtf8 );
+    malloc.free( itemUtf8 );
+    malloc.free( helpUtf8 );
     return WxMenuItem.fromHandle( returnedNativeHandle );
   }
 
@@ -278,6 +288,8 @@ class WxMenu extends WxEvtHandler {
     final itemUtf8 = item.toNativeUtf8();
     final helpUtf8 = help.toNativeUtf8();
     final returnedNativeHandle = _wxMenuAppendSubMenu( nativeHandle, submenu.nativeHandle, itemUtf8, helpUtf8 );
+    malloc.free( itemUtf8 );
+    malloc.free( helpUtf8 );
     return WxMenuItem.fromHandle( returnedNativeHandle );
   }
 
@@ -295,6 +307,8 @@ class WxMenu extends WxEvtHandler {
     final itemUtf8 = item.toNativeUtf8();
     final helpUtf8 = help.toNativeUtf8();
     final returnedNativeHandle = _wxMenuInsertItem( nativeHandle, pos, id, itemUtf8, helpUtf8 );
+    malloc.free( itemUtf8 );
+    malloc.free( helpUtf8 );
     return WxMenuItem.fromHandle( returnedNativeHandle );
   }
 
@@ -302,6 +316,8 @@ class WxMenu extends WxEvtHandler {
     final itemUtf8 = item.toNativeUtf8();
     final helpUtf8 = help.toNativeUtf8();
     final returnedNativeHandle = _wxMenuInsertCheckItem( nativeHandle, pos, id, itemUtf8, helpUtf8 );
+    malloc.free( itemUtf8 );
+    malloc.free( helpUtf8 );
     return WxMenuItem.fromHandle( returnedNativeHandle );
   }
 
@@ -309,6 +325,8 @@ class WxMenu extends WxEvtHandler {
     final itemUtf8 = item.toNativeUtf8();
     final helpUtf8 = help.toNativeUtf8();
     final returnedNativeHandle = _wxMenuInsertRadioItem( nativeHandle, pos, id, itemUtf8, helpUtf8 );
+    malloc.free( itemUtf8 );
+    malloc.free( helpUtf8 );
     return WxMenuItem.fromHandle( returnedNativeHandle );
   }
 
@@ -316,6 +334,8 @@ class WxMenu extends WxEvtHandler {
     final itemUtf8 = item.toNativeUtf8();
     final helpUtf8 = help.toNativeUtf8();
     final returnedNativeHandle = _wxMenuInsertSubMenu( nativeHandle, pos, id, itemUtf8, submenu.nativeHandle, helpUtf8 );
+    malloc.free( itemUtf8 );
+    malloc.free( helpUtf8 );
     return WxMenuItem.fromHandle( returnedNativeHandle );
   }
 
