@@ -995,6 +995,10 @@ class WxApp extends WxEvtHandler {
     return 1.0;
   }
 
+  bool usesCommandKey() {
+    return wxIsMac() || wxIsIOS();
+  }
+
   bool isDark( ) {
     return _wxSystemAppearanceIsDark( nativeHandle  );
   }

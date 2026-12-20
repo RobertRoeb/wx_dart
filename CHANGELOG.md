@@ -3,6 +3,7 @@
 * Added WxUILocale to all ports
 * Align signature of WxTopLevelWindow.close() on all ports
 * Added WxApp.getTextScale() indicating text scaling in mobile devices
+* Added WxApp.usesCommandKey(): whether shortcuts use the Command key (Apple platforms, also in a browser)
 * Interpret Meta key on Apple system as Ctrl everywhere
 * Added WxWindow.getBestSize() that returns a calculated best size from controls
 * Added WxWindow.getEffectiveMinSize() that mixes getMinSize() and getBestSize()

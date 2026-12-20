@@ -515,6 +515,22 @@ class WxApp extends WxEvtHandler
     return MediaQueryData.fromView( views.first ).textScaler.scale( 14 ) / 14;
   }
 
+  /// Returns true if the Command key takes the role of the Ctrl key, as
+  /// on Apple platforms: shortcuts are then Command+key ([WxKeyEvent.cmdDown]
+  /// tests it) and should be shown as such, e.g. "⌘B" instead of "Ctrl+B".
+  ///
+  /// In wxDart Web the platform of the browser decides (a browser on a Mac,
+  /// an iPhone or an iPad), unlike [wxIsMac], which is false in a browser.
+  /// In wxDart Flutter true on macOS and iOS, also in a browser there; in
+  /// wxDart Native on macOS and iOS. Not part of wxWidgets.
+  ///
+  /// ```dart
+  /// final String label = wxTheApp.usesCommandKey() ? '⌘B' : 'Ctrl+B';
+  /// ```
+  bool usesCommandKey() {
+    return _wxCommandKeyIsMeta();
+  }
+
   /// Switch to dark mode, if [mode] is wxAPPEARANCE_DARK and to 
   /// light mode otherwise. Switching at runtime is not supported
   /// under Windows in wxDart Native (but it is when using the 
