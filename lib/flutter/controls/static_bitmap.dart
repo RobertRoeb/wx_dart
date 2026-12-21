@@ -44,7 +44,9 @@ const int wxBI_EXPAND = wxEXPAND;
 class WxStaticBitmap extends WxControl {
   WxStaticBitmap( super._parent, super._id, WxBitmapBundle bitmap, { super.pos = wxDefaultPosition, super.size = wxDefaultSize, super.style = 0 } ) {
     _bitmap = bitmap.getBitmapFor( this );
-    final size = WxSize( _bitmap.getWidth(), _bitmap.getHeight() );
+    // the bitmap has more pixels than its size on a high resolution screen
+    final size = _bitmap.getWidth() <= 0 ? wxDefaultSize
+      : WxSize( _bitmap.getLogicalWidth().round(), _bitmap.getLogicalHeight().round() );
     if ((_initialSize == wxDefaultSize) && (size != wxDefaultSize)) {
       _initialSize = size;
     }
@@ -68,7 +70,7 @@ class WxStaticBitmap extends WxControl {
 
     if (_bitmap.isOk()) {
       return _buildControl(context, 
-        RawImage( image: _bitmap._image!, fit: fit, alignment: Alignment.topLeft ) );
+        RawImage( image: _bitmap._image!, scale: _bitmap.getScaleFactor(), fit: fit, alignment: Alignment.topLeft ) );
     } 
     _bitmap._addListener( this );
     return _buildControl(context, CircularProgressIndicator() );
