@@ -204,7 +204,9 @@ class WxRibbonBackstage extends WxRibbonControl {
   /// Returns the id of the selected item, or wxID_ANY
   int getSelectedItem() => _selected < 0 ? wxID_ANY : _items[_selected].id;
 
-  /// Sets the width of the sidebar (default 200)
+  /// Sets the width of the sidebar (default 200). In touch mode
+  /// ([WxApp.isTouch]) it takes at most a third of the backstage, so that
+  /// the page keeps enough room on a phone; long labels are cut off.
   void setSidebarWidth( int width ) {
     _sidebarWidth = width;
     _layoutPages();
@@ -212,6 +214,10 @@ class WxRibbonBackstage extends WxRibbonControl {
   }
 
   int getSidebarWidth() => _sidebarWidth;
+
+  // The width in use, see [setSidebarWidth]
+  int get _shownSidebarWidth => _ribbonTouch()
+      ? min( _sidebarWidth, getSize().width ~/ 3 ) : _sidebarWidth;
 
   void _select( int index ) {
     _selected = index;
@@ -283,7 +289,7 @@ class WxRibbonBackstage extends WxRibbonControl {
 
   void _layoutPages() {
     final size = getSize();
-    final x = _sidebarWidth + 1;
+    final x = _shownSidebarWidth + 1;
     for (final item in _items) {
       item.page?.setPositionAndSize( x, 0, max( 0, size.width - x ), size.height );
     }
@@ -297,13 +303,13 @@ class WxRibbonBackstage extends WxRibbonControl {
     var y = fromDIP( 8 );
     for (final item in _items) {
       final h = item.separator ? separatorHeight : itemHeight;
-      item._rect = WxRect( 0, y, _sidebarWidth, h );
+      item._rect = WxRect( 0, y, _shownSidebarWidth, h );
       y += h;
     }
   }
 
   int _hitTest( WxPoint p ) {
-    if (p.x < 0 || p.x >= _sidebarWidth) return -1;
+    if (p.x < 0 || p.x >= _shownSidebarWidth) return -1;
     _layoutItems( WxInfoDC( this ) );
     for (int i = 0; i < _items.length; ++i) {
       final item = _items[i];
@@ -328,7 +334,7 @@ class WxRibbonBackstage extends WxRibbonControl {
     if (art == null) return;
 
     final size = getSize();
-    art.drawBackstageBackground( dc, this, WxRect( 0, 0, size.width, size.height ), _sidebarWidth );
+    art.drawBackstageBackground( dc, this, WxRect( 0, 0, size.width, size.height ), _shownSidebarWidth );
     _layoutItems( dc );
 
     for (int i = 0; i < _items.length; ++i) {
@@ -336,7 +342,7 @@ class WxRibbonBackstage extends WxRibbonControl {
       if (item.separator) {
         final y = item._rect.y + item._rect.height ~/ 2;
         dc.setPen( WxPen( art.getColour( WxRibbonArt.pageBorderColour ) ) );
-        dc.drawLine( fromDIP( 14 ), y, _sidebarWidth - fromDIP( 14 ), y );
+        dc.drawLine( fromDIP( 14 ), y, _shownSidebarWidth - fromDIP( 14 ), y );
         continue;
       }
       int state = WxRibbonBackstageItemState.normal;
