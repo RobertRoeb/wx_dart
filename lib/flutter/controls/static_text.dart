@@ -29,6 +29,7 @@ const int wxST_SELECTABLE = 0x0020;
 /// Main interface
 /// * [setLabel]
 /// * [getLabel]
+/// * [wrap]
 /// 
 /// # Window syle
 /// 
@@ -62,6 +63,16 @@ class WxStaticText extends WxControl {
     setLabel( label );
   }
 
+  // set by wrap(), -1 for none
+  int _wrapWidth = -1;
+
+  /// Wraps the text at [width] pixels
+  void wrap( int width ) {
+    _style |= wxST_WRAP;
+    _wrapWidth = width;
+    _setState();
+  }
+
   int _headingLevel = 0;
 
   /// Marks the text as a heading of the given [level] (1 to 6), or as normal
@@ -90,6 +101,9 @@ class WxStaticText extends WxControl {
       overflow: ((wxST_ELLIPSIZE_START|wxST_ELLIPSIZE_MIDDLE|wxST_ELLIPSIZE_END) & _style != 0) ? TextOverflow.ellipsis : null,
           style: textStyle );
     Widget result = hasFlag(wxST_WRAP) ? _WrapIntrinsics( child: text ) : text;
+    if (_wrapWidth > 0) {
+      result = SizedBox( width: _wrapWidth.toDouble(), child: text );
+    }
     if (_headingLevel > 0) {
       result = Semantics( header: true, headingLevel: _headingLevel, child: result );
     }
