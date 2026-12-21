@@ -196,8 +196,8 @@ html, body {
 /* the standard buttons of a dialog in the title bar of a bottom sheet */
 .wxc-titlebar .wxc-sheet-actions { display: none; }
 .wxc-sheet .wxc-titlebar { flex-basis: 44px; height: 44px; }
-/* buttons left and right, the title centred in between and shortened with
-   an ellipsis when there is not enough room for it */
+/* buttons left and right; no title, which would only disturb between the
+   answers (a full screen dialog is a page and keeps its title) */
 .wxc-sheet .wxc-titlebar.wxc-has-actions {
   display: grid; grid-template-columns: 1fr minmax(0, max-content) 1fr;
   align-items: stretch; padding: 0 2px;
@@ -206,6 +206,7 @@ html, body {
   grid-row: 1; grid-column: 2; align-self: center; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px;
 }
+.wxc-sheet:not(.wxc-fullscreen) .wxc-has-actions > .wxc-title { display: none; }
 .wxc-sheet .wxc-sheet-actions { display: flex; grid-row: 1; align-items: stretch; }
 .wxc-sheet .wxc-sheet-actions-left { grid-column: 1; justify-self: start; }
 .wxc-sheet .wxc-sheet-actions-right { grid-column: 3; justify-self: end; }
@@ -771,6 +772,7 @@ html.wxc-touch input.wxc-text,
 html.wxc-touch .wxc-choice,
 html.wxc-touch .wxc-combo,
 html.wxc-touch .wxc-search { height: 44px; }
+html.wxc-touch .wxc-mi { min-height: 40px; align-items: center; }
 html.wxc-touch .wxc-combo-arrow { width: 40px; }
 html.wxc-touch .wxc-combo-arrow::before { left: 15px; top: 15px; }
 html.wxc-touch .wxc-combo-open .wxc-combo-arrow::before { top: 19px; }
@@ -846,6 +848,14 @@ html.wxc-touch .wxc-listbox { height: 138px; }
 .wxc-infobar-action:hover, .wxc-infobar-close:hover { background: rgba(255,255,255,0.12); }
 .wxc-dark .wxc-infobar { background: #e8e8e8; color: #202020; }
 .wxc-dark .wxc-infobar-action:hover, .wxc-dark .wxc-infobar-close:hover { background: rgba(0,0,0,0.08); }
+
+.wxc-tooltip {
+  position: fixed; left: 0; top: 0; z-index: 20000; pointer-events: none;
+  box-sizing: border-box; width: max-content; max-width: min(320px, calc(100vw - 8px));
+  padding: 4px 8px; border: 1px solid var(--wxc-border); border-radius: 4px;
+  background: var(--wxc-menu-bg); color: var(--wxc-fg); font: var(--wxc-font);
+  white-space: pre-wrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
 
 /* invisible element at the cursor of a WxTextInputClient, see textInputEnable() */
 .wxc-ime {

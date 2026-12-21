@@ -354,6 +354,7 @@ class WxDialog extends WxTopLevelWindow {
   /// its title bar, so that they stay visible when the content scrolls:
   /// cancelling ones on the left, confirming ones on the right. The buttons
   /// themselves are hidden; a tap in the title bar presses them.
+  /// The title is not shown then (except in a full screen dialog).
   void _moveButtonsToSheetHeader() {
     final actions = <Map<String, Object>>[];
     void take(int id, int side, {bool help = false}) {

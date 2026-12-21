@@ -360,6 +360,7 @@ class WxDialog extends WxTopLevelWindow {
   /// In a bottom sheet, the standard buttons (OK, Cancel, ...) are shown in
   /// its title bar, so that they stay visible when the content scrolls.
   /// The buttons themselves are hidden; a tap in the title bar presses them.
+  /// The title is not shown then.
   void _takeSheetButtons()
   {
     _sheetButtonsLeft.clear();
@@ -426,14 +427,12 @@ class WxDialog extends WxTopLevelWindow {
           ),
         ) : null,
         padding: const EdgeInsets.symmetric( horizontal: 2 ),
-        child: CustomMultiChildLayout( delegate: _SheetTitleLayout(), children: [
-          LayoutId( id: _SheetTitleLayout.left, child: Row( mainAxisSize: MainAxisSize.min,
-            children: [ for (final b in _sheetButtonsLeft) _sheetAction( b, textColour ) ] ) ),
-          LayoutId( id: _SheetTitleLayout.right, child: Row( mainAxisSize: MainAxisSize.min,
-            children: [ for (final b in _sheetButtonsRight) _sheetAction( b, textColour ) ] ) ),
-          LayoutId( id: _SheetTitleLayout.title, child: Text( _title,
-            maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
-            style: TextStyle( color: textColour, fontWeight: FontWeight.w600 ) ) ),
+        // no title, which would only disturb between the answers
+        child: Row( mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Row( mainAxisSize: MainAxisSize.min,
+            children: [ for (final b in _sheetButtonsLeft) _sheetAction( b, textColour ) ] ),
+          Row( mainAxisSize: MainAxisSize.min,
+            children: [ for (final b in _sheetButtonsRight) _sheetAction( b, textColour ) ] ),
         ] ),
       );
     }
@@ -534,8 +533,6 @@ class WxDialog extends WxTopLevelWindow {
 
     if (wxTheApp.isTouch())
     {
-      final double screenWidth = MediaQuery.sizeOf(parentContext).width;
-      double windowWidth = screenWidth-10;
       _takeSheetButtons();
 
       await showModalBottomSheet<void>(
@@ -569,7 +566,8 @@ class WxDialog extends WxTopLevelWindow {
                           blurRadius: 8,
                           offset: Offset(0, 4))
                     ]),
-                width: windowWidth,
+                // (follows the screen, e.g. when the device is rotated)
+                width: MediaQuery.sizeOf(context).width - 10,
                 // height: windowHeight,
                 child: Padding(
                     padding: EdgeInsets.all(5),
@@ -722,39 +720,4 @@ class WxDialog extends WxTopLevelWindow {
         ) 
     );
   }
-}
-
-
-/// Lays out the title bar of a bottom sheet: buttons on the left and on the
-/// right, the title centred if possible, otherwise in the space between them,
-/// shortened with an ellipsis if it doesn't fit.
-class _SheetTitleLayout extends MultiChildLayoutDelegate
-{
-  static const left = 'left';
-  static const right = 'right';
-  static const title = 'title';
-
-  @override
-  void performLayout( Size size )
-  {
-    final loose = BoxConstraints.loose( size );
-    final l = layoutChild( left, loose );
-    final r = layoutChild( right, loose );
-    positionChild( left, Offset( 0, (size.height - l.height) / 2 ) );
-    positionChild( right, Offset( size.width - r.width, (size.height - r.height) / 2 ) );
-
-    const gap = 4.0;
-    final side = max( l.width, r.width ) + gap;
-    final free = max( 0.0, size.width - l.width - r.width - 2 * gap );
-    final t = layoutChild( title, BoxConstraints( maxWidth: free, maxHeight: size.height ) );
-    double x = (size.width - t.width) / 2;
-    if (x < side) {
-      // not enough room to centre it: put it between the buttons
-      x = l.width + gap + (free - t.width) / 2;
-    }
-    positionChild( title, Offset( x, (size.height - t.height) / 2 ) );
-  }
-
-  @override
-  bool shouldRelayout( _SheetTitleLayout oldDelegate ) => false;
 }
