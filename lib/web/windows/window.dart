@@ -1001,8 +1001,15 @@ class WxWindow extends WxEvtHandler {
 /// In wxDart Web, one finger sends [WxPanGestureEvent] and two fingers
 /// send [WxZoomGestureEvent]. Fingers on this window then send no mouse
 /// events, except that a tap arrives as left button down and up. The
-/// mouse and pens keep sending mouse events. Rotate and press gestures
-/// and raw events are not supported yet.
+/// mouse and pens keep sending mouse events.
+///
+/// With wxTOUCH_PRESS_GESTURES a long press (one second without movement)
+/// arrives as right button down and up. If no pan gesture is enabled, the
+/// browser scrolls a scrolled window with the finger, and nothing is sent
+/// for that: only a tap or a long press reaches the application. (Not in
+/// wxDart Flutter yet.)
+///
+/// Rotate gestures and raw events are not supported yet.
   void enableTouchEvents( int eventsMask ) {
     _touchEventMask = eventsMask;
     _jsTouchEvents( _handle, eventsMask );
