@@ -1,3 +1,9 @@
+## 0.9.40
+
+* Scale image in WxStaticBitmap on high-res screens correctly
+* Decide betweeen longpress gesture and mouse/finger event for scrolling
+* Remove title from titelbar in bottomsheet windows if buttons are in the titlebar
+
 ## 0.9.39
 
 * Added WxUILocale to all ports
