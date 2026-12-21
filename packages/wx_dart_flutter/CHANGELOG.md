@@ -1,8 +1,16 @@
 ## 0.9.39
 
 * Added WxUILocale to all ports
+* Added initial implementation of WxClipboard
 * Align signature of WxTopLevelWindow.close() on all ports
+* Added WxApp.getTextScale() indicating text scaling in mobile devices
+* Added WxApp.usesCommandKey(): whether shortcuts use the Command key (Apple platforms, also in a browser)
 * Interpret Meta key on Apple system as Ctrl everywhere
+* Flutter: a double click needs both clicks at the same place with the same button
+* Web, Flutter: added bindQueryEndSessionEvent() and bindEndSessionEvent()
+* Web sends QueryEndSession to the app when the page is left (without a handler the main window gets a close event, as before)
+* Web, Flutter: the No button of a WxMessageDialog with wxYES_NO|wxCANCEL ends it with wxID_NO
+* Flutter: WxMessageDialog.setYesNoLabels() and the other label setters change the buttons
 * Added WxWindow.getBestSize() that returns a calculated best size from controls
 * Added WxWindow.getEffectiveMinSize() that mixes getMinSize() and getBestSize()
 * Make Controls return a calculated/estimated best size before they are built in Flutter
@@ -10,7 +18,13 @@
 * Adapt WxRibbonPanel to use the new .getBestSize() 
 * Implemented WxBitmapBunde.makeDisabled() in Web and Flutter (like in Native)
 * Implemented WxDPIChangedEvent on Web and Flutter
+* Inplemented WxCharHookEvent in Flutter, Native and Web
+* Added faceName support to WxFont
+* Added WxFont.addPrivateFont()
+* Implemented WxFileDialog.getPath() in Flutter
+* Implemented common WxFileStoreFile interface for WxFileDialogs and WxFileStoreDialog everywhere
 * Correct WxGLContext.texImage2D on Native/OpenGL to accept null as no supplied pixel data
+* Fixed several memory leaks in wxDart Native
 * Reinterpret gl.drawBuffers( WebGL.GL_BACK ) as glDrawBuffers( GL_BACK_LEFT )
 * Make ThreeJS water reflections work on OpenGL
 * [external] Wrote the Flutter Linux port of flutter_angle
