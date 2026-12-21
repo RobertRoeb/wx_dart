@@ -147,7 +147,7 @@ You can see some of these tutorials live embedded into HTML
 ## Installation of wxDart Native
 
 The Dart code of wxDart Native is part of the pub.dev package at [wx_dart_native](https://pub.dev/packages/wx_dart_native). 
-The bridge libraries for wxDart Native can be downloaded from [here](https://wxdesigner-software.com/download/).
+The bridge libraries for wxDart Native can be downloaded from [here](https://wxdesigner-software.com/downloads/).
 They consist of one single file per platform (the Windows .dll, macOS .dylib and Linux .so).
 
 ## Event syntax wxDart vs wxWidgets and wxPython
