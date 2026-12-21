@@ -290,7 +290,7 @@ of the Dart classes as well as the C++ classes which wxDart Native uses internal
 | ------------------ | ----------------- |
 | [WxTimer](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxTimer-class.html) | [wxTimer](https://docs.wxwidgets.org/trunk/classwx_timer.html) |
 | [WxStopWatch](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxStopWatch-class.html) | [wxStopWatch](https://docs.wxwidgets.org/trunk/classwx_stop_watch.html) |
-| [WxClipboard](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxClipboard-class.html) | [wxUILocale](https://docs.wxwidgets.org/trunk/classwx_clipboard.html) |
+| [WxClipboard](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxClipboard-class.html) | [wxClipboard](https://docs.wxwidgets.org/trunk/classwx_clipboard.html) |
 | [WxUILocale](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxUILocale-class.html) | [wxUILocale](https://docs.wxwidgets.org/trunk/classwx_u_i_locale.html) |
 | [WxUIAnimation](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxUIAnimation-class.html) | Only available in wxDart |
 | [WxStandardPaths](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxStandardPaths-class.html) | [wxStandardPaths](https://docs.wxwidgets.org/trunk/classwx_standard_paths.html) |
