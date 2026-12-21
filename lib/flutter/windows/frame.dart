@@ -305,7 +305,10 @@ class WxFrame extends WxTopLevelWindow {
       wxLogError("No context to build popup menu" );
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
+    // in place of an info bar still shown, not after it (as in wxDart Web)
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.removeCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text( message ),
         duration: Duration( milliseconds: duration ),
