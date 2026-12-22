@@ -227,8 +227,11 @@ abstract class WxRibbonArtProvider {
   // backstage that uses the colours of the provider. A provider can override
   // them to give the backstage a different look.
 
-  /// Width of the tab that opens the backstage ("File"), including its padding
+  /// Width of the tab that opens the backstage ("File"), including its padding.
+  /// wxDart addition: in touch mode ([WxApp.isTouch]) the tab shows a
+  /// "hamburger" symbol instead of the label, to save room on small screens.
   int getBackstageTabWidth( WxReadOnlyDC dc, WxWindow wnd, String label ) {
+    if (_ribbonTouch()) return wnd.fromDIP( _ribbonTouchTarget );
     final old = dc.getFont();
     dc.setFont( _wxControlFont( getFont( WxRibbonArt.tabLabelFont ).bold() ) );
     final width = dc.getTextExtent( label ).x;
@@ -237,7 +240,8 @@ abstract class WxRibbonArtProvider {
   }
 
   /// Draws the tab that opens the backstage: filled with the accent colour
-  /// of the ribbon, darker while the backstage is open.
+  /// of the ribbon, darker while the backstage is open. In touch mode it
+  /// shows a "hamburger" symbol instead of [label].
   void drawBackstageTab( WxDC dc, WxWindow wnd, WxRect rect, String label,
       bool hovered, bool open )
   {
@@ -253,8 +257,24 @@ abstract class WxRibbonArtProvider {
     dc.setBrush( WxBrush( fill ) );
     dc.drawRectangle( rect.x, rect.y, rect.width, rect.height );
 
+    final foreground = _getContrastingFgColour( white, fill );
+    if (_ribbonTouch()) {
+      // three bars instead of the label
+      final barWidth = wnd.fromDIP( 18 );
+      final barHeight = max( 1, wnd.fromDIP( 2 ) );
+      final gap = wnd.fromDIP( 5 );
+      final x = rect.x + (rect.width - barWidth) ~/ 2;
+      var y = rect.y + (rect.height - 3 * barHeight - 2 * gap) ~/ 2;
+      dc.setPen( WxPen( foreground ) );
+      dc.setBrush( WxBrush( foreground ) );
+      for (int i = 0; i < 3; ++i) {
+        dc.drawRectangle( x, y, barWidth, barHeight );
+        y += barHeight + gap;
+      }
+      return;
+    }
     dc.setFont( _wxControlFont( getFont( WxRibbonArt.tabLabelFont ).bold() ) );
-    dc.setTextForeground( _getContrastingFgColour( white, fill ) );
+    dc.setTextForeground( foreground );
     final ext = dc.getTextExtent( label );
     dc.drawText( label, rect.x + (rect.width - ext.x) ~/ 2,
         rect.y + (rect.height - ext.y) ~/ 2 );
