@@ -815,6 +815,24 @@ class WxWindow extends WxEvtHandler {
     _centreOnParent = direction;
   }
 
+  /// Centres the window on its parent, or on the screen for a top level
+  /// window, in the given direction (as [centreOnParent])
+  ///
+  /// [direction] can be either of wxHORIZONTAL, wxVERTICAL or wxBOTH
+  void centre( { int direction = wxBOTH } ) {
+    centreOnParent( direction: direction );
+  }
+
+  /// Sets the virtual size to the minimal size of the sizer, so that a
+  /// scrolled window can scroll over all of its content
+  void fitInside() {
+    final sizer = _sizer;
+    if (sizer != null) {
+      setVirtualSize( sizer.getMinSize() );
+      layout();
+    }
+  }
+
   void _setSizeInternal( WxSize size ) 
   {
     if ((size.x == _size.x) && (size.y == _size.y)) return;
