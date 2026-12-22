@@ -91,6 +91,34 @@ class WxRibbonBackstageItem {
 ///     (event) => openFile( event.getEntry()!.subtitle ), recent.getId() );
 /// ```
 ///
+/// # Standalone backstage
+///
+/// wxDart addition: [WxRibbonBackstage.standalone] makes a backstage without
+/// a ribbon bar that is always shown, e.g. as the start page of an
+/// application that otherwise uses the ribbon, so that both look alike. It
+/// is an ordinary child window, laid out by the sizer of its parent.
+///
+/// It is adaptive: in a [WxAdaptiveFrame] in touch mode ([WxApp.isTouch])
+/// the sidebar goes into the drawer of the frame (opened with the
+/// "hamburger" button of the app bar), the page takes the whole width, and a
+/// click on an item closes the drawer. In desktop mode the sidebar is always
+/// to the left of the page.
+///
+/// ```dart
+/// class MyStartFrame extends WxAdaptiveFrame {
+///   MyStartFrame() : super( null, -1, "Start", size: WxSize( 900, 600 ) ) {
+///     createAppBar( "Start" ).realize();
+///     final backstage = WxRibbonBackstage.standalone( this );
+///     backstage.addItem( idHome, "Home", page: MyHomePage( backstage ) );
+///     backstage.addItem( idOpen, "Open", page: recentFiles );
+///     final sizer = WxBoxSizer( wxVERTICAL );
+///     sizer.add( backstage, proportion: 1, flag: wxEXPAND );
+///     setSizer( sizer );
+///     setDrawerFromWindow( backstage.getSidebar() );
+///   }
+/// }
+/// ```
+///
 /// Items
 /// * [addItem]
 /// * [addSeparator]
@@ -98,10 +126,12 @@ class WxRibbonBackstageItem {
 /// * [selectItem]
 /// * [getSelectedItem]
 /// * [setSidebarWidth]
+/// * [getSidebar]
 ///
 /// Showing
 /// * [showBackstage]
 /// * [hideBackstage]
+/// * [isStandalone]
 ///
 /// # Events emitted
 ///
@@ -109,7 +139,8 @@ class WxRibbonBackstageItem {
 /// | ----------------- |
 /// | void bindRibbonBackstageItemClickedEvent( void function( [WxRibbonBackstageEvent] event ), int id ) |
 ///
-/// RibbonBackstageOpened and RibbonBackstageClosed are sent when the backstage is shown or hidden. |
+/// RibbonBackstageOpened and RibbonBackstageClosed are sent when the backstage is shown or hidden
+/// (not by a standalone backstage). |
 /// | ----------------- |
 /// | void bindRibbonBackstageOpenedEvent( void function( [WxRibbonBackstageEvent] event ), int id ) |
 /// | void bindRibbonBackstageClosedEvent( void function( [WxRibbonBackstageEvent] event ), int id ) |
@@ -118,21 +149,12 @@ class WxRibbonBackstage extends WxRibbonControl {
   /// Create it after the other children of the parent window of the ribbon, so
   /// that it is above them.
   WxRibbonBackstage( WxRibbonBar bar, { int id = wxID_ANY } )
-      : super( bar.getParent()!, id, style: wxBORDER_NONE | wxWANTS_CHARS )
+      : _bar = bar,
+        super( bar.getParent()!, id, style: wxBORDER_NONE | wxWANTS_CHARS )
   {
-    _bar = bar;
     _art = bar.artProvider;
     hide();
-    bindPaintEvent( _onPaint );
-    bindMotionEvent( _onMouseMove );
-    bindLeaveWindowEvent( _onMouseLeave );
-    bindLeftDownEvent( _onMouseDown );
-    bindSizeEvent( _onSize );
-    bindKeyDownEvent( _onKeyDown );
-    bindSysColourChangedEvent( (WxSysColourChangedEvent evt) {
-      evt.skip();
-      refresh();
-    } );
+    _init();
 
     // The backstage is not in a sizer, so it follows the window itself
     bar.getParent()!.bindSizeEvent( (WxSizeEvent evt) {
@@ -141,11 +163,60 @@ class WxRibbonBackstage extends WxRibbonControl {
     } );
   }
 
-  late final WxRibbonBar _bar;
+  /// Creates a backstage without ribbon bar as a child of [parent], always
+  /// shown (see "Standalone backstage" above). Without [art] it takes the
+  /// art provider of a ribbon control above it, or a [WxRibbonFlatArtProvider].
+  WxRibbonBackstage.standalone( WxWindow parent, { int id = wxID_ANY, WxRibbonArtProvider? art } )
+      : _bar = null,
+        super( parent, id, style: wxBORDER_NONE | wxWANTS_CHARS )
+  {
+    // not taken from a ribbon bar above it: nobody else updates its colours
+    _ownArt = art != null || _art == null;
+    _art = art ?? _art ?? WxRibbonFlatArtProvider();
+    _init();
+  }
+
+  final WxRibbonBar? _bar;
+  // the art provider is not the one of a ribbon bar: the backstage makes it
+  // follow the system colours itself
+  bool _ownArt = false;
   final List<WxRibbonBackstageItem> _items = [];
   int _selected = -1;
-  int _hovered = -1;
   int _sidebarWidth = 200;
+
+  // The sidebar is a window of its own in a panel, so that it can go into
+  // the drawer of a WxAdaptiveFrame (the panel is hidden then, as in
+  // WxDataViewBook)
+  late final WxWindow _sidebarPanel;
+  late final _WxRibbonBackstageSidebar _sidebar;
+  bool? _touch;
+
+  void _init() {
+    _sidebarPanel = WxWindow( this, -1, wxDefaultPosition, wxDefaultSize, 0 );
+    _sidebar = _WxRibbonBackstageSidebar( _sidebarPanel, this );
+    final panelSizer = WxBoxSizer( wxVERTICAL );
+    panelSizer.add( _sidebar, proportion: 1, flag: wxEXPAND );
+    _sidebarPanel.setSizer( panelSizer );
+    _touch = _ribbonTouch();
+    _sidebarPanel.show( show: !_sidebarInDrawer );
+    bindPaintEvent( _onPaint );
+    bindSizeEvent( _onSize );
+    bindKeyDownEvent( _onKeyDown );
+    bindSysColourChangedEvent( (WxSysColourChangedEvent evt) {
+      evt.skip();
+      if (_ownArt) _art?.updateColoursFromSystem();
+      refresh();
+      _sidebar.refresh();
+      _checkTouchMode();
+    } );
+  }
+
+  /// Returns true if this is a standalone backstage, see [WxRibbonBackstage.standalone]
+  bool isStandalone() => _bar == null;
+
+  /// Returns the window of the sidebar. Pass it to
+  /// [WxAdaptiveFrame.setDrawerFromWindow] for a standalone backstage.
+  WxWindow getSidebar() => _sidebar;
 
   // ------------------------------ Items -------------------------------
 
@@ -160,16 +231,20 @@ class WxRibbonBackstage extends WxRibbonControl {
     final item = WxRibbonBackstageItem._( id, label, icon, page,
         closesBackstage ?? (page == null) );
     _items.add( item );
-    page?.hide();
     if (_selected < 0 && page != null) {
       _selected = _items.length - 1;
     }
+    // a standalone backstage shows its page at once
+    page?.show( show: _bar == null && _selected == _items.length - 1 );
+    _layoutPages();
+    _sidebar.refresh();
     return item;
   }
 
   /// Adds a separator line to the sidebar
   void addSeparator() {
     _items.add( WxRibbonBackstageItem._separator() );
+    _sidebar.refresh();
   }
 
   /// Returns the item with the id [id] or null
@@ -185,7 +260,7 @@ class WxRibbonBackstage extends WxRibbonControl {
     final item = getItem( id );
     if (item != null) {
       item.enabled = enable;
-      refresh();
+      _sidebar.refresh();
     }
   }
 
@@ -206,7 +281,9 @@ class WxRibbonBackstage extends WxRibbonControl {
 
   /// Sets the width of the sidebar (default 200). In touch mode
   /// ([WxApp.isTouch]) it takes at most a third of the backstage, so that
-  /// the page keeps enough room on a phone; long labels are cut off.
+  /// the page keeps enough room on a phone; long labels are cut off. (A
+  /// standalone backstage in a [WxAdaptiveFrame] shows it in the drawer
+  /// instead.)
   void setSidebarWidth( int width ) {
     _sidebarWidth = width;
     _layoutPages();
@@ -215,9 +292,22 @@ class WxRibbonBackstage extends WxRibbonControl {
 
   int getSidebarWidth() => _sidebarWidth;
 
+  // A standalone backstage in a WxAdaptiveFrame in touch mode shows the
+  // sidebar in the drawer of the frame
+  bool get _sidebarInDrawer => _bar == null && _ribbonTouch() && _adaptiveFrame() != null;
+
+  WxAdaptiveFrame? _adaptiveFrame() {
+    for (WxWindow? w = getParent(); w != null; w = w.getParent()) {
+      if (w is WxAdaptiveFrame) return w;
+    }
+    return null;
+  }
+
   // The width in use, see [setSidebarWidth]
-  int get _shownSidebarWidth => _ribbonTouch()
-      ? min( _sidebarWidth, getSize().width ~/ 3 ) : _sidebarWidth;
+  int get _shownSidebarWidth {
+    if (_sidebarInDrawer) return 0;
+    return _ribbonTouch() ? min( _sidebarWidth, getSize().width ~/ 3 ) : _sidebarWidth;
+  }
 
   void _select( int index ) {
     _selected = index;
@@ -226,15 +316,37 @@ class WxRibbonBackstage extends WxRibbonControl {
     }
     _layoutPages();
     refresh();
+    _sidebar.refresh();
+  }
+
+  // A standalone backstage follows the touch mode: the sidebar goes into the
+  // drawer or comes back
+  void _checkTouchMode() {
+    final touch = _ribbonTouch();
+    if (touch == _touch) return;
+    _touch = touch;
+    _sidebarPanel.show( show: !_sidebarInDrawer );
+    _layoutPages();
+    refresh();
+    _sidebar.refresh();
   }
 
   // ------------------------------ Showing -------------------------------
 
-  /// Shows the backstage, like a click on its tab
-  void showBackstage() => _bar.showBackstage();
+  /// Shows the backstage, like a click on its tab. A standalone backstage is
+  /// always shown.
+  void showBackstage() => _bar?.showBackstage();
 
-  /// Hides the backstage
-  void hideBackstage() => _bar.hideBackstage();
+  /// Hides the backstage. A standalone backstage stays: in touch mode its
+  /// drawer is closed.
+  void hideBackstage() {
+    final bar = _bar;
+    if (bar != null) {
+      bar.hideBackstage();
+    } else if (_sidebarInDrawer) {
+      _adaptiveFrame()?.closeDrawer();
+    }
+  }
 
   // Called by the bar
   void _doOpen() {
@@ -249,13 +361,13 @@ class WxRibbonBackstage extends WxRibbonControl {
     }
     show();
     raise();
-    setFocus();
+    _sidebar.setFocus();
     _fire( wxGetRibbonBackstageOpenedEventType(), getId() );
   }
 
   void _doClose() {
     hide();
-    _hovered = -1;
+    _sidebar._hovered = -1;
     _fire( wxGetRibbonBackstageClosedEventType(), getId() );
   }
 
@@ -265,23 +377,40 @@ class WxRibbonBackstage extends WxRibbonControl {
     processEvent( event );
   }
 
+  // An item of the sidebar was clicked
+  void _onItemClicked( int index ) {
+    final item = _items[index];
+    if (!item.enabled) return;
+    if (item.page != null) {
+      _select( index );
+    }
+    // Commands close the backstage first: the handler may destroy the
+    // window. A standalone backstage closes its drawer after every click.
+    if (item.closesBackstage || (_bar == null && item.page != null)) hideBackstage();
+    _fire( wxGetRibbonBackstageItemClickedEventType(), item.id );
+  }
+
   // ------------------------------ Art provider --------------------------
 
   @override
   void setArtProvider( WxRibbonArtProvider art ) {
     _art = art;
+    _ownArt = false;
     _ribbonSetArtInChildren( this, art );
     refresh();
+    _sidebar.refresh();
   }
 
   // ------------------------------ Layout -------------------------------
 
   /// Covers everything below the tab row of the ribbon
   void _reposition() {
-    final pos = _bar.getPosition();
-    final y = pos.y + _bar.getTabHeight();
+    final bar = _bar;
+    if (bar == null) return;
+    final pos = bar.getPosition();
+    final y = pos.y + bar.getTabHeight();
     final parentSize = getParent()!.getClientSize();
-    final width = _bar.getSize().width;
+    final width = bar.getSize().width;
     final height = max( 0, parentSize.height - y );
     setPositionAndSize( pos.x, y, width, height );
     _layoutPages();
@@ -289,27 +418,81 @@ class WxRibbonBackstage extends WxRibbonControl {
 
   void _layoutPages() {
     final size = getSize();
-    final x = _shownSidebarWidth + 1;
+    final sidebarWidth = _shownSidebarWidth;
+    if (sidebarWidth > 0) {
+      _sidebarPanel.setPositionAndSize( 0, 0, sidebarWidth, size.height );
+    }
+    final x = sidebarWidth > 0 ? sidebarWidth + 1 : 0;
     for (final item in _items) {
       item.page?.setPositionAndSize( x, 0, max( 0, size.width - x ), size.height );
     }
   }
 
-  void _layoutItems( WxReadOnlyDC dc ) {
+  // ------------------------------ Events -------------------------------
+
+  void _onSize( WxSizeEvent evt ) {
+    _checkTouchMode();
+    _layoutPages();
+    refresh();
+    evt.skip();
+  }
+
+  void _onPaint( WxPaintEvent evt ) {
+    final dc = WxPaintDC( this );
     final art = _art;
     if (art == null) return;
+    final size = getSize();
+    art.drawBackstageBackground( dc, this, WxRect( 0, 0, size.width, size.height ), _shownSidebarWidth );
+  }
+
+  void _onKeyDown( WxKeyEvent evt ) {
+    if (evt.getKeyCode() == 27 && _bar != null) {   // Escape
+      hideBackstage();
+    } else {
+      evt.skip();
+    }
+  }
+}
+
+/// The sidebar of a [WxRibbonBackstage]: the items, drawn by the art
+/// provider. A window of its own, so that a standalone backstage can show it
+/// in the drawer of a [WxAdaptiveFrame].
+class _WxRibbonBackstageSidebar extends WxWindow {
+  _WxRibbonBackstageSidebar( WxWindow parent, this._backstage )
+      : super( parent, -1, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS )
+  {
+    bindPaintEvent( _onPaint );
+    bindMotionEvent( _onMouseMove );
+    bindLeaveWindowEvent( _onMouseLeave );
+    bindLeftDownEvent( _onMouseDown );
+    bindKeyDownEvent( _onKeyDown );
+    bindSizeEvent( (WxSizeEvent evt) {
+      refresh();
+      evt.skip();
+    } );
+  }
+
+  final WxRibbonBackstage _backstage;
+  int _hovered = -1;
+
+  List<WxRibbonBackstageItem> get _items => _backstage._items;
+
+  void _layoutItems( WxReadOnlyDC dc ) {
+    final art = _backstage._art;
+    if (art == null) return;
+    final width = getSize().width;
     final itemHeight = art.getBackstageItemHeight( dc, this );
     final separatorHeight = fromDIP( 13 );
     var y = fromDIP( 8 );
     for (final item in _items) {
       final h = item.separator ? separatorHeight : itemHeight;
-      item._rect = WxRect( 0, y, _shownSidebarWidth, h );
+      item._rect = WxRect( 0, y, width, h );
       y += h;
     }
   }
 
   int _hitTest( WxPoint p ) {
-    if (p.x < 0 || p.x >= _shownSidebarWidth) return -1;
+    if (p.x < 0 || p.x >= getSize().width) return -1;
     _layoutItems( WxInfoDC( this ) );
     for (int i = 0; i < _items.length; ++i) {
       final item = _items[i];
@@ -320,21 +503,14 @@ class WxRibbonBackstage extends WxRibbonControl {
     return -1;
   }
 
-  // ------------------------------ Events -------------------------------
-
-  void _onSize( WxSizeEvent evt ) {
-    _layoutPages();
-    refresh();
-    evt.skip();
-  }
-
   void _onPaint( WxPaintEvent evt ) {
     final dc = WxPaintDC( this );
-    final art = _art;
+    final art = _backstage._art;
     if (art == null) return;
 
     final size = getSize();
-    art.drawBackstageBackground( dc, this, WxRect( 0, 0, size.width, size.height ), _shownSidebarWidth );
+    // all of this window is sidebar
+    art.drawBackstageBackground( dc, this, WxRect( 0, 0, size.width, size.height ), size.width );
     _layoutItems( dc );
 
     for (int i = 0; i < _items.length; ++i) {
@@ -342,11 +518,11 @@ class WxRibbonBackstage extends WxRibbonControl {
       if (item.separator) {
         final y = item._rect.y + item._rect.height ~/ 2;
         dc.setPen( WxPen( art.getColour( WxRibbonArt.pageBorderColour ) ) );
-        dc.drawLine( fromDIP( 14 ), y, _shownSidebarWidth - fromDIP( 14 ), y );
+        dc.drawLine( fromDIP( 14 ), y, size.width - fromDIP( 14 ), y );
         continue;
       }
       int state = WxRibbonBackstageItemState.normal;
-      if (i == _selected) state |= WxRibbonBackstageItemState.selected;
+      if (i == _backstage._selected) state |= WxRibbonBackstageItemState.selected;
       if (i == _hovered) state |= WxRibbonBackstageItemState.hovered;
       if (!item.enabled) state |= WxRibbonBackstageItemState.disabled;
 
@@ -375,20 +551,12 @@ class WxRibbonBackstage extends WxRibbonControl {
     setFocus();
     final hit = _hitTest( evt.getPosition() );
     if (hit < 0) return;
-    final item = _items[hit];
-    if (!item.enabled) return;
-
-    if (item.page != null) {
-      _select( hit );
-    }
-    // Commands close the backstage first: the handler may destroy the window
-    if (item.closesBackstage) hideBackstage();
-    _fire( wxGetRibbonBackstageItemClickedEventType(), item.id );
+    _backstage._onItemClicked( hit );
   }
 
   void _onKeyDown( WxKeyEvent evt ) {
-    if (evt.getKeyCode() == 27) {   // Escape
-      hideBackstage();
+    if (evt.getKeyCode() == 27 && _backstage._bar != null) {   // Escape
+      _backstage.hideBackstage();
     } else {
       evt.skip();
     }
