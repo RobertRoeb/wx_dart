@@ -56,6 +56,12 @@ WxClipboard wxGetClipboard() => _theClipboard ??= WxClipboard._();
 /// which works in all ports; [getData] and [isSupported] know only the
 /// data the application itself put there last.
 ///
+/// For Ctrl+V (Cmd+V), call [getDataAsync] directly in the key event, not
+/// after an `await` or in a timer: only then does wxDart Web get the data
+/// from the paste event of the browser, with all formats and without a
+/// question to the user. Later it has to use the Clipboard API, which knows
+/// no custom formats written by [setData] without a bitmap.
+///
 /// # Formats
 /// | Port | Formats on the system clipboard |
 /// | --- | --- |
@@ -82,18 +88,30 @@ class WxClipboard extends WxObject {
   Map<String, Uint8List>? _own;
   String? _ownText;
 
+  // What was read from the system clipboard since it was opened, and the ids
+  // of the formats asked for
+  Map<String, Uint8List>? _read;
+  final Set<String> _asked = <String>{};
+
   // ---- Opening and closing ----
 
   /// Opens the clipboard before reading or writing. Returns true on
   /// success.
   bool open() {
     _opened = true;
+    _forgetRead();
     return true;
   }
 
   /// Closes the clipboard.
   void close() {
     _opened = false;
+    _forgetRead();
+  }
+
+  void _forgetRead() {
+    _read = null;
+    _asked.clear();
   }
 
   /// Makes the data stay on the clipboard after the application ends.
@@ -125,6 +143,7 @@ class WxClipboard extends WxObject {
     }
     _own = own;
     _ownText = _textIn(own);
+    _forgetRead();
     _wxWriteSystemClipboard(own);
     return true;
   }
@@ -133,6 +152,7 @@ class WxClipboard extends WxObject {
   void clear() {
     _own = null;
     _ownText = null;
+    _forgetRead();
     _wxWriteSystemClipboard(const <String, Uint8List>{});
   }
 
@@ -155,16 +175,31 @@ class WxClipboard extends WxObject {
   /// [getData]). In a browser, call it in reaction to the user (a key or a
   /// click); the browser may ask for permission and completes with false
   /// if it is refused.
+  ///
+  /// While the clipboard is open, it may be called again to try other
+  /// formats: wxDart Web then uses what it has read already and does not ask
+  /// the user (custom formats only if the first call asked for them).
   Future<bool> getDataAsync(WxDataObject data) async {
-    final Map<String, Uint8List> system = await _wxReadSystemClipboard(<String>[
+    final List<String> ids = <String>[
       for (final WxDataFormat format in _wxFormatsToReceive(data)) format.getId()
-    ]);
+    ];
+    Map<String, Uint8List>? system = _read;
+    if (system == null || !ids.every((String id) => _asked.contains(id) || _standardIds.contains(id))) {
+      system = await _wxReadSystemClipboard(ids);
+      if (_opened) {
+        _read = system;
+        _asked.addAll(ids);
+      }
+    }
     // the system clipboard still holds the application's own data (as
     // far as can be seen): its other formats are valid too
     final Map<String, Uint8List>? own = _own;
     final bool isOwn = own != null && _textIn(system) == _ownText && system.keys.every(own.containsKey);
     return _receive(data, <String, Uint8List>{if (isOwn) ...own, ...system});
   }
+
+  // The formats that are always read
+  static const Set<String> _standardIds = <String>{'text/plain', 'text/html', 'image/png'};
 
   // Passes the first format that data takes to it
   static bool _receive(WxDataObject data, Map<String, Uint8List> from) {

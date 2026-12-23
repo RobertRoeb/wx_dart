@@ -274,6 +274,24 @@ void wxLoadRGBAFromResource( String filename, void Function( Uint8List rgba, int
 }
 
 
+// ------------------ wxLoadBitmapFromData -------------------
+
+Future<WxBitmap?> wxLoadBitmapFromData( Uint8List data ) async
+{
+  // wxImage reads from a file here, there is no binding for streams
+  final folder = await Directory.systemTemp.createTemp( 'wxdart' );
+  try {
+    final file = File( '${folder.path}${Platform.pathSeparator}image' );
+    await file.writeAsBytes( data );
+    final image = WxImage.fromFile( file.path, wxBITMAP_TYPE_ANY );
+    return image.isOk() ? WxBitmap.fromImage( image ) : null;
+  } on FileSystemException {
+    return null;
+  } finally {
+    await folder.delete( recursive: true );
+  }
+}
+
 // ------------------ wxLoadImageFromResource -------------------
 
 void _wxLoadImageFromResourceSync( String assetPath, void Function( WxImage image ) returnImage, { int format = wxBITMAP_TYPE_PNG } ) 

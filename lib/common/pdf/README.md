@@ -6,7 +6,7 @@ A `WxGraphicsContext` that writes PDF, in pure Dart. No C++, no dart:io, no exte
 |---|---|
 | `pdf_graphics_context.dart` | `WxPDFGraphicsContext`: overrides **every** method of `WxGraphicsContext`, plus `generate()` (async, with progress and cancel) |
 | `pdf_graphics_path.dart` | `WxPDFGraphicsPath`: records PDF path operators (lines, rectangles, arcs → Bézier, ellipses, rounded rectangles, plus `addCurveToPoint`/`addQuadCurveToPoint`) |
-| `pdf_graphics_bitmap.dart` | `WxPDFGraphicsBitmap`: holds a `WxImage` (or a `WxBitmap` that is converted asynchronously); written only once per document, with alpha as `/SMask` |
+| `pdf_graphics_bitmap.dart` | `WxPDFGraphicsBitmap`: holds a `WxImage` (or a `WxBitmap` that is converted asynchronously) or, with `fromJPEG()`, a JPEG file as it is; written only once per document, with alpha as `/SMask` |
 | `pdf_text.dart` | `WxPDFFont`: standard and embedded fonts, WinAnsi encoding, text measurement |
 | `pdf_truetype.dart` | `WxPDFTrueTypeFont`: reads a TrueType font and embeds the characters used as a subset |
 | `pdf_std_fonts.dart` | **Generated**: glyph widths for the 12 standard text fonts (from the Adobe Core-14 AFM files, licence notice in the header) |

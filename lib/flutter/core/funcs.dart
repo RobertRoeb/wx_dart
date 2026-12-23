@@ -333,6 +333,34 @@ void wxLoadImageFromResource( String filename, void Function( WxImage image ) re
   });
 }
 
+// ------------------------- wxLoadBitmapFromData ----------------------
+
+/// Decodes [data], the contents of an image file (PNG, JPEG, GIF, BMP),
+/// e.g. read with [WxFileStoreFile.read]. Completes with null if the
+/// image cannot be decoded. Available in all ports.
+///
+/// ```dart
+/// final WxBitmap? bitmap = await wxLoadBitmapFromData( await file.read() );
+/// if (bitmap != null) {
+///   _bitmap = bitmap;
+///   refresh();
+/// }
+/// ```
+///
+/// Of an animated GIF, this gives the first picture. Whether the
+/// orientation in the EXIF data of a photo is respected depends on the port
+/// (wxDart Web and Flutter turn the picture, wxDart Native does not).
+Future<WxBitmap?> wxLoadBitmapFromData( Uint8List data ) async {
+  try {
+    final codec = await ui.instantiateImageCodec( data );
+    final image = (await codec.getNextFrame()).image;
+    codec.dispose();
+    return WxBitmap.fromUIImage( image );
+  } catch (_) {
+    return null;
+  }
+}
+
 // ------------------ wxLoadSVGFromResource -------------------
 
 WxBitmapBundle wxLoadSVGFromResource( String filename, WxSize size, { String subdir = "" } ) 

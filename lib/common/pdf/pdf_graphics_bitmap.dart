@@ -27,7 +27,23 @@ class WxPDFGraphicsBitmap extends WxGraphicsBitmap {
     ownsHandle = false;
   }
 
+  /// A JPEG image, which goes into the PDF as it is: the file stays small and
+  /// nothing is lost or decoded. [data] is the whole JPEG file, [width] and
+  /// [height] its size in pixels, [components] 1 for grey and 3 for colour
+  /// images. JPEG files with four components (CMYK) are not supported here:
+  /// use [WxPDFGraphicsBitmap.fromBitmap].
+  ///
+  /// ```dart
+  /// gc.drawBitmap( WxPDFGraphicsBitmap.fromJPEG( data, 4000, 3000 ), 50, 50, 400, 300 );
+  /// ```
+  WxPDFGraphicsBitmap.fromJPEG(Uint8List data, int width, int height, { int components = 3 })
+      : _pdfJPEG = (data: data, width: width, height: height, components: components),
+        super._defaultConstructor() {
+    ownsHandle = false;
+  }
+
   WxImage? _pdfImage;
+  ({Uint8List data, int width, int height, int components})? _pdfJPEG;
   WxBitmap? _pdfBitmap;
 
   // per document bookkeeping
@@ -39,7 +55,7 @@ class WxPDFGraphicsBitmap extends WxGraphicsBitmap {
   WxImage? get image => _pdfImage;
 
   /// true if the pixel data is available synchronously
-  bool get isResolved => _pdfImage != null;
+  bool get isResolved => _pdfImage != null || _pdfJPEG != null;
 
   Future<void> resolve() async {
     if (_pdfImage == null && _pdfBitmap != null) {
@@ -47,10 +63,19 @@ class WxPDFGraphicsBitmap extends WxGraphicsBitmap {
     }
   }
 
-  int get width => _pdfImage?.getWidth() ?? _pdfBitmap?.getWidth() ?? 0;
-  int get height => _pdfImage?.getHeight() ?? _pdfBitmap?.getHeight() ?? 0;
+  int get width => _pdfJPEG?.width ?? _pdfImage?.getWidth() ?? _pdfBitmap?.getWidth() ?? 0;
+  int get height => _pdfJPEG?.height ?? _pdfImage?.getHeight() ?? _pdfBitmap?.getHeight() ?? 0;
 
   void _pdfWrite(_WxPDFWriter w) {
+    final jpeg = _pdfJPEG;
+    if (jpeg != null) {
+      w.streamObject(_pdfObjectNumber,
+          '/Type /XObject /Subtype /Image /Width ${jpeg.width} /Height ${jpeg.height} '
+          '/ColorSpace /${jpeg.components == 1 ? 'DeviceGray' : 'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode',
+          jpeg.data, compress: false);
+      _pdfWritten = true;
+      return;
+    }
     final img = _pdfImage;
     if (img == null || !img.isOk()) {
       wxLogError('WxPDFGraphicsBitmap: image data not available, writing placeholder. '
@@ -76,7 +101,6 @@ class WxPDFGraphicsBitmap extends WxGraphicsBitmap {
         smask = ' /SMask $maskObj 0 R';
       }
     }
-    // TODO: JPEG pass-through (/DCTDecode) for photos to keep files small
     w.streamObject(_pdfObjectNumber,
         '/Type /XObject /Subtype /Image /Width $width /Height $height /ColorSpace /DeviceRGB /BitsPerComponent 8$smask',
         rgb);

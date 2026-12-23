@@ -431,6 +431,34 @@ void wxLoadRGBAFromResource(String filename, void Function(Uint8List rgba, int w
   }, format: format, subdir: subdir);
 }
 
+// ------------------------- wxLoadBitmapFromData ----------------------
+
+/// Decodes [data], the contents of an image file (PNG, JPEG, GIF, BMP),
+/// e.g. read with [WxFileStoreFile.read]. Completes with null if the
+/// image cannot be decoded. Available in all ports.
+///
+/// ```dart
+/// final WxBitmap? bitmap = await wxLoadBitmapFromData( await file.read() );
+/// if (bitmap != null) {
+///   _bitmap = bitmap;
+///   refresh();
+/// }
+/// ```
+///
+/// Of an animated GIF, this gives the first picture. Whether the
+/// orientation in the EXIF data of a photo is respected depends on the port
+/// (wxDart Web and Flutter turn the picture, wxDart Native does not).
+Future<WxBitmap?> wxLoadBitmapFromData( Uint8List data ) async {
+  // (the browser finds out the type itself)
+  final url = _jsBlobUrl( data.toJS, 'application/octet-stream' );
+  final bitmap = WxBitmap.fromUrl( url );
+  await bitmap.ready;
+  _jsRevokeUrl( url );
+  if (bitmap.isOk()) return bitmap;
+  bitmap.dispose();
+  return null;
+}
+
 // ------------------------- material icons and appearance ----------------------
 
 bool _warnedAboutMaterialIcons = false;
