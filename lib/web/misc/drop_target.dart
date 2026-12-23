@@ -21,6 +21,10 @@ part of '../../wx_dart.dart';
 /// and a bitmap from other apps into a [WxDropTarget] holding a [WxTextDataObject]
 /// or a [WxBitmapDataObject].
 /// 
+/// To accept more than one format, use a [WxDataObjectComposite]; its
+/// [WxDataObjectComposite.getReceivedFormat] tells after [getData] which one
+/// it was.
+/// 
 /// While the wxWidgets C++ library uses overloaded functions,
 /// wxDart uses events as the main interface for [WxDropTarget]. 
 /// 
@@ -121,11 +125,7 @@ class WxDropTarget extends WxClass {
   /// called from with bindDragDrop(). See example.
   bool getData( )
   {
-    final source = _receivedDataObject;
-    if (source == null) return false;
-    // TODO: what if a non-preferred format was negotiated
-    final format = _dataObject.getPreferredFormat();
-    return _dataObject._takeFrom( source, format );
+    return _wxTransferData( _dataObject, _receivedDataObject );
   }
 
 /// Sets the default drop action, defaults to wxDRAG_COPY_ONLY.
@@ -141,20 +141,27 @@ class WxDropTarget extends WxClass {
 
   // ---------------- wxDart Web: data from outside the app (HTML5 DnD)
 
-  /// True if the browser's list of data types [types] (comma separated,
-  /// plus the MIME types of dragged files) contains something we can use.
-  bool _acceptsBrowserTypes( String types ) {
+  // The format to take of the types offered by the browser (comma
+  // separated, plus the MIME types of dragged files), null if there is none. A link counts as text, or else
+  // as a bitmap, only if there is nothing better.
+  WxDataFormat? _browserFormat( String types ) {
     final list = types.split(',');
-    switch (_dataObject.getPreferredFormat().getType()) {
-      case wxDF_TEXT:
-      case wxDF_UNICODETEXT:
-        return list.contains('text/plain') || list.contains('text/uri-list');
-      case wxDF_BITMAP:
-        return list.any( (t) => t.startsWith('image/') ) || list.contains('text/uri-list');
-      case wxDF_FILENAME:
-        return list.contains('Files');
+    final formats = _wxFormatsToReceive( _dataObject );
+    for (final format in formats) {
+      final there = switch (format.getType()) {
+        wxDF_BITMAP => list.any( (t) => t.startsWith('image/') ),
+        wxDF_FILENAME => list.contains('Files'),
+        _ => list.contains( format.getId().toLowerCase() )
+      };
+      if (there) return format;
     }
-    return false;
+    if (!list.contains('text/uri-list')) return null;
+    for (final types in const [ [ wxDF_TEXT, wxDF_UNICODETEXT ], [ wxDF_BITMAP ] ]) {
+      for (final format in formats) {
+        if (types.contains( format.getType() )) return format;
+      }
+    }
+    return null;
   }
 }
 
@@ -192,7 +199,7 @@ bool _dispatchDnd( _JsEvent e ) {
       win.processEvent( _makeDropEvent( wxGetDropLeaveEventType(), win, e.x, e.y ) );
       return true;
     case 'dndover':
-      if (!target._acceptsBrowserTypes( e.text )) return false;
+      if (target._browserFormat( e.text ) == null) return false;
       final event = _makeDropEvent( wxGetDropDragOverEventType(), win, e.x, e.y );
       win.processEvent( event );
       return event.isAllowed() && (event.getResult() != wxDRAG_RESULT_NONE);
@@ -216,12 +223,34 @@ void _wxBrowserDrop( WxWindow win, WxDropTarget target, _JsEvent e ) {
     }
   }
 
-  switch (target._dataObject.getPreferredFormat().getType()) {
+  final format = target._browserFormat( e.types );
+  if (format == null) {
+    releaseUrls();
+    return;
+  }
+  switch (format.getType()) {
     case wxDF_TEXT:
     case wxDF_UNICODETEXT: {
       releaseUrls();
       final text = e.text.isNotEmpty ? e.text : e.url;
       _wxDoDrop( win, target, WxTextDataObject( text ), x, y );
+      break;
+    }
+
+    case wxDF_HTML: {
+      releaseUrls();
+      _wxDoDrop( win, target, WxHTMLDataObject( e.html ), x, y );
+      break;
+    }
+
+    case wxDF_PRIVATE: {
+      releaseUrls();
+      final ids = e.customIds.toDart;
+      final index = ids.indexWhere( (id) => id.toDart == format.getId().toLowerCase() );
+      if (index < 0) return;
+      final data = WxCustomDataObject( format );
+      data.setCustomData( utf8.encode( e.customData.toDart[index].toDart ) );
+      _wxDoDrop( win, target, data, x, y );
       break;
     }
 

@@ -15,6 +15,9 @@ typedef _WxDataFormatConstructorNative = Pointer Function( Int32  );
 typedef _WxDataFormatConstructor = Pointer Function( int  );
 late _WxDataFormatConstructor _wxDataFormatConstructor;
 
+typedef _WxDataFormatConstructorFromIdNative = Pointer Function( Pointer<Utf8>  );
+typedef _WxDataFormatConstructorFromId = Pointer Function( Pointer<Utf8>  );
+late _WxDataFormatConstructorFromId _wxDataFormatConstructorFromId;
 typedef _WxDataFormatGetIdNative = Pointer<Utf8> Function( Pointer  );
 typedef _WxDataFormatGetId = Pointer<Utf8> Function( Pointer  );
 late _WxDataFormatGetId _wxDataFormatGetId;
@@ -30,6 +33,12 @@ class WxDataFormat extends WxClass {
   }
   WxDataFormat.fromHandle( Pointer handle ) : super._defaultConstructor() {
     nativeHandle = handle;
+    attachFinalizer();
+  }
+  WxDataFormat.fromId( String id ) : super._defaultConstructor() {
+    final idUtf8 = id.toNativeUtf8();
+    nativeHandle = _wxDataFormatConstructorFromId( idUtf8 );
+    malloc.free( idUtf8 );
     attachFinalizer();
   }
 
@@ -97,6 +106,10 @@ typedef _WxDataObjectIsSupportedNative = Bool Function( Pointer, Pointer, Int32 
 typedef _WxDataObjectIsSupported = bool Function( Pointer, Pointer, int  );
 late _WxDataObjectIsSupported _wxDataObjectIsSupported;
 
+typedef _WxDataObjectGetPreferredFormatNative = Pointer Function( Pointer, Int32  );
+typedef _WxDataObjectGetPreferredFormat = Pointer Function( Pointer, int  );
+late _WxDataObjectGetPreferredFormat _wxDataObjectGetPreferredFormat;
+
 /// # Constants
 /// | constant | meaning |
 /// | -------- | -------- |
@@ -141,7 +154,7 @@ class WxDataObject extends WxClass {
 
   bool setData( WxDataFormat format, Uint8List data )
   {
-    final size = data.buffer.lengthInBytes;
+    final size = data.lengthInBytes;
     final Pointer<Uint8> ptr = calloc<Uint8>(size);
     ptr.asTypedList(size).setAll(0, List<int>.from(data));
     final res = _setData( format, size, ptr );
@@ -163,6 +176,11 @@ class WxDataObject extends WxClass {
 
   bool isSupported( WxDataFormat format, { int direction = wxDATAOBJECT_DIR_GET } ) {
     return _wxDataObjectIsSupported( nativeHandle, format.nativeHandle, direction );
+  }
+
+  WxDataFormat getPreferredFormat( { int direction = wxDATAOBJECT_DIR_GET } ) {
+    final returnedNativeHandle = _wxDataObjectGetPreferredFormat( nativeHandle, direction );
+    return WxDataFormat.fromHandle( returnedNativeHandle );
   }
 }
 
@@ -278,6 +296,134 @@ class WxBitmapDataObject extends WxDataObject {
     final returnedNativeHandle = _wxBitmapDataObjectGetBitmap( nativeHandle  );
     if (returnedNativeHandle == nullptr) return null;
     return WxBitmap.fromHandle( returnedNativeHandle );
+  }
+}
+
+// ------------------------- wxCustomDataObject ----------------------
+
+typedef _WxCustomDataObjectConstructorNative = Pointer Function( Pointer  );
+typedef _WxCustomDataObjectConstructor = Pointer Function( Pointer  );
+late _WxCustomDataObjectConstructor _wxCustomDataObjectConstructor;
+
+typedef _WxCustomDataObjectGetFormatNative = Pointer Function( Pointer  );
+typedef _WxCustomDataObjectGetFormat = Pointer Function( Pointer  );
+late _WxCustomDataObjectGetFormat _wxCustomDataObjectGetFormat;
+
+typedef _WxCustomDataObjectGetSizeNative = Int32 Function( Pointer  );
+typedef _WxCustomDataObjectGetSize = int Function( Pointer  );
+late _WxCustomDataObjectGetSize _wxCustomDataObjectGetSize;
+
+class WxCustomDataObject extends WxDataObject {
+  WxCustomDataObject( WxDataFormat format ) : super._defaultConstructor() {
+    nativeHandle = _wxCustomDataObjectConstructor( format.nativeHandle );
+    attachFinalizer();
+  }
+  WxCustomDataObject.fromHandle( Pointer handle ) : super._defaultConstructor() {
+    nativeHandle = handle;
+    ownsHandle = false;
+  }
+  void setCustomData( Uint8List data ) {
+    setData( getFormat(), data );
+  }
+
+  Uint8List getCustomData( ) {
+    return getData( getFormat() ) ?? Uint8List( 0 );
+  }
+
+  WxDataFormat getFormat( ) {
+    final returnedNativeHandle = _wxCustomDataObjectGetFormat( nativeHandle  );
+    return WxDataFormat.fromHandle( returnedNativeHandle );
+  }
+
+  int getSize( ) {
+    return _wxCustomDataObjectGetSize( nativeHandle  );
+  }
+}
+
+// ------------------------- wxHTMLDataObject ----------------------
+
+typedef _WxHTMLDataObjectConstructorNative = Pointer Function( Pointer<Utf8>  );
+typedef _WxHTMLDataObjectConstructor = Pointer Function( Pointer<Utf8>  );
+late _WxHTMLDataObjectConstructor _wxHTMLDataObjectConstructor;
+
+typedef _WxHTMLDataObjectSetHTMLNative = Void Function( Pointer, Pointer<Utf8>  );
+typedef _WxHTMLDataObjectSetHTML = void Function( Pointer, Pointer<Utf8>  );
+late _WxHTMLDataObjectSetHTML _wxHTMLDataObjectSetHTML;
+
+typedef _WxHTMLDataObjectGetHTMLNative = Pointer<Utf8> Function( Pointer  );
+typedef _WxHTMLDataObjectGetHTML = Pointer<Utf8> Function( Pointer  );
+late _WxHTMLDataObjectGetHTML _wxHTMLDataObjectGetHTML;
+
+class WxHTMLDataObject extends WxDataObject {
+  WxHTMLDataObject( String html ) : super._defaultConstructor() {
+    final htmlUtf8 = html.toNativeUtf8();
+    nativeHandle = _wxHTMLDataObjectConstructor( htmlUtf8 );
+    malloc.free( htmlUtf8 );
+    attachFinalizer();
+  }
+  WxHTMLDataObject.fromHandle( Pointer handle ) : super._defaultConstructor() {
+    nativeHandle = handle;
+    ownsHandle = false;
+  }
+
+  void setHTML( String html ) {
+    final htmlUtf8 = html.toNativeUtf8();
+    _wxHTMLDataObjectSetHTML( nativeHandle, htmlUtf8 );
+    malloc.free( htmlUtf8 );
+  }
+
+  String getHTML( ) {
+    Pointer<Utf8> ptrReturn = _wxHTMLDataObjectGetHTML( nativeHandle  );
+    final String textReturn = ptrReturn.toDartString();
+    malloc.free( ptrReturn );
+    return textReturn;
+  }
+}
+
+// ------------------------- wxDataObjectComposite ----------------------
+
+typedef _WxDataObjectCompositeConstructorNative = Pointer Function(  );
+typedef _WxDataObjectCompositeConstructor = Pointer Function(  );
+late _WxDataObjectCompositeConstructor _wxDataObjectCompositeConstructor;
+
+typedef _WxDataObjectComposite_addNative = Void Function( Pointer, Pointer, Bool  );
+typedef _WxDataObjectComposite_add = void Function( Pointer, Pointer, bool  );
+late _WxDataObjectComposite_add _wxDataObjectComposite_add;
+
+typedef _WxDataObjectCompositeGetReceivedFormatNative = Pointer Function( Pointer  );
+typedef _WxDataObjectCompositeGetReceivedFormat = Pointer Function( Pointer  );
+late _WxDataObjectCompositeGetReceivedFormat _wxDataObjectCompositeGetReceivedFormat;
+
+class WxDataObjectComposite extends WxDataObject {
+  WxDataObjectComposite( ) : super._defaultConstructor() {
+    nativeHandle = _wxDataObjectCompositeConstructor(  );
+    attachFinalizer();
+  }
+  WxDataObjectComposite.fromHandle( Pointer handle ) : super._defaultConstructor() {
+    nativeHandle = handle;
+    ownsHandle = false;
+  }
+  final List<WxDataObject> _objects = [];
+
+  void add( WxDataObject object, { bool preferred = false } ) {
+    _objects.add( object );
+    _add( object, preferred );
+  }
+
+  WxDataObject? getObject( WxDataFormat format, { int direction = wxDATAOBJECT_DIR_GET } ) {
+    for (final object in _objects) {
+      if (object.isSupported( format, direction: direction )) return object;
+    }
+    return null;
+  }
+
+  void _add( WxDataObject object, bool preferred ) {
+    _wxDataObjectComposite_add( nativeHandle, object.nativeHandle, preferred );
+  }
+
+  WxDataFormat getReceivedFormat( ) {
+    final returnedNativeHandle = _wxDataObjectCompositeGetReceivedFormat( nativeHandle  );
+    return WxDataFormat.fromHandle( returnedNativeHandle );
   }
 }
 
@@ -885,6 +1031,9 @@ void setupWxMisc( DynamicLibrary dylib )
   final wxDataFormatConstructorPtr = dylib.lookup <NativeFunction<_WxDataFormatConstructorNative>>('wxDataFormatConstructor');
   _wxDataFormatConstructor = wxDataFormatConstructorPtr.asFunction<_WxDataFormatConstructor>();
 
+  final wxDataFormatConstructorFromIdPtr = dylib.lookup <NativeFunction<_WxDataFormatConstructorFromIdNative>>('wxDataFormatConstructorFromId');
+  _wxDataFormatConstructorFromId = wxDataFormatConstructorFromIdPtr.asFunction<_WxDataFormatConstructorFromId>();
+
   final wxDataFormatGetIdPtr = dylib.lookup <NativeFunction<_WxDataFormatGetIdNative>>('wxDataFormatGetId');
   _wxDataFormatGetId = wxDataFormatGetIdPtr.asFunction<_WxDataFormatGetId>();
 
@@ -915,6 +1064,9 @@ void setupWxMisc( DynamicLibrary dylib )
 
   final wxDataObjectIsSupportedPtr = dylib.lookup <NativeFunction<_WxDataObjectIsSupportedNative>>('wxDataObjectIsSupported');
   _wxDataObjectIsSupported = wxDataObjectIsSupportedPtr.asFunction<_WxDataObjectIsSupported>();
+
+  final wxDataObjectGetPreferredFormatPtr = dylib.lookup <NativeFunction<_WxDataObjectGetPreferredFormatNative>>('wxDataObjectGetPreferredFormat');
+  _wxDataObjectGetPreferredFormat = wxDataObjectGetPreferredFormatPtr.asFunction<_WxDataObjectGetPreferredFormat>();
 
   // ------------------------- wxTextDataObject ----------------------
 
@@ -948,6 +1100,39 @@ void setupWxMisc( DynamicLibrary dylib )
 
   final wxBitmapDataObjectGetBitmapPtr = dylib.lookup <NativeFunction<_WxBitmapDataObjectGetBitmapNative>>('wxBitmapDataObjectGetBitmap');
   _wxBitmapDataObjectGetBitmap = wxBitmapDataObjectGetBitmapPtr.asFunction<_WxBitmapDataObjectGetBitmap>();
+
+  // ------------------------- wxCustomDataObject ----------------------
+
+  final wxCustomDataObjectConstructorPtr = dylib.lookup <NativeFunction<_WxCustomDataObjectConstructorNative>>('wxCustomDataObjectConstructor');
+  _wxCustomDataObjectConstructor = wxCustomDataObjectConstructorPtr.asFunction<_WxCustomDataObjectConstructor>();
+
+  final wxCustomDataObjectGetFormatPtr = dylib.lookup <NativeFunction<_WxCustomDataObjectGetFormatNative>>('wxCustomDataObjectGetFormat');
+  _wxCustomDataObjectGetFormat = wxCustomDataObjectGetFormatPtr.asFunction<_WxCustomDataObjectGetFormat>();
+
+  final wxCustomDataObjectGetSizePtr = dylib.lookup <NativeFunction<_WxCustomDataObjectGetSizeNative>>('wxCustomDataObjectGetSize');
+  _wxCustomDataObjectGetSize = wxCustomDataObjectGetSizePtr.asFunction<_WxCustomDataObjectGetSize>();
+
+  // ------------------------- wxHTMLDataObject ----------------------
+
+  final wxHTMLDataObjectConstructorPtr = dylib.lookup <NativeFunction<_WxHTMLDataObjectConstructorNative>>('wxHTMLDataObjectConstructor');
+  _wxHTMLDataObjectConstructor = wxHTMLDataObjectConstructorPtr.asFunction<_WxHTMLDataObjectConstructor>();
+
+  final wxHTMLDataObjectSetHTMLPtr = dylib.lookup <NativeFunction<_WxHTMLDataObjectSetHTMLNative>>('wxHTMLDataObjectSetHTML');
+  _wxHTMLDataObjectSetHTML = wxHTMLDataObjectSetHTMLPtr.asFunction<_WxHTMLDataObjectSetHTML>();
+
+  final wxHTMLDataObjectGetHTMLPtr = dylib.lookup <NativeFunction<_WxHTMLDataObjectGetHTMLNative>>('wxHTMLDataObjectGetHTML');
+  _wxHTMLDataObjectGetHTML = wxHTMLDataObjectGetHTMLPtr.asFunction<_WxHTMLDataObjectGetHTML>();
+
+  // ------------------------- wxDataObjectComposite ----------------------
+
+  final wxDataObjectCompositeConstructorPtr = dylib.lookup <NativeFunction<_WxDataObjectCompositeConstructorNative>>('wxDataObjectCompositeConstructor');
+  _wxDataObjectCompositeConstructor = wxDataObjectCompositeConstructorPtr.asFunction<_WxDataObjectCompositeConstructor>();
+
+  final wxDataObjectComposite_addPtr = dylib.lookup <NativeFunction<_WxDataObjectComposite_addNative>>('wxDataObjectComposite_add');
+  _wxDataObjectComposite_add = wxDataObjectComposite_addPtr.asFunction<_WxDataObjectComposite_add>();
+
+  final wxDataObjectCompositeGetReceivedFormatPtr = dylib.lookup <NativeFunction<_WxDataObjectCompositeGetReceivedFormatNative>>('wxDataObjectCompositeGetReceivedFormat');
+  _wxDataObjectCompositeGetReceivedFormat = wxDataObjectCompositeGetReceivedFormatPtr.asFunction<_WxDataObjectCompositeGetReceivedFormat>();
 
   // ------------------------- wxDropSource ----------------------
 

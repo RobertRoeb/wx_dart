@@ -21,6 +21,10 @@ part of '../../wx_dart.dart';
 /// and a bitmap from other apps into a [WxDropTarget] holding a [WxTextDataObject]
 /// or a [WxBitmapDataObject].
 /// 
+/// To accept more than one format, use a [WxDataObjectComposite]; its
+/// [WxDataObjectComposite.getReceivedFormat] tells after [getData] which one
+/// it was.
+/// 
 /// While the wxWidgets C++ library uses overloaded functions,
 /// wxDart uses events as the main interface for [WxDropTarget]. 
 /// 
@@ -116,17 +120,7 @@ class WxDropTarget extends WxClass {
   /// called from with bindDragDrop(). See example.
   bool getData( )
   {
-    // TODO: what if a non-preferred format was negotiated
-    final format = _dataObject.getPreferredFormat();
-
-    if (_receivedDataObject != null) {
-      final dataReceived = _receivedDataObject!.getData( format );
-      if (dataReceived != null) {
-        _dataObject.setData( format, dataReceived );
-        return true;
-      }
-    }
-    return false;
+    return _wxTransferData( _dataObject, _receivedDataObject );
   }
 
 /// Sets the default drop action, defaults to wxDRAG_COPY_ONLY.

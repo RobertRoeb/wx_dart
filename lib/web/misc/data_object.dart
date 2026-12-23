@@ -23,10 +23,12 @@ part of '../../wx_dart.dart';
 /// | wxDF_UNICODETEXT | Text |
 /// | wxDF_BITMAP | Bitmap |
 /// | wxDF_PNG | PNG Image |
+/// | wxDF_HTML | Formatted text as HTML |
 /// | wxDF_FILENAME | Filename(s) from dropping |
-/// | wxDF_PRIVATE | Custom or private data |
+/// | wxDF_PRIVATE | Custom or private data, see [WxDataFormat.fromId] |
 
 class WxDataFormat extends WxClass {
+  /// Creates one of the standard formats, see the table above
   WxDataFormat( int type ) {
     switch (type) {
       case wxDF_TEXT: 
@@ -51,10 +53,39 @@ class WxDataFormat extends WxClass {
         return;
       case wxDF_PRIVATE:
         _type = wxDF_PRIVATE;
-        _id = "text/plain";
+        _id = "application/octet-stream";
+        return;
+      case wxDF_HTML:
+        _type = wxDF_HTML;
+        _id = "text/html";
         return;
     }
     _type = wxDF_INVALID;
+  }
+
+  /// Creates a format from its name: a format of the application, for which
+  /// a name with the domain of the author is recommended
+  /// ("org.example.myapp.drawing"), or a format of the system.
+  ///
+  /// The type of the format is wxDF_PRIVATE, unless [id] is the name of one of
+  /// the standard formats. For these, use [WxDataFormat.new] instead: their
+  /// names depend on the system in wxDart Native.
+  ///
+  /// The names of the formats of the system differ. Rich text (RTF), for
+  /// example, is "public.rtf" on macOS and iOS, "Rich Text Format" on Windows,
+  /// and "text/rtf" on Linux and in browsers.
+  ///
+  /// In wxWidgets this is another constructor of wxDataFormat.
+  WxDataFormat.fromId( String id ) {
+    _id = id;
+    _type = switch (id) {
+      "" => wxDF_INVALID,
+      "text/plain" => wxDF_UNICODETEXT,
+      "text/html" => wxDF_HTML,
+      "text/uri-list" => wxDF_FILENAME,
+      "image/png" => wxDF_BITMAP,
+      _ => wxDF_PRIVATE
+    };
   }
 
   String _id = "";
@@ -84,7 +115,9 @@ const int wxDATAOBJECT_DIR_BOTH = 2;
 /// and clipboard operations.
 /// 
 /// The class can hold multiple formats. See concrete implementations
-/// [WxTextDataObject], [WxBitmapDataObject] and [WxFileDataObject].
+/// [WxTextDataObject], [WxHTMLDataObject], [WxBitmapDataObject],
+/// [WxFileDataObject] and [WxCustomDataObject] for a format of your own.
+/// [WxDataObjectComposite] combines several of them.
 /// 
 /// # Constants
 /// | constant | meaning |
@@ -93,7 +126,7 @@ const int wxDATAOBJECT_DIR_BOTH = 2;
 /// | wxDATAOBJECT_DIR_SET | 1 |
 /// | wxDATAOBJECT_DIR_BOTH | 2 |
 ///
-/// To be used with [WxDropSource], [WxDropTarget]
+/// To be used with [WxClipboard], [WxDropSource], [WxDropTarget]
 
 abstract class WxDataObject extends WxClass {
 
@@ -133,6 +166,12 @@ abstract class WxDataObject extends WxClass {
     setData( format, data );
     return true;
   }
+
+  // The object that holds the data in format (WxDataObjectComposite)
+  WxDataObject _objectFor( WxDataFormat format ) => this;
+
+  // Data in format that getData() does not have yet: null if there is none
+  Future<Uint8List?>? _pendingData( WxDataFormat format ) => null;
 }
 
 // ------------------------- WxTextDataObject ----------------------
@@ -253,17 +292,6 @@ class WxFileDataObject extends WxDataObject {
     return _filenames;
   }
 
-  int _getPosOfCRLFOrEnd( Uint8List data, int start ) {
-    int pos = start;
-    for (; pos < data.buffer.lengthInBytes-1; pos++) {
-      if ((data[pos] == 13) && (pos < data.buffer.lengthInBytes-1) && (data[pos+1] == 10)) {
-        return pos;
-      }
-    }
- 
-    return pos == start ? -1 : pos+1;
-  }
-
   /// Sets raw data in "text/uri-list" format and converts is to a list of file URIs
   @override
   void setData( WxDataFormat format, Uint8List data )
@@ -273,15 +301,8 @@ class WxFileDataObject extends WxDataObject {
       wxLogError( "Wrong data transferred to WxFileDataObject (${format.getId()})." );
       return;
     }
-    final utf8Decoder = utf8.decoder;
-    int start = 0;
-    int end = _getPosOfCRLFOrEnd( data, start );
-    while (end != -1) {
-      final uri = utf8Decoder.convert( data, start, end );
-      _filenames.add( uri );
-      start = end+2;
-      end = _getPosOfCRLFOrEnd( data, start );
-    }
+    _filenames = utf8.decode( data, allowMalformed: true ).split( '\n' )
+        .map( (line) => line.trim() ).where( (line) => line.isNotEmpty ).toList();
   }
 
   /// Returns the file URIs to the "text/uri-list" format
@@ -291,34 +312,7 @@ class WxFileDataObject extends WxDataObject {
       wxLogError( "Wrong data format request." );
       return null;
     }
-    late Uint8List data;
-    int size = 0;
-    final utf8Encoder = utf8.encoder;
-    for (int i = 0; i < _filenames.length; i++) {
-      final fileData = utf8Encoder.convert( _filenames[i] );
-      if (size > 0) {
-        final newData = Uint8List( size + 2 + fileData.buffer.lengthInBytes );
-        int pos = 0;
-        for ( ; pos < size; pos++) {
-          newData[pos] = data[pos];
-        }
-        newData[pos] = 13;
-        pos++;
-        newData[pos] = 10;
-        pos++;
-        int filePos = 0;
-        for ( ; pos < size + 2 + fileData.buffer.lengthInBytes; pos++) {
-          newData[pos] = fileData[filePos];
-          filePos++;
-        }
-        data = newData;
-        size = data.buffer.lengthInBytes;
-      } else {
-        data = fileData;
-        size = data.buffer.lengthInBytes;
-      }
-    }
-    return data;
+    return utf8.encode( _filenames.join( '\r\n' ) );
   }
 
   /// Returns WxDataFormat( wxDF_FILENAME )

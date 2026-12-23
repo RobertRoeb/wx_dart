@@ -27,8 +27,9 @@ WxClipboard wxGetClipboard() => _theClipboard ??= WxClipboard._();
 /// The clipboard of the system, for data exchange with other applications
 /// and within the application (cut, copy and paste).
 ///
-/// Data goes in and out as [WxDataObject]s, such as [WxTextDataObject] and
-/// [WxBitmapDataObject]. The clipboard is opened before and closed after
+/// Data goes in and out as [WxDataObject]s, such as [WxTextDataObject],
+/// [WxHTMLDataObject], [WxBitmapDataObject] and [WxCustomDataObject], or
+/// several of them in a [WxDataObjectComposite]. The clipboard is opened before and closed after
 /// use; [setData] copies the data, so the data object may change or go
 /// afterwards.
 ///
@@ -59,21 +60,26 @@ WxClipboard wxGetClipboard() => _theClipboard ??= WxClipboard._();
 /// | Port | Formats on the system clipboard |
 /// | --- | --- |
 /// | wxDart Native | all of wxWidgets |
-/// | wxDart Web | text, PNG bitmaps (where the browser supports `ClipboardItem`) |
+/// | wxDart Web | text, HTML, PNG bitmaps (where the browser supports `ClipboardItem`), custom formats between pages in the same browser |
 /// | wxDart Flutter | text |
 ///
-/// Other formats (a bitmap in Flutter, private formats) are kept within
-/// the application: [getDataAsync] returns them as long as the text on the
-/// system clipboard is still the one put there with them.
+/// Other formats (everything but text in Flutter) are kept within the
+/// application: [getDataAsync] returns them as long as the text on the system
+/// clipboard is still the one put there with them.
+///
+/// Custom formats in browsers: together with a bitmap only browsers with "web
+/// custom formats" (Chromium) take them. A browser does not pass them to
+/// other programs. In the other direction, a page may get "text/rtf" from a
+/// word processor, depending on the browser.
 class WxClipboard extends WxObject {
   WxClipboard._();
 
   bool _opened = false;
 
   // The data the application put on the clipboard last: its bytes by
-  // format type, and its text (to see whether the system clipboard still
-  // holds it).
-  Map<int, Uint8List>? _own;
+  // the id of the format, and its text (to see whether the system clipboard
+  // still holds it).
+  Map<String, Uint8List>? _own;
   String? _ownText;
 
   // ---- Opening and closing ----
@@ -105,16 +111,21 @@ class WxClipboard extends WxObject {
       wxLogError('WxClipboard.setData: the clipboard is not open');
       return false;
     }
-    final Map<int, Uint8List> own = <int, Uint8List>{};
+    final Map<String, Uint8List> own = <String, Uint8List>{};
     for (final WxDataFormat format in data.getFormats(direction: wxDATAOBJECT_DIR_GET)) {
       final Uint8List? bytes = data.getData(format);
-      if (bytes != null) own[format.getType()] = bytes;
+      if (bytes != null) {
+        own.putIfAbsent(format.getId(), () => bytes);
+      } else {
+        // not ready yet (wxDart Flutter converts a bitmap asynchronously)
+        unawaited(data._objectFor(format)._pendingData(format)?.then((Uint8List? bytes) {
+          if (bytes != null) own.putIfAbsent(format.getId(), () => bytes);
+        }));
+      }
     }
-    final Uint8List? textBytes = own[wxDF_UNICODETEXT] ?? own[wxDF_TEXT];
-    final String? text = textBytes == null ? null : utf8.decode(textBytes, allowMalformed: true);
     _own = own;
-    _ownText = text;
-    _wxWriteSystemClipboard(text, own[wxDF_BITMAP]);
+    _ownText = _textIn(own);
+    _wxWriteSystemClipboard(own);
     return true;
   }
 
@@ -122,7 +133,7 @@ class WxClipboard extends WxObject {
   void clear() {
     _own = null;
     _ownText = null;
-    _wxWriteSystemClipboard('', null);
+    _wxWriteSystemClipboard(const <String, Uint8List>{});
   }
 
   // ---- Reading ----
@@ -135,16 +146,8 @@ class WxClipboard extends WxObject {
   /// itself with [setData], whether or not another application has
   /// replaced it since. Use [getDataAsync].
   bool getData(WxDataObject data) {
-    final Map<int, Uint8List>? own = _own;
-    if (own == null) return false;
-    for (final WxDataFormat format in data.getFormats(direction: wxDATAOBJECT_DIR_SET)) {
-      final Uint8List? bytes = own[format.getType()] ?? _textOf(own, format);
-      if (bytes != null) {
-        data.setData(format, bytes);
-        return true;
-      }
-    }
-    return false;
+    final Map<String, Uint8List>? own = _own;
+    return own != null && _receive(data, own);
   }
 
   /// Fills [data] from the clipboard in a format it takes; completes with
@@ -153,20 +156,20 @@ class WxClipboard extends WxObject {
   /// click); the browser may ask for permission and completes with false
   /// if it is refused.
   Future<bool> getDataAsync(WxDataObject data) async {
-    final ({String? text, Uint8List? png}) system = await _wxReadSystemClipboard();
+    final Map<String, Uint8List> system = await _wxReadSystemClipboard(<String>[
+      for (final WxDataFormat format in _wxFormatsToReceive(data)) format.getId()
+    ]);
     // the system clipboard still holds the application's own data (as
     // far as can be seen): its other formats are valid too
-    final Map<int, Uint8List>? own = _own != null && system.text == _ownText ? _own : null;
-    for (final WxDataFormat format in data.getFormats(direction: wxDATAOBJECT_DIR_SET)) {
-      final int type = format.getType();
-      Uint8List? bytes;
-      if (type == wxDF_TEXT || type == wxDF_UNICODETEXT) {
-        final String? text = system.text;
-        if (text != null) bytes = utf8.encode(text);
-      } else if (type == wxDF_BITMAP) {
-        bytes = system.png;
-      }
-      bytes ??= own?[type];
+    final Map<String, Uint8List>? own = _own;
+    final bool isOwn = own != null && _textIn(system) == _ownText && system.keys.every(own.containsKey);
+    return _receive(data, <String, Uint8List>{if (isOwn) ...own, ...system});
+  }
+
+  // Passes the first format that data takes to it
+  static bool _receive(WxDataObject data, Map<String, Uint8List> from) {
+    for (final WxDataFormat format in _wxFormatsToReceive(data)) {
+      final Uint8List? bytes = from[format.getId()];
       if (bytes != null) {
         data.setData(format, bytes);
         return true;
@@ -180,14 +183,12 @@ class WxClipboard extends WxObject {
   /// wxDart Web and Flutter: only whether the data the application put
   /// there itself with [setData] has [format] (see [getData]).
   bool isSupported(WxDataFormat format) {
-    final Map<int, Uint8List>? own = _own;
-    return own != null && (own.containsKey(format.getType()) || _textOf(own, format) != null);
+    return _own?.containsKey(format.getId()) ?? false;
   }
 
-  // Text asked for as wxDF_TEXT or wxDF_UNICODETEXT: both are the same.
-  static Uint8List? _textOf(Map<int, Uint8List> own, WxDataFormat format) {
-    final int type = format.getType();
-    if (type != wxDF_TEXT && type != wxDF_UNICODETEXT) return null;
-    return own[wxDF_UNICODETEXT] ?? own[wxDF_TEXT];
+  // The text in the data by format id, null if there is none or it is empty
+  static String? _textIn(Map<String, Uint8List> data) {
+    final Uint8List? bytes = data['text/plain'];
+    return bytes == null || bytes.isEmpty ? null : utf8.decode(bytes, allowMalformed: true);
   }
 }

@@ -9,17 +9,50 @@ part of '../../wx_dart.dart';
 
 // ------------------------- system clipboard ----------------------
 
-// The system clipboard of wxDart Web for WxClipboard: text and PNG images
-// through the asynchronous Clipboard API of the browser (wxc.js).
+// The system clipboard of wxDart Web for WxClipboard: text, HTML, PNG images
+// and custom formats through the copy and paste events or the asynchronous
+// Clipboard API of the browser (wxc.js).
 
-void _wxWriteSystemClipboard(String? text, Uint8List? png) {
+const Set<String> _wxBrowserFormats = <String>{'text/plain', 'text/html', 'image/png'};
+
+// The data by format id
+void _wxWriteSystemClipboard(Map<String, Uint8List> data) {
+  String? string(String id) {
+    final Uint8List? bytes = data[id];
+    return bytes == null ? null : utf8.decode(bytes, allowMalformed: true);
+  }
+
+  final List<String> custom = <String>[
+    for (final String id in data.keys)
+      if (!_wxBrowserFormats.contains(id)) id
+  ];
   // started synchronously, still in the user's gesture, as browsers want
-  unawaited(_jsClipboardWrite(text, png?.toJS).toDart.then((JSBoolean ok) {
+  unawaited(_jsClipboardWrite(string('text/plain'), string('text/html'), data['image/png']?.toJS,
+          <JSString>[for (final String id in custom) id.toJS].toJS,
+          <JSUint8Array>[for (final String id in custom) data[id]!.toJS].toJS)
+      .toDart
+      .then((JSBoolean ok) {
     if (!ok.toDart) wxLogError('WxClipboard: the browser refused to write the clipboard');
   }));
 }
 
-Future<({String? text, Uint8List? png})> _wxReadSystemClipboard() async {
-  final _JsClipboardContent content = await _jsClipboardRead().toDart;
-  return (text: content.text, png: content.png?.toDart);
+// ids: the formats wanted
+Future<Map<String, Uint8List>> _wxReadSystemClipboard(List<String> ids) async {
+  final List<String> custom = <String>[
+    for (final String id in ids)
+      if (!_wxBrowserFormats.contains(id)) id
+  ];
+  final _JsClipboardContent content =
+      await _jsClipboardRead(<JSString>[for (final String id in custom) id.toJS].toJS).toDart;
+  final String? text = content.text;
+  final String? html = content.html;
+  final Uint8List? png = content.png?.toDart;
+  final List<JSUint8Array?> data = content.data.toDart;
+  return <String, Uint8List>{
+    if (text != null && text.isNotEmpty) 'text/plain': utf8.encode(text),
+    if (html != null && html.isNotEmpty) 'text/html': utf8.encode(html),
+    'image/png': ?png,
+    for (int i = 0; i < custom.length; i++)
+      if (data[i] != null) custom[i]: data[i]!.toDart,
+  };
 }

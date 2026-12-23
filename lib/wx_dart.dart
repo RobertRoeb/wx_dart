@@ -90,6 +90,7 @@ part 'flutter/misc/drop_target.dart';
 part 'flutter/misc/text_input_connection.dart';
 part 'flutter/misc/clipboard.dart';
 part 'common_non_native/misc/clipboard.dart';
+part 'common_non_native/misc/data_object.dart';
 
 part 'flutter/windows/window.dart';
 part 'flutter/windows/panel.dart';

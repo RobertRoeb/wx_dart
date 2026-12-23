@@ -1646,7 +1646,7 @@ class WxStatusBar extends WxControl {
       setStatusWidths( List<int>.generate( getFieldsCount(), (i) => i < widths.length ? widths[i] : -1 ) );
     }
   }
-  
+
   void setStatusText( String text, { int index = 0 } ) {
     final textUtf8 = text.toNativeUtf8();
     _wxStatusBarSetStatusText( nativeHandle, textUtf8, index );

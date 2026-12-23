@@ -181,8 +181,7 @@ class WxDropSource extends WxClass {
 
   bool _accepts( WxWindow? win ) {
     if (win == null || win._dropTarget == null) return false;
-    final format = win._dropTarget!._dataObject.getPreferredFormat();
-    return _dataObject.isSupported( format );
+    return _wxCommonFormat( win._dropTarget!._dataObject, _dataObject ) != null;
   }
 
   void _sendLeave() {

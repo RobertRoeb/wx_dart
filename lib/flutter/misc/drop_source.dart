@@ -201,9 +201,7 @@ class WxDropSource extends WxClass {
       if (winUnderMouse != null) {
         if (winUnderMouse._dropTarget != null) {
           final target = winUnderMouse._dropTarget!;
-          // for (int i = 0; i < _data.getFormatCount(); i++)
-          final format = target._dataObject.getPreferredFormat();
-          if (_dataObject.isSupported(format)) {
+          if (_wxCommonFormat( target._dataObject, _dataObject ) != null) {
             if (_oldWindowUnterMouse == null) {
               final dropEvent = WxDropEvent( wxGetDropEnterEventType(), winUnderMouse.getId() );
               dropEvent.setEventObject( winUnderMouse );
@@ -242,9 +240,7 @@ class WxDropSource extends WxClass {
       if (winUnderMouse != null) {
         if (winUnderMouse._dropTarget != null) {
           final target = winUnderMouse._dropTarget!;
-          // for (int i = 0; i < _data.getFormatCount(); i++)
-          final format = target._dataObject.getPreferredFormat();
-          if (_dataObject.isSupported(format)) {
+          if (_wxCommonFormat( target._dataObject, _dataObject ) != null) {
             final dropEvent = WxDropEvent( wxGetDropDropEventType(), winUnderMouse.getId() );
             dropEvent.setEventObject( winUnderMouse );
             winUnderMouse.processEvent( dropEvent );

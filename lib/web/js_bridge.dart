@@ -174,6 +174,11 @@ extension type _JsEvent._(JSObject _) implements JSObject {
   external bool get start;
   external bool get end;
   external JSArray<_JsFile>? get files;
+  /// dnddrop: HTML, the types as for dndover, the custom formats
+  external String get html;
+  external String get types;
+  external JSArray<JSString> get customIds;
+  external JSArray<JSString> get customData;
 }
 
 /// A file dropped from outside the app (HTML5 drag and drop)
@@ -609,14 +614,18 @@ external JSPromise<JSBoolean> _jsAddFont(String family, JSUint8Array data, int w
 
 extension type _JsClipboardContent._(JSObject _) implements JSObject {
   external String? get text;
+  external String? get html;
   external JSUint8Array? get png;
+  /// the custom formats asked for, null where not there
+  external JSArray<JSUint8Array?> get data;
 }
 
 @JS('wxc.clipboardWrite')
-external JSPromise<JSBoolean> _jsClipboardWrite(String? text, JSUint8Array? png);
+external JSPromise<JSBoolean> _jsClipboardWrite(
+    String? text, String? html, JSUint8Array? png, JSArray<JSString> ids, JSArray<JSUint8Array> data);
 
 @JS('wxc.clipboardRead')
-external JSPromise<_JsClipboardContent> _jsClipboardRead();
+external JSPromise<_JsClipboardContent> _jsClipboardRead(JSArray<JSString> ids);
 
 // ------------------------- drag and drop ----------------------
 
