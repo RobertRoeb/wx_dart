@@ -278,7 +278,7 @@ class WxAdaptiveFrame extends WxFrame {
   @override
   void _updateChrome() {
     final touch = _touchMode ?? false;
-    _jsFrameChrome( _handle, _isSecondary && isShown(), touch && _hasDrawer, getTitle() );
+    _jsFrameChrome( _handle, _isSecondary && isShown(), touch && _hasDrawer, getTitle(), _backHeader );
   }
 
   /// Applies touch or desktop mode

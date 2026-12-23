@@ -115,6 +115,7 @@ const int wxINFOBAR_FLOATING = 2;
 /// * [enableMaximizeButton]
 /// * [enableMinimizeButton]
 /// * [enableFullScreenView]
+/// * [enableBackHeader]
 /// 
 ///  Position, sizing and hints
 /// * [setSize]
@@ -268,6 +269,13 @@ class WxFrame extends WxTopLevelWindow {
     _statusBar?.setStatusWidths( widths );
   }
 
+  /// Whether a secondary frame without an app bar and a tool bar gets a
+  /// header with a back arrow and its title in wxDart Web (the default).
+  ///
+  /// Has no effect in wxDart Flutter and wxDart Native, which have no such
+  /// header.
+  void enableBackHeader( { bool enable = true } ) {
+  }
 
   /// Sets the menu bar of the frame
   void setMenuBar( WxMenuBar menubar ) {

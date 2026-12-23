@@ -394,7 +394,7 @@ external void _jsAttachToolBar(int frameId, int toolbarId);
 // ---------------- mobile: frames, app bar, drawer
 
 @JS('wxc.frameChrome')
-external void _jsFrameChrome(int frameId, bool back, bool menu, String title);
+external void _jsFrameChrome(int frameId, bool back, bool menu, String title, bool header);
 
 @JS('wxc.frameHistory')
 external void _jsFrameHistory(int frameId, bool on);

@@ -897,3 +897,9 @@ Future<int> wxExportDocument( WxWindow? parent, Uint8List data, String fileName,
   });
   return result;
 }
+
+// only wxDart Web has this header
+extension WxFrameBackHeader on WxFrame {
+  void enableBackHeader( { bool enable = true } ) {
+  }
+}

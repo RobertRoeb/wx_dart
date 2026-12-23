@@ -158,6 +158,7 @@ class WxFrame extends WxTopLevelWindow {
   /// tool bar or a header with its title, like a page of a smartphone app.
   /// The arrow, the back button of the browser and the back gesture of a
   /// phone close the frame (with a [WxCloseEvent] that can be vetoed).
+  /// See [enableBackHeader] for a frame without that header.
   @override
   void show({bool show = true}) {
     super.show(show: show);
@@ -171,9 +172,32 @@ class WxFrame extends WxTopLevelWindow {
     _updateChrome();
   }
 
+  bool _backHeader = true;
+
+  /// Whether a secondary frame without an app bar and a tool bar gets a
+  /// header with a back arrow and its title (the default).
+  ///
+  /// Turn it off for a frame with its own way back, e.g. one with a ribbon
+  /// whose File page has a Close command. The back button of the browser
+  /// and the back gesture of a phone still close the frame.
+  ///
+  /// The header only exists in wxDart Web; this has no effect in wxDart
+  /// Flutter and wxDart Native.
+  ///
+  /// ```dart
+  /// final frame = MyRibbonFrame( null );
+  /// frame.enableBackHeader( enable: false );
+  /// frame.show();
+  /// ```
+  void enableBackHeader( { bool enable = true } ) {
+    if (_backHeader == enable) return;
+    _backHeader = enable;
+    _updateChrome();
+  }
+
   /// Updates back arrow and drawer button
   void _updateChrome() {
-    _jsFrameChrome(_handle, _isSecondary && isShown(), false, getTitle());
+    _jsFrameChrome(_handle, _isSecondary && isShown(), false, getTitle(), _backHeader);
   }
 
   /// The user pressed the back arrow or the back button of the browser

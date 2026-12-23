@@ -11,6 +11,8 @@
 * PDF output: embed TrueType fonts as subsets with WxPDFTrueTypeFont, WxPDFFont.trueType() and WxPDFGraphicsContext.registerFont()
 * Add WxPDFGraphicsContext.drawTextWithOffsets() for text with kerning or character spacing
 * WxPDFGraphicsContext.generate() pauses for a millisecond after every page, so that a Cancel button works in wxDart Flutter on macOS
+* Add WxFrame.enableBackHeader() to all ports: turns off the header with the back arrow above secondary frames in Web
+* Web: the browser tab shows the title of the front frame again after a secondary frame has been closed
 
 ## 0.9.39
 
