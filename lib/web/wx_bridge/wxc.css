@@ -56,6 +56,12 @@ html, body {
   outline: none;
 }
 .wxc-frame > .wxc-client { flex: 1 1 auto; min-height: 0; }
+/* children of a frame can be placed over its status bar (24px, see
+   .wxc-statusbar), as in wxWidgets; still clipped on the other sides */
+.wxc-frame > .wxc-client:has(~ .wxc-statusbar) {
+  overflow: visible;
+  clip-path: inset(0 0 -24px 0);
+}
 
 .wxc-window {
   position: absolute;

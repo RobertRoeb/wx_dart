@@ -7,6 +7,7 @@
 * Add WxWindow.centre() and .fitInside() to Flutter port
 * Implemented WxStatusBar.setFieldsCount() with field widths in wxDart Native
 * Add wxLoadBytesFromResource() to all ports
+* Factor our _buildClientArea() in Flutter so that controls can be placed over a statusbar
 
 ## 0.9.39
 

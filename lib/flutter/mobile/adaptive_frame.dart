@@ -477,6 +477,7 @@ class WxAdaptiveFrame extends WxFrame {
       if (page != null)
       {
         // WxNavigationCtrl
+        _clientSize = null;
         col.children.add( 
           Expanded( child: Row( children: [ Expanded( child: 
             Container( 
@@ -484,22 +485,18 @@ class WxAdaptiveFrame extends WxFrame {
               child: page._build( context ) ) 
                 ) ] ) 
         ) );
+        if (_statusBar != null) {
+          col.children.add( 
+            Row( children: [ Expanded( child: _statusBar!._build(context) ) ] ) );
+        }
       } 
       else 
       {
         // no WxNavigationCtrl
-        col.children.add( 
-          Expanded( child: Row( children: [ Expanded( child: 
-            Container( //color: Colors.amber,
-              child: _doBuildChildrenWithOrWithoutSizer( context ) ) 
-                ) ] ) ) 
-        );
+        col.children.add( Expanded( child: 
+          _buildClientArea( context, statusBar: _statusBar?._build(context) ) ) );
       }
 
-    if (_statusBar != null) {
-      col.children.add( 
-        Row( children: [ Expanded( child: _statusBar!._build(context) ) ] ) );
-    }
     body = col;
 
     Widget finalWidget = 

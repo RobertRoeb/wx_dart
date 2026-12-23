@@ -2182,7 +2182,10 @@ class WxWindow extends WxEvtHandler {
     return child;
   }
 
-  Widget _doBuildChildrenWithOrWithoutSizer( BuildContext context )
+  // [clientArea], if given (see WxFrame._buildClientArea), puts what fills
+  // the client area into its place; windows placed by hand go over the result,
+  // so that they can be placed over the status bar.
+  Widget _doBuildChildrenWithOrWithoutSizer( BuildContext context, { Widget Function(Widget content)? clientArea } )
   {
     if (_sizer != null)
     {
@@ -2190,6 +2193,9 @@ class WxWindow extends WxEvtHandler {
         child._hasBeenBuiltWithinSizer = false;
       }
       Widget finalWidget = _sizer!._build( context, this );
+      if (clientArea != null) {
+        finalWidget = clientArea( finalWidget );
+      }
 
       List<WxWindow> floatingChildren = [];
       for (final child in _children) {
@@ -2238,13 +2244,13 @@ class WxWindow extends WxEvtHandler {
     } 
     else 
     {
-      Widget finalWidget = _doBuildChildrenNoSizer(context);
+      Widget finalWidget = _doBuildChildrenNoSizer(context, clientArea: clientArea);
 
       return finalWidget;
     }
   }
 
-  Widget _doBuildChildrenNoSizer( BuildContext context )
+  Widget _doBuildChildrenNoSizer( BuildContext context, { Widget Function(Widget content)? clientArea } )
   {
     final clientSize = getClientSize();
 
@@ -2273,6 +2279,9 @@ class WxWindow extends WxEvtHandler {
 
     if (_children.isEmpty)
     {
+      if (clientArea != null) {
+        return clientArea( const SizedBox.expand() );
+      }
       return SizedBox( width: w, height: h );
     }
 
@@ -2293,11 +2302,15 @@ class WxWindow extends WxEvtHandler {
         if (nonTLWs == 2) break;
       }
       if (nonTLWs == 1) {
-        return onlyChild!._build(context);
+        final content = onlyChild!._build(context);
+        return clientArea != null ? clientArea( content ) : content;
       }
     }
 
     Stack stack = Stack( children: <Widget>[] );
+    if (clientArea != null) {
+      stack.children.add( Positioned.fill( child: clientArea( const SizedBox.expand() ) ) );
+    }
     for (WxWindow child in _children)
     {
       if (!child.isShown()) continue;
@@ -2315,6 +2328,11 @@ class WxWindow extends WxEvtHandler {
           width: childSize.x > 0 ? childSize.x.toDouble() : null,
           height: childSize.y > 0 ? childSize.y.toDouble() : null,
           child: child._build( context ) ) );
+    }
+
+    if (clientArea != null) {
+      // not the size given to the constructor, which is that of the frame
+      return SizedBox.expand( child: stack );
     }
 
     return SizedBox( width: w, height: h, child: stack );

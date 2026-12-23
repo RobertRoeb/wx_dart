@@ -325,6 +325,48 @@ class WxFrame extends WxTopLevelWindow {
     ) );
   }
 
+  // The client area as measured by the last layout, null before it
+  WxSize? _clientSize;
+
+  /// Returns the size of the client area: without the menu bar, tool bar,
+  /// status bar and app bar. Before the frame is shown, the size of the frame.
+  @override
+  WxSize getClientSize() {
+    return _clientSize ?? super.getClientSize();
+  }
+
+  void _onClientSizeChange( Size size )
+  {
+    final clientSize = WxSize( size.width.round(), size.height.round() );
+    final old = _clientSize;
+    if ((old != null) && (old.x == clientSize.x) && (old.y == clientSize.y)) return;
+    _clientSize = clientSize;
+    // If the frame gets another size, too (which is set after this), it sends
+    // the size event. If not (e.g. a status bar was added), send it here.
+    final frameSize = _size;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if ((_size.x != frameSize.x) || (_size.y != frameSize.y)) return;
+      processEvent( WxSizeEvent( _size, id: getId() ) );
+    } );
+  }
+
+  // The children of the frame, with the status bar (if any) below the
+  // client area. Children placed by hand are over both of them.
+  Widget _buildClientArea( BuildContext context, { Widget? statusBar } )
+  {
+    return SizedBox(
+      width: double.infinity,
+      child: _doBuildChildrenWithOrWithoutSizer( context, clientArea: (content) {
+        final Widget area = ReportSize(
+          onSizeChange: _onClientSizeChange,
+          child: Row( children: [ Expanded( child: Container( child: content ) ) ] ) );
+        if (statusBar == null) return area;
+        return Column( children: [
+          Expanded( child: area ),
+          Row( children: [ Expanded( child: statusBar ) ] ) ] );
+      } ) );
+  }
+
   @override
   Widget _build(BuildContext context) {
 
@@ -355,9 +397,15 @@ class WxFrame extends WxTopLevelWindow {
         }
       }
 
+      Widget? statusBar;
+      if ((_statusBar != null) && (_fullScreenFlags & wxFULLSCREEN_NOSTATUSBAR == 0)) {
+        statusBar = _statusBar!._build(context);
+      }
+
       if (page != null)
       {
         // WxNavigationCtrl
+        _clientSize = null;
         col.children.add( 
            Expanded( child: Row( children: [ Expanded( child: 
             Container( 
@@ -365,22 +413,16 @@ class WxFrame extends WxTopLevelWindow {
               child: page._build( context ) ) 
                 ) ] ) ) 
         );
+        if (statusBar != null) {
+          col.children.add( Row( children: [ Expanded( child: statusBar ) ] ) );
+        }
       } 
       else 
       {
         // no WxNavigationCtrl
-        col.children.add( 
-          Expanded( child: Row( children: [ Expanded( child: 
-            Container( //color: Colors.amber,
-              child: _doBuildChildrenWithOrWithoutSizer( context ) ) 
-                ) ] ) ) 
-        );
+        col.children.add( Expanded( child: _buildClientArea( context, statusBar: statusBar ) ) );
       }
 
-      if ((_statusBar != null) && (_fullScreenFlags & wxFULLSCREEN_NOSTATUSBAR == 0)) {
-        col.children.add( 
-          Row( children: [ Expanded( child: _statusBar!._build(context) ) ] ) );
-      }
       body = col;
 
     } 
@@ -401,12 +443,15 @@ class WxFrame extends WxTopLevelWindow {
       if (page != null)
       {
         // is WxNavigationCtrl
+        _clientSize = null;
         body = page._build( context );
       } 
       else 
       {
         // no WxNavigationCtrl
-        body = _doBuildChildrenWithOrWithoutSizer( context );
+        body = ReportSize(
+          onSizeChange: _onClientSizeChange,
+          child: _doBuildChildrenWithOrWithoutSizer( context ) );
       }
 
       // Make client area is filled completely
