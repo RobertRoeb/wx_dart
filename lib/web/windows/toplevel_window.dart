@@ -56,6 +56,15 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
     _jsSetLabel(_handle, title);
   }
 
+  /// Lets the window indicate that its content has been modified and needs
+  /// to be saved. Only supported by wxDart Native on macOS; does nothing here.
+  void indicateModified(bool modified) {}
+
+  /// Sets the icons representing the window in the title bar and the task bar.
+  /// Only supported by wxDart Native on Windows and Linux; does nothing here
+  /// (the icon of a page is given in its HTML).
+  void setIcons(WxBitmapBundle icons) {}
+
   /// Returns the title of the window
   String getTitle() {
     return _title;

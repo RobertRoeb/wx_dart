@@ -1267,6 +1267,14 @@ typedef _WxTopLevelWindowEnableFullScreenViewNative = Void Function( Pointer, Bo
 typedef _WxTopLevelWindowEnableFullScreenView = void Function( Pointer, bool, int  );
 late _WxTopLevelWindowEnableFullScreenView _wxTopLevelWindowEnableFullScreenView;
 
+typedef _WxTopLevelWindowIndicateModifiedNative = Void Function( Pointer, Bool  );
+typedef _WxTopLevelWindowIndicateModified = void Function( Pointer, bool  );
+late _WxTopLevelWindowIndicateModified _wxTopLevelWindowIndicateModified;
+
+typedef _WxTopLevelWindowSetIconsNative = Void Function( Pointer, Pointer  );
+typedef _WxTopLevelWindowSetIcons = void Function( Pointer, Pointer  );
+late _WxTopLevelWindowSetIcons _wxTopLevelWindowSetIcons;
+
 typedef _WxTopLevelWindowSetContentProtectionNative = Void Function( Pointer, Int32  );
 typedef _WxTopLevelWindowSetContentProtection = void Function( Pointer, int  );
 late _WxTopLevelWindowSetContentProtection _wxTopLevelWindowSetContentProtection;
@@ -1403,6 +1411,14 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
 
   void enableFullScreenView( { bool enable = true, int flags = wxFULLSCREEN_ALL } ) {
     _wxTopLevelWindowEnableFullScreenView( nativeHandle, enable, flags );
+  }
+
+  void indicateModified( bool modified ) {
+    _wxTopLevelWindowIndicateModified( nativeHandle, modified );
+  }
+
+  void setIcons( WxBitmapBundle icons ) {
+    _wxTopLevelWindowSetIcons( nativeHandle, icons.nativeHandle );
   }
 
   void setContentProtection( int contentProtection ) {
@@ -2760,6 +2776,12 @@ void setupWxWindows( DynamicLibrary dylib )
 
   final wxTopLevelWindowEnableFullScreenViewPtr = dylib.lookup <NativeFunction<_WxTopLevelWindowEnableFullScreenViewNative>>('wxTopLevelWindowEnableFullScreenView');
   _wxTopLevelWindowEnableFullScreenView = wxTopLevelWindowEnableFullScreenViewPtr.asFunction<_WxTopLevelWindowEnableFullScreenView>();
+
+  final wxTopLevelWindowIndicateModifiedPtr = dylib.lookup <NativeFunction<_WxTopLevelWindowIndicateModifiedNative>>('wxTopLevelWindowIndicateModified');
+  _wxTopLevelWindowIndicateModified = wxTopLevelWindowIndicateModifiedPtr.asFunction<_WxTopLevelWindowIndicateModified>();
+
+  final wxTopLevelWindowSetIconsPtr = dylib.lookup <NativeFunction<_WxTopLevelWindowSetIconsNative>>('wxTopLevelWindowSetIcons');
+  _wxTopLevelWindowSetIcons = wxTopLevelWindowSetIconsPtr.asFunction<_WxTopLevelWindowSetIcons>();
 
   final wxTopLevelWindowSetContentProtectionPtr = dylib.lookup <NativeFunction<_WxTopLevelWindowSetContentProtectionNative>>('wxTopLevelWindowSetContentProtection');
   _wxTopLevelWindowSetContentProtection = wxTopLevelWindowSetContentProtectionPtr.asFunction<_WxTopLevelWindowSetContentProtection>();

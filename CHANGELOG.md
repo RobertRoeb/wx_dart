@@ -14,7 +14,9 @@
 * Add WxFrame.enableBackHeader() to all ports: turns off the header with the back arrow above secondary frames in Web
 * Web: the browser tab shows the title of the front frame again after a secondary frame has been closed
 * Enable WxCustomDataObject and WxDataObjectComposite
-* Enable image PDF output as well as copy/paste of images 
+* Enable image PDF output as well as copy/paste of images
+* Added wxTopLevelWindow.indicateModified() for macOS
+* Added wxTopLevelWindow.setIcons() for Windows
 
 ## 0.9.39
 

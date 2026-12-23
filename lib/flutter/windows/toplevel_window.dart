@@ -106,7 +106,8 @@ const int wxRESIZE_BORDER = 0x0040;
 /// * [requestUserAttention]
 /// TODO 
 /// * [iconize]
-/// * [setIcon]
+/// * [setIcons]
+/// * [indicateModified]
 /// 
 /// ## flag constants
 /// | constant | value  |
@@ -452,6 +453,15 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
     if ((theTLW == this) && _isDesktop()) {
       DesktopWindow.focus();
     }
+  }
+
+  /// Lets the window indicate that the content has been modified and needs to be saved.
+  /// This is currently only supported on macOS under wxDart Native
+  void indicateModified( bool modified ) {
+  }
+
+  /// Sets the icons representing the window in the task manager on Windows
+  void setIcons( WxBitmapBundle icons ) {
   }
 
 /// wxDart Native: enables fullscreen window button on macOS
