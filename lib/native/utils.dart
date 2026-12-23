@@ -460,6 +460,31 @@ void wxLoadStringFromResource( String filename, void Function( String data ) ret
     wxLogError( "Resource file $filename not found" );
 }
 
+void wxLoadBytesFromResource( String filename, void Function( Uint8List data ) returnBytes, { String subdir = "" } )
+{
+    final sep = wxIsMSW() ? "\\" : "/";
+    final relative = subdir.isEmpty ? filename : "$subdir$sep$filename";
+    final candidates = <String>[ "${wxGetStandardPaths().getResourcesDir()}$sep$relative" ];
+    // not installed on the final machine: the assets of the Flutter bundle
+    String exe = wxGetStandardPaths().getExecutablePath();
+    exe = exe.substring(0, exe.lastIndexOf(sep)+1 ); // clip off exe filename
+    if (wxIsMac()) {
+      candidates.add( "${exe.substring(0, exe.length-6)}Frameworks/App.framework/Resources/flutter_assets/lib/assets/$relative" );
+    } else {
+      candidates.add( "${exe}data${sep}flutter_assets${sep}lib${sep}assets$sep$relative" );
+    }
+    for (final path in candidates) {
+      final file = File(path);
+      if (file.existsSync()) {
+        file.readAsBytes().then( (bytes) {
+          returnBytes( bytes );
+        } );
+        return;
+      }
+    }
+    wxLogError( "Resource file $filename not found" );
+}
+
 // -------------------- wxRendererNative -----------------------
 
 const int wxHDR_SORT_ICON_NONE = 0;

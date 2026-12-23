@@ -199,6 +199,32 @@ void wxLoadStringFromResource( String filename, void Function( String data ) ret
   });
 }
 
+/// Reads the file [filename] from the resources (assets) of the application
+/// and returns its bytes in the callback, e.g. a font file. This occurs
+/// asynchronously in wxDart Web and wxDart Flutter.
+///
+/// ```dart
+/// wxLoadBytesFromResource( "MyFont.ttf", subdir: "fonts", (bytes) {
+///   final font = parseFont( bytes );
+/// } );
+/// ```
+/// [subdir] indicates a subdirectory where the file is located, as in
+/// [wxLoadStringFromResource]. If the file cannot be read, an error is
+/// logged and the callback is not called.
+void wxLoadBytesFromResource( String filename, void Function( Uint8List data ) returnBytes, { String subdir = "" } )
+{
+    String path = "lib/assets";
+    if (subdir.isNotEmpty) {
+      path = "$path/$subdir";
+    }
+    path = "$path/$filename";
+    rootBundle.load(path).then( (data) {
+      returnBytes( data.buffer.asUint8List( data.offsetInBytes, data.lengthInBytes ) );
+    }).catchError((Object error) {
+      wxLogError( "Asset file $path not found, error: $error" );
+  });
+}
+
 /// Read an image from file or asset and returns the RGBA data in the callback.
 /// This will occur synchronously in wxDart Native and asynchronously in
 /// wxDart Flutter.
