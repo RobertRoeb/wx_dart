@@ -311,8 +311,10 @@ and currently needs to use its own file loaders using synchronous file loading (
 
 wxDart does not have built-in support for printing, however it now supports PDF output via a 
 [WxPDFGraphicsContext](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFGraphicsContext-class.html). 
-This currently only covers the standard ANSI fonts and is meant to be a proof-of-concept for
-PDF (or SVG) output.
+Without further steps it uses the standard fonts of PDF, which only cover Western European
+languages. For other characters embed TrueType fonts: read them with `WxPDFTrueTypeFont.parse()`
+(e.g. from `wxLoadBytesFromResource()`) and pass them to `registerFont()`; a `WxFont` with that
+face name then uses them.
 
 You can export, share or save the PDF output (like any file output) on all
 platforms using [wxExportDocument](https://pub.dev/documentation/wx_dart/latest/wx_dart/wxExportDocument.html).
