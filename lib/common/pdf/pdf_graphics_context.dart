@@ -205,8 +205,10 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
       endPage();
       onProgress?.call(WxPDFProgress(page + 1, pageCount));
       await output.flush();
-      // let the event loop run (repaint progress dialog, handle cancel button)
-      await Future<void>.delayed(Duration.zero);
+      // Let the event loop run (repaint progress dialog, handle cancel
+      // button). Not Duration.zero: in wxDart Flutter on macOS mouse clicks
+      // would only arrive after the last page.
+      await Future<void>.delayed(const Duration(milliseconds: 1));
     }
     await close();
     return completed;

@@ -10,6 +10,7 @@
 * Factor our _buildClientArea() in Flutter so that controls can be placed over a statusbar
 * PDF output: embed TrueType fonts as subsets with WxPDFTrueTypeFont, WxPDFFont.trueType() and WxPDFGraphicsContext.registerFont()
 * Add WxPDFGraphicsContext.drawTextWithOffsets() for text with kerning or character spacing
+* WxPDFGraphicsContext.generate() pauses for a millisecond after every page, so that a Cancel button works in wxDart Flutter on macOS
 
 ## 0.9.39
 
