@@ -817,8 +817,7 @@ html.wxc-touch .wxc-listbox { height: 138px; }
   transition: transform 0.2s ease;
   overflow-y: auto;
 }
-.wxc-drawer-open > .wxc-drawer, .wxc-drawer-measure > .wxc-drawer { transform: none; }
-.wxc-drawer-measure { visibility: hidden; }
+.wxc-drawer-open > .wxc-drawer { transform: none; }
 .wxc-drawer-title { font-size: 18px; font-weight: 600; padding: 12px 24px; }
 .wxc-drawer-heading { font-weight: 600; padding: 12px 24px 4px; opacity: 0.75; }
 .wxc-drawer-item {
