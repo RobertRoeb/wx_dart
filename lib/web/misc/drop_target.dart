@@ -173,8 +173,9 @@ WxDropEvent _makeDropEvent( int type, WxWindow win, int x, int y ) {
 }
 
 /// Sends DropDrop and, unless vetoed, DropData with [data] to [win]
-bool _wxDoDrop( WxWindow win, WxDropTarget target, WxDataObject data, int x, int y ) {
+bool _wxDoDrop( WxWindow win, WxDropTarget target, WxDataObject data, int x, int y, { int result = wxDRAG_RESULT_COPY } ) {
   final dropEvent = _makeDropEvent( wxGetDropDropEventType(), win, x, y );
+  dropEvent.setResult( result );
   win.processEvent( dropEvent );
   if (!dropEvent.isAllowed()) return false;
   target._receivedDataObject = data;
@@ -201,6 +202,7 @@ bool _dispatchDnd( _JsEvent e ) {
     case 'dndover':
       if (target._browserFormat( e.text ) == null) return false;
       final event = _makeDropEvent( wxGetDropDragOverEventType(), win, e.x, e.y );
+      event.setResult( wxDRAG_RESULT_COPY );
       win.processEvent( event );
       return event.isAllowed() && (event.getResult() != wxDRAG_RESULT_NONE);
     case 'dnddrop':

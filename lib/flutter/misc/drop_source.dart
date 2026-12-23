@@ -116,7 +116,7 @@ class WxDropSource extends WxClass {
   OverlayPortalController? _controller;
   bool _isMove = false;
   bool _giveFeedback = true;
-  bool _isNoEntry = false;
+  bool _isNoEntry = true;
   WxWindow? _oldWindowUnterMouse;
 
   @override
@@ -157,7 +157,9 @@ class WxDropSource extends WxClass {
   /// Initiate Drag and Drop operation
   ///
   /// With [flags] wxDRAG_ALLOW_MOVE, the user can request a move by
-  /// holding down Shift.
+  /// holding down Shift. With wxDRAG_DEFAULT_MOVE, the data is moved unless
+  /// the user holds down Ctrl (Option on the Mac) to copy it. (On the Mac,
+  /// wxDart Native treats both flags like wxDRAG_DEFAULT_MOVE.)
   ///
   /// The same in all ports of wxDart: the result is passed to [onDone]
   /// when the drag is over (wxDRAG_RESULT_COPY, wxDRAG_RESULT_MOVE,
@@ -180,13 +182,16 @@ class WxDropSource extends WxClass {
       return;
     }
     final allowMove = (flags & wxDRAG_ALLOW_MOVE) != 0;
+    final defaultMove = (flags & wxDRAG_DEFAULT_MOVE) == wxDRAG_DEFAULT_MOVE;
     _window._dropSource = this;
     _isDragging = true;
     _window.captureMouse();
     _createOverlay();
 
     _window.bindMotionEvent( (event) {
-      _isMove = allowMove && event._shiftDown;
+      // with wxDRAG_DEFAULT_MOVE, Ctrl copies, Option on the Mac
+      final copyKey = wxIsMac() ? event.altDown() : event.controlDown();
+      _isMove = defaultMove ? !copyKey : (allowMove && event._shiftDown);
       _dragPosition = _window.clientToScreen( event.getPosition() );
 
       // Target window there to get data?
@@ -205,14 +210,19 @@ class WxDropSource extends WxClass {
             if (_oldWindowUnterMouse == null) {
               final dropEvent = WxDropEvent( wxGetDropEnterEventType(), winUnderMouse.getId() );
               dropEvent.setEventObject( winUnderMouse );
+              dropEvent.setPosition( winUnderMouse.screenToClient( _dragPosition ) );
               winUnderMouse.processEvent( dropEvent );
               _oldWindowUnterMouse = winUnderMouse;
             }
             final dropEvent = WxDropEvent( wxGetDropDragOverEventType(), winUnderMouse.getId() );
             dropEvent.setEventObject( winUnderMouse );
+            dropEvent.setPosition( winUnderMouse.screenToClient( _dragPosition ) );
+            dropEvent.setResult( _isMove ? wxDRAG_RESULT_MOVE : wxDRAG_RESULT_COPY );
             winUnderMouse.processEvent( dropEvent );
-            if (dropEvent.getResult() != wxDRAG_RESULT_NONE) {
+            if (dropEvent.isAllowed() && dropEvent.getResult() != wxDRAG_RESULT_NONE) {
               _isNoEntry = false;
+              // the target may ask for a copy instead
+              if (dropEvent.getResult() == wxDRAG_RESULT_COPY) _isMove = false;
             }
           }
         }
@@ -237,12 +247,14 @@ class WxDropSource extends WxClass {
 
       int result = wxDRAG_RESULT_NONE;
       final winUnderMouse = wxFindWindowAtPoint( _dragPosition );
-      if (winUnderMouse != null) {
+      if (winUnderMouse != null && !_isNoEntry) {
         if (winUnderMouse._dropTarget != null) {
           final target = winUnderMouse._dropTarget!;
           if (_wxCommonFormat( target._dataObject, _dataObject ) != null) {
             final dropEvent = WxDropEvent( wxGetDropDropEventType(), winUnderMouse.getId() );
             dropEvent.setEventObject( winUnderMouse );
+            dropEvent.setPosition( winUnderMouse.screenToClient( _dragPosition ) );
+            dropEvent.setResult( _isMove ? wxDRAG_RESULT_MOVE : wxDRAG_RESULT_COPY );
             winUnderMouse.processEvent( dropEvent );
             if (dropEvent.isAllowed()) {
               target._receivedDataObject = _dataObject;

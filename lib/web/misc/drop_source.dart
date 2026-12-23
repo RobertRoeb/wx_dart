@@ -115,6 +115,7 @@ class WxDropSource extends WxClass {
   late WxDataObject _dataObject;
   bool _isDragging = false;
   bool _allowMove = false;
+  bool _defaultMove = false;
   bool _isMove = false;
   bool _giveFeedback = true;
   bool _isNoEntry = true;
@@ -133,7 +134,9 @@ class WxDropSource extends WxClass {
   /// Initiate Drag and Drop operation
   ///
   /// With [flags] wxDRAG_ALLOW_MOVE, the user can request a move by
-  /// holding down Shift.
+  /// holding down Shift. With wxDRAG_DEFAULT_MOVE, the data is moved unless
+  /// the user holds down Ctrl (Option on the Mac) to copy it. (On the Mac,
+  /// wxDart Native treats both flags like wxDRAG_DEFAULT_MOVE.)
   ///
   /// The same in all ports of wxDart: the result is passed to [onDone]
   /// when the drag is over (wxDRAG_RESULT_COPY, wxDRAG_RESULT_MOVE,
@@ -167,9 +170,10 @@ class WxDropSource extends WxClass {
     _window._dropSource = this;
     _isDragging = true;
     _allowMove = (flags & wxDRAG_ALLOW_MOVE) != 0;
+    _defaultMove = (flags & wxDRAG_DEFAULT_MOVE) == wxDRAG_DEFAULT_MOVE;
     _onDone = onDone;
     _window.captureMouse();
-    _onMotion( false );
+    _onMotion( shift: false, copyKey: false );
   }
 
   /// The window under the mouse and the position relative to it
@@ -191,8 +195,11 @@ class WxDropSource extends WxClass {
     old.processEvent( _makeDropEvent( wxGetDropLeaveEventType(), old, 0, 0 ) );
   }
 
-  void _onMotion( bool shiftDown ) {
-    _isMove = _allowMove && shiftDown;
+  // The key that copies with wxDRAG_DEFAULT_MOVE: Ctrl, Option on the Mac
+  void _onMotionOf( _JsEvent e ) => _onMotion( shift: e.shift, copyKey: wxTheApp.usesCommandKey() ? e.alt : e.ctrl );
+
+  void _onMotion( { required bool shift, required bool copyKey } ) {
+    _isMove = _defaultMove ? !copyKey : (_allowMove && shift);
     final (winUnderMouse, pos) = _hitTest();
 
     if (_oldWindowUnderMouse != null && _oldWindowUnderMouse != winUnderMouse) {
@@ -210,6 +217,8 @@ class WxDropSource extends WxClass {
       win.processEvent( dropEvent );
       if (dropEvent.isAllowed() && dropEvent.getResult() != wxDRAG_RESULT_NONE) {
         _isNoEntry = false;
+        // the target may ask for a copy instead
+        if (dropEvent.getResult() == wxDRAG_RESULT_COPY) _isMove = false;
       }
     }
 
@@ -235,7 +244,7 @@ class WxDropSource extends WxClass {
     }
     if (dropping) {
       final win = winUnderMouse!;
-      if (_wxDoDrop( win, win._dropTarget!, _dataObject, pos.x, pos.y )) {
+      if (_wxDoDrop( win, win._dropTarget!, _dataObject, pos.x, pos.y, result: _isMove ? wxDRAG_RESULT_MOVE : wxDRAG_RESULT_COPY )) {
         result = _isMove ? wxDRAG_RESULT_MOVE : wxDRAG_RESULT_COPY;
       }
     }
@@ -263,7 +272,7 @@ bool _wxDropSourceFilter( _JsEvent e ) {
   if (source == null) return false;
   switch (e.type) {
     case 'motion':
-      source._onMotion( e.shift );
+      source._onMotionOf( e );
       return true;
     case 'mouseup':
       source._onUp();
@@ -277,10 +286,10 @@ bool _wxDropSourceFilter( _JsEvent e ) {
         source._finish( wxDRAG_RESULT_CANCEL );
         return true;
       }
-      if (e.key == 'Shift') source._onMotion( true );
+      if (const [ 'Shift', 'Control', 'Alt' ].contains( e.key )) source._onMotionOf( e );
       return false;
     case 'keyup':
-      if (e.key == 'Shift') source._onMotion( false );
+      if (const [ 'Shift', 'Control', 'Alt' ].contains( e.key )) source._onMotionOf( e );
       return false;
   }
   return false;

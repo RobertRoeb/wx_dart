@@ -139,6 +139,10 @@ class WxDropEvent extends WxNotifyEvent {
   }
 
 /// Sets the result of the drag operation.
+///
+/// In a DropDragOver handler, [getResult] says whether the data would be
+/// copied or moved; set wxDRAG_RESULT_COPY to only copy it (another program
+/// then keeps its data), or wxDRAG_RESULT_NONE to refuse it at this place.
 /// 
 /// # Drag resuls constants
 /// | constant | meaning |
