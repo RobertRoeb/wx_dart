@@ -7,7 +7,8 @@ A `WxGraphicsContext` that writes PDF, in pure Dart. No C++, no dart:io, no exte
 | `pdf_graphics_context.dart` | `WxPDFGraphicsContext`: overrides **every** method of `WxGraphicsContext`, plus `generate()` (async, with progress and cancel) |
 | `pdf_graphics_path.dart` | `WxPDFGraphicsPath`: records PDF path operators (lines, rectangles, arcs → Bézier, ellipses, rounded rectangles, plus `addCurveToPoint`/`addQuadCurveToPoint`) |
 | `pdf_graphics_bitmap.dart` | `WxPDFGraphicsBitmap`: holds a `WxImage` (or a `WxBitmap` that is converted asynchronously); written only once per document, with alpha as `/SMask` |
-| `pdf_text.dart` | `WxPDFFont`: standard fonts, WinAnsi encoding, text measurement |
+| `pdf_text.dart` | `WxPDFFont`: standard and embedded fonts, WinAnsi encoding, text measurement |
+| `pdf_truetype.dart` | `WxPDFTrueTypeFont`: reads a TrueType font and embeds the characters used as a subset |
 | `pdf_std_fonts.dart` | **Generated**: glyph widths for the 12 standard text fonts (from the Adobe Core-14 AFM files, licence notice in the header) |
 | `pdf_document.dart` | `WxPDFOutput`/`WxPDFMemoryOutput`, `WxPDFPaperSize`, `WxPDFProgress`, object writer with xref, matrix, number formatting |
 | `../../native/pdf_file_output.dart` | `WxPDFFileOutput` (IOSink) and `wxPDFDeflate` (zlib). Needs dart:io, so it is **not** in `/common` |
@@ -25,6 +26,7 @@ import 'dart:typed_data';
 part 'common/pdf/pdf_document.dart';
 part 'common/pdf/pdf_text.dart';
 part 'common/pdf/pdf_std_fonts.dart';
+part 'common/pdf/pdf_truetype.dart';
 part 'common/pdf/pdf_graphics_path.dart';
 part 'common/pdf/pdf_graphics_bitmap.dart';
 part 'common/pdf/pdf_graphics_context.dart';
@@ -49,17 +51,40 @@ For Native, also add `import 'dart:io';` and `part 'native/pdf_file_output.dart'
 
 The origin is at the top left with y pointing down, as on screen. 1 unit = 1 pt (1/72"). `startPage(0, 0)` uses `paperSize`. For millimetres: `gc.scale(72 / 25.4, 72 / 25.4)`.
 
-## Text (stage 1)
+## Text with the standard fonts
 
-Only the 12 standard fonts that every PDF viewer has built in are used, so nothing is embedded. `WxFont` is mapped by family, weight and style (ROMAN → Times, TELETYPE/MODERN → Courier, everything else → Helvetica). Without a `WxFont`, use `setPDFFont(WxPDFFont.std(...))`. Text is written in WinAnsi (Windows-1252), which covers German and Western European languages and the euro sign. Other characters become `?`.
+The 12 standard fonts that every PDF viewer has built in are used unless a font is embedded (see below). `WxFont` is mapped by family, weight and style (ROMAN → Times, TELETYPE/MODERN → Courier, everything else → Helvetica). Without a `WxFont`, use `setPDFFont(WxPDFFont.std(...))`. Text is written in WinAnsi (Windows-1252), which covers German and Western European languages and the euro sign. Other characters become `?`.
 
 `getTextExtent()`/`getPreciseTextExtent()` compute from the Dart tables. The results are therefore **identical on every platform**, which is the foundation for platform-independent line breaking.
+
+## Embedded fonts
+
+```dart
+final regular = WxPDFTrueTypeFont.parse( bytes );   // of a .ttf, or .ttc with index:
+
+// directly
+gc.setPDFFont( WxPDFFont.trueType( regular, 12 ), wxBLACK );
+
+// for every WxFont with this face name, as in code that also draws on the screen
+gc.registerFont( regular );
+gc.registerFont( bold );
+gc.registerFont( sans, faceName: "Arial" );   // in place of another font
+gc.setFont( WxFont( 12, faceName: "Liberation Serif" ), wxBLACK );
+```
+
+- Written as a Type 0 font with CIDFontType2, Identity-H and a `/ToUnicode` map (text can be searched and copied). Only the outlines of the characters used are embedded.
+- Every character gets the next number (CID), also when several share a glyph. So pages are written immediately, the subset follows at the end of the document.
+- Measured with the advance widths of the font: the same on every platform. `ascent`/`descent` come from the `hhea` table.
+- Special spaces and hyphens (U+00A0, U+202F, U+00AD, U+2010, U+2011) the font lacks are shown with the normal ones; other missing characters as a box.
+- `parse()` throws a `WxPDFFontException` for fonts whose licence settings (`fsType`) forbid embedding and for PostScript outlines (CFF, most `.otf`).
+- Example and tests: `samples/pdf_fonts`.
 
 ## Open items (TODO)
 
 - Gradients (shading patterns): currently falls back to a single colour. Hatch brushes. Composition modes other than OVER.
 - `resetClip()` only removes clips set since the last `pushState()`, because of a PDF limitation.
 - JPEG pass-through for photos.
-- TrueType embedding (subset, CIDFontType2 + ToUnicode), which brings full Unicode.
-- Kerning (the KPX pairs from the AFM files, via `TJ`).
+- Embedded fonts: PostScript outlines (CFF), shaping (ligatures, Arabic, Indic scripts, right to left), other instances of variable fonts than the default, a fallback font for missing characters.
+- Kerning (the KPX pairs from the AFM files, GPOS of embedded fonts, via `TJ`).
+- Standard fonts: write `/Widths`; the viewer may use a replacement with other widths (the euro sign of Helvetica on macOS).
 - `addCurveToPoint`/`addQuadCurveToPoint` in the Native binding of `WxGraphicsPath`.

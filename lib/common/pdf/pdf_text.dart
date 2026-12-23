@@ -1,17 +1,17 @@
 // -------------------------------------------------------------
-// Purpose:     PDF output for wxDart - text with the standard 14 fonts
+// Purpose:     PDF output for wxDart - fonts and text measurement
 // Author:      Robert Roebling
 // Created:     25/11/2026
 // Copyright:   (c) Robert Roebling
 // Licence:     wxWindows licence 3.1
 // -------------------------------------------------------------
 //
-// First stage: only the 12 text fonts every PDF viewer has built in
-// (Helvetica, Times, Courier with bold/italic). Nothing is embedded,
-// text is encoded in WinAnsiEncoding (Windows-1252, i.e. Western European).
-// Characters outside of it are written as '?'.
+// Either one of the 12 text fonts every PDF viewer has built in (Helvetica,
+// Times, Courier with bold/italic): nothing is embedded, text is encoded in
+// WinAnsiEncoding (Windows-1252, i.e. Western European), characters outside
+// of it are written as '?'. Or an embedded font, see pdf_truetype.dart.
 //
-// All metrics come from Dart tables (pdf_std_fonts.dart), so text
+// All metrics come from Dart tables (pdf_std_fonts.dart) or the font, so text
 // measurement gives bit-identical results on every platform.
 
 part of '../../wx_dart.dart';
@@ -57,10 +57,19 @@ String _wxPDFStdFontName(int family, bool bold, bool italic) {
   return base;
 }
 
-/// A font as used by the PDF context: one of the standard fonts plus a size
-/// in user units (points unless you scale the context).
+/// A font as used by the PDF context: one of the standard fonts or an
+/// embedded font ([WxPDFFont.trueType]) plus a size in user units (points
+/// unless you scale the context).
 class WxPDFFont {
-  WxPDFFont(this.name, this.size) : _metrics = _wxPDFStdFonts[name] ?? _wxPDFHelvetica;
+  WxPDFFont(this.name, this.size)
+      : _metrics = _wxPDFStdFonts[name] ?? _wxPDFHelvetica,
+        trueTypeFont = null;
+
+  /// A font that is embedded into the PDF, for all characters it has.
+  WxPDFFont.trueType(WxPDFTrueTypeFont font, this.size)
+      : name = font.postScriptName,
+        _metrics = _wxPDFHelvetica,
+        trueTypeFont = font;
 
   factory WxPDFFont.fromWxFont(WxFont font) =>
       WxPDFFont(_wxPDFStdFontNameFor(font), font.getPointSize().toDouble());
@@ -70,16 +79,31 @@ class WxPDFFont {
 
   /// PDF base font name, e.g. "Helvetica-Bold"
   final String name;
+
+  /// The embedded font, null for a standard font.
+  final WxPDFTrueTypeFont? trueTypeFont;
   final double size;
   final _WxPDFStdFontMetrics _metrics;
 
-  double get ascent => _metrics.ascender * size / 1000.0;
+  double get ascent {
+    final font = trueTypeFont;
+    if (font != null) return font.ascender * size / font.unitsPerEm;
+    return _metrics.ascender * size / 1000.0;
+  }
+
   /// positive value
-  double get descent => -_metrics.descender * size / 1000.0;
+  double get descent {
+    final font = trueTypeFont;
+    if (font != null) return -font.descender * size / font.unitsPerEm;
+    return -_metrics.descender * size / 1000.0;
+  }
+
   double get lineHeight => ascent + descent;
 
   /// Width of a single line (no line breaks) in user units.
   double lineWidth(String text) {
+    final font = trueTypeFont;
+    if (font != null) return font.lineWidth(text) * size / font.unitsPerEm;
     int units = 0;
     for (final cp in text.runes) {
       final code = _wxPDFWinAnsiCode(cp);
@@ -89,6 +113,8 @@ class WxPDFFont {
   }
 
   /// Text is encoded into a PDF literal string, e.g. "(Hello \(world\))".
+  /// Only for the standard fonts: the codes of an embedded font depend on
+  /// the document.
   String encodeLiteral(String text) {
     final sb = StringBuffer('(');
     for (final cp in text.runes) {

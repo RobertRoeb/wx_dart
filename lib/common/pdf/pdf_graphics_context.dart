@@ -26,7 +26,6 @@
 //  * gradient pens and brushes (PDF shading patterns) - fall back to a colour
 //  * composition modes other than wxCOMPOSITION_OVER
 //  * resetClip() only removes clips set after the last pushState()
-//  * font embedding (TrueType subsets) and text outside WinAnsiEncoding
 
 part of '../../wx_dart.dart';
 
@@ -136,8 +135,13 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   int _pdfPagesObj = 0;
   int _pdfInfoObj = 0;
   final List<int> _pdfPageObjs = [];
-  final Map<String, int> _pdfFontObjs = {}; // base font name -> object
-  final Map<String, String> _pdfFontRes = {}; // base font name -> /F1
+  // The keys are the base font name of a standard font, or the
+  // WxPDFTrueTypeFont of an embedded one
+  final Map<Object, int> _pdfFontObjs = {}; // -> object
+  final Map<Object, String> _pdfFontRes = {}; // -> /F1
+  final Map<WxPDFTrueTypeFont, _WxPDFEmbeddedFont> _pdfEmbeddedFonts = {};
+  // set with registerFont()
+  final List<({String faceName, bool bold, bool italic, WxPDFTrueTypeFont font})> _pdfRegisteredFonts = [];
   final Map<String, int> _pdfGStateObjs = {}; // /GS1 -> object
   final Map<String, String> _pdfGStateRes = {}; // "CA 0.5" -> /GS1
   final Map<String, String> _pdfGStateDicts = {}; // /GS1 -> dictionary
@@ -148,7 +152,7 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   double _pdfPageWidth = 0;
   double _pdfPageHeight = 0;
   StringBuffer _pdfContent = StringBuffer();
-  final Set<String> _pdfPageFonts = {};
+  final Set<Object> _pdfPageFonts = {};
   final Set<String> _pdfPageGStates = {};
   final List<WxPDFGraphicsBitmap> _pdfPageImages = [];
   bool _pdfPageUsesAlpha = false;
@@ -240,8 +244,13 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
       startPage(0, 0);
       endPage();
     }
-    _pdfFontObjs.forEach((name, obj) {
-      w.object(obj, '<< /Type /Font /Subtype /Type1 /BaseFont /$name /Encoding /WinAnsiEncoding >>');
+    _pdfFontObjs.forEach((key, obj) {
+      final embedded = _pdfEmbeddedFonts[key];
+      if (embedded != null) {
+        embedded.write(w, obj);
+        return;
+      }
+      w.object(obj, '<< /Type /Font /Subtype /Type1 /BaseFont /$key /Encoding /WinAnsiEncoding >>');
     });
     _pdfGStateObjs.forEach((res, obj) {
       w.object(obj, '<< /Type /ExtGState ${_pdfGStateDicts[res]} >>');
@@ -303,8 +312,8 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     final res = StringBuffer('<< /ProcSet [/PDF /Text /ImageB /ImageC]');
     if (_pdfPageFonts.isNotEmpty) {
       res.write(' /Font <<');
-      for (final name in _pdfPageFonts) {
-        res.write(' /${_pdfFontRes[name]} ${_pdfFontObjs[name]} 0 R');
+      for (final key in _pdfPageFonts) {
+        res.write(' /${_pdfFontRes[key]} ${_pdfFontObjs[key]} 0 R');
       }
       res.write(' >>');
     }
@@ -344,11 +353,59 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
 
   @override
   void setFont(WxFont? font, WxColour colour) {
-    _pdfState.font = font == null ? WxPDFFont('Helvetica', 10) : WxPDFFont.fromWxFont(font);
+    _pdfState.font = font == null ? WxPDFFont('Helvetica', 10) : _pdfFontFor(font);
     _pdfState.textColour = colour;
   }
 
-  /// Sets one of the standard fonts directly, no WxFont (and no native code) needed.
+  /// Embeds [font] for every [WxFont] with this face name that is set with
+  /// [setFont]. Call it once per font file, before drawing:
+  ///
+  /// ```dart
+  /// gc.registerFont( regular );   // "Liberation Serif"
+  /// gc.registerFont( bold );      // the same family, bold
+  /// ...
+  /// gc.setFont( WxFont( 12, faceName: "Liberation Serif", weight: wxFONTWEIGHT_BOLD ), wxBLACK );
+  /// ```
+  ///
+  /// [faceName], [bold] and [italic] are taken from the font if not given. Set
+  /// [faceName] to use the font in place of another one, e.g. "Arial" for
+  /// Liberation Sans. If a style is not registered, the closest one of the
+  /// family is used (it is not made bold or slanted). A [WxFont] with
+  /// another or no face name uses the standard fonts.
+  void registerFont(WxPDFTrueTypeFont font, {String? faceName, bool? bold, bool? italic}) {
+    final entry = (
+      faceName: (faceName ?? font.familyName).toLowerCase(),
+      bold: bold ?? font.isBold,
+      italic: italic ?? font.isItalic,
+      font: font,
+    );
+    _pdfRegisteredFonts.removeWhere((e) =>
+        e.faceName == entry.faceName && e.bold == entry.bold && e.italic == entry.italic);
+    _pdfRegisteredFonts.add(entry);
+  }
+
+  WxPDFFont _pdfFontFor(WxFont font) {
+    if (_pdfRegisteredFonts.isNotEmpty) {
+      final faceName = font.getFaceName().toLowerCase();
+      final bold = font.getWeight() >= wxFONTWEIGHT_SEMIBOLD;
+      final italic = font.getStyle() != wxFONTSTYLE_NORMAL;
+      WxPDFTrueTypeFont? best;
+      int bestScore = -1;
+      for (final e in _pdfRegisteredFonts) {
+        if (e.faceName != faceName) continue;
+        final score = (e.bold == bold ? 2 : 0) + (e.italic == italic ? 1 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          best = e.font;
+        }
+      }
+      if (best != null) return WxPDFFont.trueType(best, font.getPointSize().toDouble());
+    }
+    return WxPDFFont.fromWxFont(font);
+  }
+
+  /// Sets one of the standard fonts or an embedded font directly, no WxFont
+  /// (and no native code) needed.
   void setPDFFont(WxPDFFont font, WxColour colour) {
     _pdfState.font = font;
     _pdfState.textColour = colour;
@@ -608,13 +665,18 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     if (!_pdfCheckPage('drawText') || text.isEmpty) return;
     final font = _pdfState.font;
     _pdfApplyTextColour();
-    final res = _pdfUseFont(font.name);
+    final trueType = font.trueTypeFont;
+    final res = _pdfUseFont(trueType ?? font.name);
+    final embedded = trueType == null
+        ? null
+        : _pdfEmbeddedFonts.putIfAbsent(
+            trueType, () => _WxPDFEmbeddedFont(trueType, _pdfEmbeddedFonts.length));
     final sb = StringBuffer('BT /$res ${_pdfNum(font.size)} Tf\n');
     var baseline = y + font.ascent;
     for (final line in text.split('\n')) {
       if (line.isNotEmpty) {
         // the text matrix flips y back, otherwise glyphs would be upside down
-        sb.write('1 0 0 -1 ${_pdfNum(x)} ${_pdfNum(baseline)} Tm ${font.encodeLiteral(line)} Tj\n');
+        sb.write('1 0 0 -1 ${_pdfNum(x)} ${_pdfNum(baseline)} Tm ${embedded?.encode(line) ?? font.encodeLiteral(line)} Tj\n');
       }
       baseline += font.lineHeight;
     }
@@ -722,14 +784,14 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     return '/$res gs\n';
   }
 
-  String _pdfUseFont(String baseFont) {
-    var res = _pdfFontRes[baseFont];
+  String _pdfUseFont(Object key) {
+    var res = _pdfFontRes[key];
     if (res == null) {
       res = 'F${_pdfFontRes.length + 1}';
-      _pdfFontRes[baseFont] = res;
-      _pdfFontObjs[baseFont] = _pdfWriter.allocate();
+      _pdfFontRes[key] = res;
+      _pdfFontObjs[key] = _pdfWriter.allocate();
     }
-    _pdfPageFonts.add(baseFont);
+    _pdfPageFonts.add(key);
     return res;
   }
 }

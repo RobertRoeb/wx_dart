@@ -8,6 +8,7 @@
 * Implemented WxStatusBar.setFieldsCount() with field widths in wxDart Native
 * Add wxLoadBytesFromResource() to all ports
 * Factor our _buildClientArea() in Flutter so that controls can be placed over a statusbar
+* PDF output: embed TrueType fonts as subsets with WxPDFTrueTypeFont, WxPDFFont.trueType() and WxPDFGraphicsContext.registerFont()
 
 ## 0.9.39
 

@@ -70,6 +70,7 @@ part 'common/pdf/pdf_graphics_context.dart';
 part 'common/pdf/pdf_graphics_path.dart';
 part 'common/pdf/pdf_std_fonts.dart';
 part 'common/pdf/pdf_text.dart';
+part 'common/pdf/pdf_truetype.dart';
 
 // shared with wxDart Flutter, copied unchanged (pure Dart)
 part 'web/core/object.dart';
