@@ -1609,9 +1609,9 @@ typedef _WxStatusBarGetStatusTextNative = Pointer<Utf8> Function( Pointer, Int32
 typedef _WxStatusBarGetStatusText = Pointer<Utf8> Function( Pointer, int  );
 late _WxStatusBarGetStatusText _wxStatusBarGetStatusText;
 
-typedef _WxStatusBarSetFieldsCountNative = Void Function( Pointer, Int32  );
-typedef _WxStatusBarSetFieldsCount = void Function( Pointer, int  );
-late _WxStatusBarSetFieldsCount _wxStatusBarSetFieldsCount;
+typedef _WxStatusBar_setFieldsCountNative = Void Function( Pointer, Int32  );
+typedef _WxStatusBar_setFieldsCount = void Function( Pointer, int  );
+late _WxStatusBar_setFieldsCount _wxStatusBar_setFieldsCount;
 
 typedef _WxStatusBarGetFieldsCountNative = Int32 Function( Pointer  );
 typedef _WxStatusBarGetFieldsCount = int Function( Pointer  );
@@ -1640,7 +1640,13 @@ class WxStatusBar extends WxControl {
     ownsHandle = false;
     _postCreation();
   }
-
+  void setFieldsCount( { int count = 1, List<int>? widths } ) {
+    _setFieldsCount( count );
+    if (widths != null) {
+      setStatusWidths( List<int>.generate( getFieldsCount(), (i) => i < widths.length ? widths[i] : -1 ) );
+    }
+  }
+  
   void setStatusText( String text, { int index = 0 } ) {
     final textUtf8 = text.toNativeUtf8();
     _wxStatusBarSetStatusText( nativeHandle, textUtf8, index );
@@ -1654,8 +1660,8 @@ class WxStatusBar extends WxControl {
     return textReturn;
   }
 
-  void setFieldsCount( int count ) {
-    _wxStatusBarSetFieldsCount( nativeHandle, count );
+  void _setFieldsCount( int count ) {
+    _wxStatusBar_setFieldsCount( nativeHandle, count );
   }
 
   int getFieldsCount( ) {
@@ -2828,8 +2834,8 @@ void setupWxWindows( DynamicLibrary dylib )
   final wxStatusBarGetStatusTextPtr = dylib.lookup <NativeFunction<_WxStatusBarGetStatusTextNative>>('wxStatusBarGetStatusText');
   _wxStatusBarGetStatusText = wxStatusBarGetStatusTextPtr.asFunction<_WxStatusBarGetStatusText>();
 
-  final wxStatusBarSetFieldsCountPtr = dylib.lookup <NativeFunction<_WxStatusBarSetFieldsCountNative>>('wxStatusBarSetFieldsCount');
-  _wxStatusBarSetFieldsCount = wxStatusBarSetFieldsCountPtr.asFunction<_WxStatusBarSetFieldsCount>();
+  final wxStatusBar_setFieldsCountPtr = dylib.lookup <NativeFunction<_WxStatusBar_setFieldsCountNative>>('wxStatusBar_setFieldsCount');
+  _wxStatusBar_setFieldsCount = wxStatusBar_setFieldsCountPtr.asFunction<_WxStatusBar_setFieldsCount>();
 
   final wxStatusBarGetFieldsCountPtr = dylib.lookup <NativeFunction<_WxStatusBarGetFieldsCountNative>>('wxStatusBarGetFieldsCount');
   _wxStatusBarGetFieldsCount = wxStatusBarGetFieldsCountPtr.asFunction<_WxStatusBarGetFieldsCount>();

@@ -5,6 +5,7 @@
 * Remove title from titelbar in bottomsheet windows if buttons are in the titlebar
 * Make WxRibbonBackStage usable in WxAdaptiveFrame
 * Add WxWindow.centre() and .fitInside() to Flutter port
+* Implemented WxStatusBar.setFieldsCount() with field widths in wxDart Native
 
 ## 0.9.39
 
