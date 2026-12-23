@@ -77,6 +77,7 @@ gc.setFont( WxFont( 12, faceName: "Liberation Serif" ), wxBLACK );
 - Measured with the advance widths of the font: the same on every platform. `ascent`/`descent` come from the `hhea` table.
 - Special spaces and hyphens (U+00A0, U+202F, U+00AD, U+2010, U+2011) the font lacks are shown with the normal ones; other missing characters as a box.
 - `parse()` throws a `WxPDFFontException` for fonts whose licence settings (`fsType`) forbid embedding and for PostScript outlines (CFF, most `.otf`).
+- `drawTextWithOffsets()` places every character of a line at a given position (kerning, character spacing, justified text), for the standard fonts, too.
 - Example and tests: `samples/pdf_fonts`.
 
 ## Open items (TODO)

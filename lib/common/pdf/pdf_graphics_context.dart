@@ -664,24 +664,86 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   void drawText(String text, double x, double y) {
     if (!_pdfCheckPage('drawText') || text.isEmpty) return;
     final font = _pdfState.font;
-    _pdfApplyTextColour();
-    final trueType = font.trueTypeFont;
-    final res = _pdfUseFont(trueType ?? font.name);
-    final embedded = trueType == null
-        ? null
-        : _pdfEmbeddedFonts.putIfAbsent(
-            trueType, () => _WxPDFEmbeddedFont(trueType, _pdfEmbeddedFonts.length));
-    final sb = StringBuffer('BT /$res ${_pdfNum(font.size)} Tf\n');
+    final sb = StringBuffer(_pdfBeginText(font));
     var baseline = y + font.ascent;
     for (final line in text.split('\n')) {
       if (line.isNotEmpty) {
         // the text matrix flips y back, otherwise glyphs would be upside down
-        sb.write('1 0 0 -1 ${_pdfNum(x)} ${_pdfNum(baseline)} Tm ${embedded?.encode(line) ?? font.encodeLiteral(line)} Tj\n');
+        sb.write('1 0 0 -1 ${_pdfNum(x)} ${_pdfNum(baseline)} Tm ${_pdfEncode(font, line)} Tj\n');
       }
       baseline += font.lineHeight;
     }
     sb.write('ET\n');
     _pdfContent.write(sb);
+  }
+
+  /// Draws a line of text with every character at the position given by the
+  /// caller, for kerning, character spacing or a layout computed elsewhere.
+  ///
+  /// (x, y) is the top left corner as in [drawText]. [offsets] has the
+  /// distance from [x] for every character (code point, not UTF-16 unit; if
+  /// there are fewer, the rest follows with the widths of the font). [scale]
+  /// stretches the characters horizontally, not the offsets.
+  ///
+  /// The text stays one piece in the PDF, so that it can be searched and
+  /// copied as with [drawText].
+  ///
+  /// ```dart
+  /// gc.drawTextWithOffsets( "AVA", 50, 50, [0, 7.5, 14.8] );
+  /// ```
+  void drawTextWithOffsets(String text, double x, double y, List<double> offsets, {double scale = 1}) {
+    if (!_pdfCheckPage('drawTextWithOffsets') || text.isEmpty || scale <= 0) return;
+    final font = _pdfState.font;
+    if (font.size <= 0) return;
+    // pieces with the widths of the font, moves in between in 1/1000 of the
+    // font size (positive: to the left)
+    final pieces = StringBuffer();
+    final piece = StringBuffer();
+    bool moved = false;
+    double position = 0;
+    void flush() {
+      if (piece.isEmpty) return;
+      pieces.write(_pdfEncode(font, piece.toString()));
+      piece.clear();
+    }
+
+    int index = 0;
+    for (final cp in text.runes) {
+      if (index < offsets.length) {
+        final move = (offsets[index] - position) * 1000 / (font.size * scale);
+        if (move.abs() >= 0.5) {
+          flush();
+          pieces.write(' ${_pdfNum(-move)} ');
+          moved = true;
+          position = offsets[index];
+        }
+      }
+      final character = String.fromCharCode(cp);
+      piece.write(character);
+      position += font.lineWidth(character) * scale;
+      index++;
+    }
+    flush();
+    final sb = StringBuffer(_pdfBeginText(font));
+    if (scale != 1) sb.write('${_pdfNum(scale * 100)} Tz ');
+    sb.write('1 0 0 -1 ${_pdfNum(x)} ${_pdfNum(y + font.ascent)} Tm ');
+    sb.write(moved ? '[$pieces] TJ\n' : '$pieces Tj\n');
+    if (scale != 1) sb.write('100 Tz\n');
+    sb.write('ET\n');
+    _pdfContent.write(sb);
+  }
+
+  String _pdfBeginText(WxPDFFont font) {
+    _pdfApplyTextColour();
+    return 'BT /${_pdfUseFont(font.trueTypeFont ?? font.name)} ${_pdfNum(font.size)} Tf\n';
+  }
+
+  String _pdfEncode(WxPDFFont font, String text) {
+    final trueType = font.trueTypeFont;
+    if (trueType == null) return font.encodeLiteral(text);
+    return _pdfEmbeddedFonts
+        .putIfAbsent(trueType, () => _WxPDFEmbeddedFont(trueType, _pdfEmbeddedFonts.length))
+        .encode(text);
   }
 
   // ------------------------------------------------------------------

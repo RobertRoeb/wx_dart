@@ -9,6 +9,7 @@
 * Add wxLoadBytesFromResource() to all ports
 * Factor our _buildClientArea() in Flutter so that controls can be placed over a statusbar
 * PDF output: embed TrueType fonts as subsets with WxPDFTrueTypeFont, WxPDFFont.trueType() and WxPDFGraphicsContext.registerFont()
+* Add WxPDFGraphicsContext.drawTextWithOffsets() for text with kerning or character spacing
 
 ## 0.9.39
 
