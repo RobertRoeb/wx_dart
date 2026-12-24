@@ -48,6 +48,7 @@ part 'common/pdf/pdf_graphics_context.dart';
 part 'common/pdf/pdf_graphics_path.dart';
 part 'common/pdf/pdf_std_fonts.dart';
 part 'common/pdf/pdf_text.dart';
+part 'common/pdf/pdf_truetype.dart';
 
 part 'flutter/core/viewbuilder.dart';
 part 'flutter/core/app.dart';
