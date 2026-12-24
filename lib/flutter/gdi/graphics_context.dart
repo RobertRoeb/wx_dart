@@ -699,6 +699,13 @@ class WxGraphicsContext extends WxGraphicsObject {
     _currentPen  = WxPen( innerColour, width: width.round(), style: style );
   }
 
+  /// Makes sure that everything drawn so far has reached the bitmap or
+  /// window, e.g. before [WxMemoryDC.getBitmap].
+  ///
+  /// Needed in wxDart Native, where some platforms collect what is drawn;
+  /// does nothing in wxDart Web and Flutter.
+  void flush() {}
+
   /// Sets current [WxBrush] for all drawing operations. Set it to [wxTRANSPARENT_BRUSH]
   /// to not paint anything
   /// 

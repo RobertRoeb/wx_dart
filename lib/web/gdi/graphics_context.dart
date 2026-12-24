@@ -223,6 +223,9 @@ class WxGraphicsContext extends WxGraphicsObject {
     _initGC();
   }
 
+  /// Creates a graphics context from a [WxMemoryDC]
+  WxGraphicsContext.fromMemoryDC( WxMemoryDC dc ) : this.fromDC( dc );
+
   void _initGC() {
     if (wxTheApp.isDark()) {
       _textColour = wxWHITE;
@@ -609,6 +612,13 @@ class WxGraphicsContext extends WxGraphicsObject {
     _pen.colour1 = _cssColour( innerColour );
     _pen.colour2 = _cssColour( outerColour );
   }
+
+  /// Makes sure that everything drawn so far has reached the bitmap or
+  /// window, e.g. before [WxMemoryDC.getBitmap].
+  ///
+  /// Needed in wxDart Native, where some platforms collect what is drawn;
+  /// does nothing in wxDart Web and Flutter.
+  void flush() {}
 
   /// Sets current [WxBrush] for all drawing operations. Set it to [wxTRANSPARENT_BRUSH]
   /// to not paint anything

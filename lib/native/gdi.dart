@@ -324,7 +324,7 @@ class WxGraphicsContext extends WxGraphicsObject {
   WxGraphicsContext.fromMemoryDC( WxMemoryDC dc ) : super._defaultConstructor() {
     nativeHandle = _wxGraphicsContextConstructorFromMemoryDC( dc.nativeHandle );
     attachFinalizer();
-   _theGraphicsContext = this;
+   dc._graphicsContexts.add( this );
   }
 
   void startDoc( String message ) {
@@ -2098,22 +2098,32 @@ typedef _WxMemoryDCConstructorNative = Pointer Function( Int32, Int32, Bool  );
 typedef _WxMemoryDCConstructor = Pointer Function( int, int, bool  );
 late _WxMemoryDCConstructor _wxMemoryDCConstructor;
 
-typedef _WxMemoryDCGetBitmapNative = Pointer Function( Pointer  );
-typedef _WxMemoryDCGetBitmap = Pointer Function( Pointer  );
-late _WxMemoryDCGetBitmap _wxMemoryDCGetBitmap;
+typedef _WxMemoryDC_getBitmapNative = Pointer Function( Pointer  );
+typedef _WxMemoryDC_getBitmap = Pointer Function( Pointer  );
+late _WxMemoryDC_getBitmap _wxMemoryDC_getBitmap;
 
 class WxMemoryDC extends WxDC {
   WxMemoryDC._defaultConstructor() : super._defaultConstructor();
   WxMemoryDC( int width, int height, { bool hasAlpha = true } ) : super._defaultConstructor() {
     nativeHandle = _wxMemoryDCConstructor( width, height, hasAlpha );
+    attachFinalizer();
   }
   WxMemoryDC.fromHandle( Pointer handle ) : super._defaultConstructor() {
     nativeHandle = handle;
     ownsHandle = false;
   }
 
+  final List<WxGraphicsContext> _graphicsContexts = [];
+
   WxBitmap getBitmap( ) {
-    final returnedNativeHandle = _wxMemoryDCGetBitmap( nativeHandle  );
+    for (final gc in _graphicsContexts) {
+      gc.forceNativeDestroy();
+    }
+    _graphicsContexts.clear();
+    return _getBitmap();
+  }
+  WxBitmap _getBitmap( ) {
+    final returnedNativeHandle = _wxMemoryDC_getBitmap( nativeHandle  );
     return WxBitmap.fromHandle( returnedNativeHandle );
   }
 }
@@ -2851,8 +2861,8 @@ void setupWxGdi( DynamicLibrary dylib )
   final wxMemoryDCConstructorPtr = dylib.lookup <NativeFunction<_WxMemoryDCConstructorNative>>('wxMemoryDCConstructor');
   _wxMemoryDCConstructor = wxMemoryDCConstructorPtr.asFunction<_WxMemoryDCConstructor>();
 
-  final wxMemoryDCGetBitmapPtr = dylib.lookup <NativeFunction<_WxMemoryDCGetBitmapNative>>('wxMemoryDCGetBitmap');
-  _wxMemoryDCGetBitmap = wxMemoryDCGetBitmapPtr.asFunction<_WxMemoryDCGetBitmap>();
+  final wxMemoryDC_getBitmapPtr = dylib.lookup <NativeFunction<_WxMemoryDC_getBitmapNative>>('wxMemoryDC_getBitmap');
+  _wxMemoryDC_getBitmap = wxMemoryDC_getBitmapPtr.asFunction<_WxMemoryDC_getBitmap>();
 
   // ------------------------- wxRendererNative ----------------------
 
