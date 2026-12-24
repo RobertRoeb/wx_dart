@@ -17,6 +17,7 @@
 * Enable image PDF output as well as copy/paste of images
 * Added wxTopLevelWindow.indicateModified() for macOS
 * Added wxTopLevelWindow.setIcons() for Windows
+* Added unified API to handle dropped files through WxFileDataObjectStoreFiles and WxFileDataObject.getStoreFiles()
 
 ## 0.9.39
 

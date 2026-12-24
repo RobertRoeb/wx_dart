@@ -921,3 +921,10 @@ extension WxFrameBackHeader on WxFrame {
   void enableBackHeader( { bool enable = true } ) {
   }
 }
+
+// the dropped files, as in the other ports
+extension WxFileDataObjectStoreFiles on WxFileDataObject {
+  List<WxFileStoreFile> getStoreFiles( ) {
+    return getFilenames().map( WxLocalFileStore.fileOf ).toList();
+  }
+}

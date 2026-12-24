@@ -1356,6 +1356,60 @@ class WxWindow extends WxEvtHandler {
           child
         ],
       );
+    } else
+    if (object.isSupported(WxDataFormat( wxDF_FILENAME ))) {
+      return Stack(
+        children: [
+          DropzoneView(
+            operation: DragOperation.copy,
+            onHover: () {
+              if (!_dropTarget!._hasSentEnterEvent) {
+                _dropTarget!._hasSentEnterEvent = true;
+                final dropEvent = WxDropEvent( wxGetDropEnterEventType(), getId() );
+                dropEvent.setEventObject( this );
+                processEvent( dropEvent );
+              }
+              final dropEvent = WxDropEvent( wxGetDropDragOverEventType(), getId() );
+              dropEvent.setEventObject( this );
+              processEvent( dropEvent );
+            },
+            onLeave: () {
+              final dropEvent = WxDropEvent( wxGetDropLeaveEventType(), getId() );
+              dropEvent.setEventObject( this );
+              processEvent( dropEvent );
+              _dropTarget!._hasSentEnterEvent = false;
+            },
+            onCreated: (ctrl) {
+              _dropZoneController = ctrl;
+            },
+            onDropFiles: (files) {
+              final controller = _dropZoneController;
+              if (controller == null || files == null || files.isEmpty) return;
+              _dropTarget!._hasSentEnterEvent = false;
+              final dropEvent = WxDropEvent( wxGetDropDropEventType(), getId() );
+              dropEvent.setEventObject( this );
+              processEvent( dropEvent );
+              if (!dropEvent.isAllowed()) return;
+              Future.wait( files.map( (file) async => (
+                name: await controller.getFilename( file ),
+                data: await controller.getFileData( file ) ) ) ).then( (contents) {
+                  final target = _dropTarget;
+                  if (target == null) return;
+                  dropEvent.setEventType( wxGetDropDataEventType() );
+                  final sourceData = WxFileDataObject();
+                  for (final file in contents) {
+                    sourceData.addFile( file.name );
+                    sourceData._files.add( WxFileStoreFile( _WxMemoryFileStore( file.data ), '/${file.name}' ) );
+                  }
+                  target._receivedDataObject = sourceData;
+                  processEvent( dropEvent );
+                  target._receivedDataObject = null;
+                }, onError: (Object error) => wxLogError( 'Could not read the dropped file: $error' ) );
+            },
+          ),
+          child
+        ],
+      );
     }
     return child;
   }

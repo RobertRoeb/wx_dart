@@ -19,7 +19,8 @@ part of '../../wx_dart.dart';
 /// In wxDart Flutter, drag and drop is only implemented within the app,
 /// except for wxDart Flutter on the Web, where you can also drop text or
 /// and a bitmap from other apps into a [WxDropTarget] holding a [WxTextDataObject]
-/// or a [WxBitmapDataObject].
+/// or a [WxBitmapDataObject], and files into one holding a [WxFileDataObject]
+/// (read them with [WxFileDataObject.getStoreFiles]).
 /// 
 /// To accept more than one format, use a [WxDataObjectComposite]; its
 /// [WxDataObjectComposite.getReceivedFormat] tells after [getData] which one

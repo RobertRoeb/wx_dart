@@ -263,6 +263,35 @@ class WxFileDataObject extends WxDataObject {
   WxFileDataObject( );
 
   List <String> _filenames = [];
+  // on the web: the files dropped from outside the app, with their contents
+  List <WxFileStoreFile> _files = [];
+
+  @override
+  bool _takeFrom( WxDataObject source, WxDataFormat format ) {
+    if (source is WxFileDataObject) {
+      _filenames = List.of( source._filenames );
+      _files = List.of( source._files );
+      return true;
+    }
+    return super._takeFrom( source, format );
+  }
+
+  /// Returns the files as [WxFileStoreFile]s, in the same way in all ports:
+  /// read a dropped file with [WxFileStoreFile.read]. In a browser, which
+  /// tells no path, they hold the contents; elsewhere they are the files
+  /// at [getFilenames].
+  ///
+  /// ```dart
+  /// // the handler of the DropData event
+  /// dropTarget.getData();
+  /// for (final file in fileDataObject.getStoreFiles()) {
+  ///   file.read().then( (data) => print( '${file.name}: ${data.length} bytes' ) );
+  /// }
+  /// ```
+  List<WxFileStoreFile> getStoreFiles( ) {
+    if (wxIsWeb()) return List.of( _files );
+    return _filenames.map( WxLocalFileStore.fileOf ).toList();
+  }
 
   /// Add file URI to the data object
   void addFile( String file ) {
@@ -279,6 +308,7 @@ class WxFileDataObject extends WxDataObject {
   void setData( WxDataFormat format, Uint8List data )
   {
     _filenames = [];
+    _files = [];
     if (format.getId() != "text/uri-list") {
       wxLogError( "Wrong data transferred to WxFileDataObject (${format.getId()})." );
       return;

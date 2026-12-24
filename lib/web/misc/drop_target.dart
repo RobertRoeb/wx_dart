@@ -113,7 +113,7 @@ class WxDropTarget extends WxClass {
 /// data dropped from other apps or browser tabs:
 /// * [WxTextDataObject]: text and links
 /// * [WxBitmapDataObject]: image files and images from other web pages
-/// * [WxFileDataObject]: files, use [WxFileDataObject.getFiles] for their contents
+/// * [WxFileDataObject]: files, use [WxFileDataObject.getStoreFiles] for their contents
   WxDropTarget( WxDataObject data ) {
     _dataObject = data;
   }

@@ -272,6 +272,22 @@ class WxFileDataObject extends WxDataObject {
     return _files;
   }
 
+  /// Returns the files as [WxFileStoreFile]s, in the same way in all ports:
+  /// read a dropped file with [WxFileStoreFile.read]. In a browser, which
+  /// tells no path, they hold the contents, and [WxFileStoreFile.write]
+  /// offers a download; elsewhere they are the files at [getFilenames].
+  ///
+  /// ```dart
+  /// // the handler of the DropData event
+  /// dropTarget.getData();
+  /// for (final file in fileDataObject.getStoreFiles()) {
+  ///   file.read().then( (data) => print( '${file.name}: ${data.length} bytes' ) );
+  /// }
+  /// ```
+  List<WxFileStoreFile> getStoreFiles( ) {
+    return _files.map( (file) => WxFileStoreFile( _WxDroppedFileStore( file ), '/${file.name}' ) ).toList();
+  }
+
   @override
   bool _takeFrom( WxDataObject source, WxDataFormat format ) {
     if (source is WxFileDataObject) {
@@ -297,6 +313,7 @@ class WxFileDataObject extends WxDataObject {
   void setData( WxDataFormat format, Uint8List data )
   {
     _filenames = [];
+    _files = [];
     if (format.getId() != "text/uri-list") {
       wxLogError( "Wrong data transferred to WxFileDataObject (${format.getId()})." );
       return;
@@ -351,6 +368,21 @@ class WxDroppedFile {
 
   /// The file size in bytes
   int get size => data.length;
+}
+
+// The store of a dropped file, see WxFileDataObject.getStoreFiles(): writing
+// offers a download, as after a WxFileDialog
+class _WxDroppedFileStore extends _WxPickedFileStore {
+  _WxDroppedFileStore( this._dropped ) : super( null );
+
+  final WxDroppedFile _dropped;
+
+  @override
+  Future<List<WxFileStoreEntry>> list( String folder ) async =>
+      [ WxFileStoreEntry( name: _dropped.name, path: '/${_dropped.name}', size: _dropped.size ) ];
+
+  @override
+  Future<Uint8List> read( String path ) async => _dropped.data;
 }
 
 // ------------------------- wxBitmapDataObject ----------------------
