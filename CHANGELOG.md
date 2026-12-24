@@ -19,6 +19,10 @@
 * Added wxTopLevelWindow.setIcons() for Windows
 * Added unified API to handle dropped files through WxFileDataObjectStoreFiles and WxFileDataObject.getStoreFiles()
 * Interpret Ctrl-mouseclick as right mouse-click on Apple systems (and only there)
+* Adapt WxRibbon to smartphone screen by rotating through tabs is space is not enough
+* Fix memory leak in WxMemoryDC and let WxMemoryDC close/flush a WxGraphicsContext writing into it in Native
+* Fix WxDC.drawSpline() in Web and Flutter: same curves as in Native
+* Align metrics of lines, rectangles, polygons, ellipses, arcs and points across ports
 
 ## 0.9.39
 

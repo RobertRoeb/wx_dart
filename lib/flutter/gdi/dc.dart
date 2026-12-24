@@ -176,14 +176,19 @@ class WxDC extends WxReadOnlyDC {
     _recalcMatrix();
   }
 
+  // Offset of lines and outlines, as in wxDart Native: odd line widths are
+  // drawn on pixel centres, even ones between the pixels
+  double _penOffset() {
+    if (!_currentPen.isNonTransparent()) return 0.0;
+    return (_currentPen.width <= 0) || _currentPen.width.isOdd ? 0.5 : 0.0;
+  }
+
   /// Draws a line form [x1],[y1] to [x2],[y2] using the current [WxPen]
   void drawLine( int x1, int y1, int x2, int y2 )
   {
     if (_currentPen.isNonTransparent()) {
-      _canvas.drawLine( 
-        Offset( x1+0.5, y1+0.5 ), 
-        Offset( x2+0.5, y2+0.5 ), 
-        _penPaint);
+      final o = _penOffset();
+      _canvas.drawLine( Offset( x1+o, y1+o ), Offset( x2+o, y2+o ), _penPaint);
     }
   }
 
@@ -196,6 +201,7 @@ class WxDC extends WxReadOnlyDC {
   void drawLines( List<WxPoint> points )
   {
     if (_currentPen.isNonTransparent()) {
+      final o = _penOffset();
       for (int i = 0; i < points.length-1; i++)
       {
         final x1 = points[i].x;
@@ -203,8 +209,8 @@ class WxDC extends WxReadOnlyDC {
         final x2 = points[i+1].x;
         final y2 = points[i+1].y;
         _canvas.drawLine( 
-          Offset( x1+0.5, y1+0.5 ), 
-          Offset( x2+0.5, y2+0.5 ), 
+          Offset( x1+o, y1+o ), 
+          Offset( x2+o, y2+o ), 
           _penPaint);
       }
     }
@@ -221,10 +227,11 @@ class WxDC extends WxReadOnlyDC {
   {
     if (points.length < 2) return;
 
+    final o = _penOffset();
     final path = Path();
-    path.moveTo( (points[0].x + xOffset)+0.5, (points[0].y + yOffset)+0.5 ); 
+    path.moveTo( (points[0].x + xOffset)+o, (points[0].y + yOffset)+o ); 
     for (int i = 1; i < points.length; i++) {
-      path.lineTo( (points[i].x + xOffset)+0.5, (points[i].y + yOffset)+0.5 ); 
+      path.lineTo( (points[i].x + xOffset)+o, (points[i].y + yOffset)+o ); 
     }
     path.close();
 
@@ -242,39 +249,18 @@ class WxDC extends WxReadOnlyDC {
     if (points.length < 2) return;
     if (_currentPen.isNonTransparent())
     {
-      Path bezierPath = Path();
-      bezierPath.moveTo( points[0].x+0.5, points[0].y+0.5 );
-
-      double x1 = points[0].x +0.5;
-      double y1 = points[0].y +0.5;
-      double x2 = points[1].x +0.5;
-      double y2 = points[1].y +0.5;
-
-      double cx1 = ((x1 + x2) / 2);
-      double cy1 = ((y1 + y2) / 2);
-      double cx2 = ((cx1 + x2) / 2);
-      double cy2 = ((cy1 + y2) / 2);
-
-      for (int i = 0; i < points.length-2; i++)
-      {
-        x1 = x2;
-        y1 = y2;
-        x2 = points[i+2].x +0.5;
-        y2 = points[i+2].y +0.5;
-        double cx4 = (x1 + x2) / 2;
-        double cy4 = (y1 + y2) / 2;
-        double cx3 = (x1 + cx4) / 2;
-        double cy3 = (y1 + cy4) / 2;
-
-        bezierPath.cubicTo( cx2, cy2, cx3, cy3, cx4, cy4  );
-
-        cx1 = cx4;
-        cy1 = cy4;
-        cx2 = (cx1 + x2) / 2;
-        cy2 = (cy1 + y2) / 2;
+      // as wxGCDCImpl::DoDrawSpline: straight to the middle of the first two
+      // points, a quadratic curve from middle to middle, straight to the last point
+      final o = _penOffset();
+      final path = Path();
+      path.moveTo( points[0].x+o, points[0].y+o );
+      path.lineTo( (points[0].x + points[1].x) / 2 + o, (points[0].y + points[1].y) / 2 + o );
+      for (int i = 1; i < points.length-1; i++) {
+        path.quadraticBezierTo( points[i].x+o, points[i].y+o,
+          (points[i].x + points[i+1].x) / 2 + o, (points[i].y + points[i+1].y) / 2 + o );
       }
-      bezierPath.lineTo( x2, y2 );
-      _canvas.drawPath( bezierPath, _penPaint );
+      path.lineTo( points.last.x+o, points.last.y+o );
+      _canvas.drawPath( path, _penPaint );
     }
   }
 
@@ -346,17 +332,20 @@ class WxDC extends WxReadOnlyDC {
   /// [wxTRANSPARENT_BRUSH] to not fill the interior.
   
   void drawRectangle( int x, int y, int width, int height ) {
+    if (width == 0 || height == 0) return;
+    if (width < 0) { width = -width; x -= width; }
+    if (height < 0) { height = -height; y -= height; }
+    if (_currentPen.isNonTransparent()) {
+      // the outline is centered on the edge, as in wxGCDCImpl::DoDrawRectangle
+      width--;
+      height--;
+    }
     if (_currentBrush.isNonTransparent()) {
-      _canvas.drawRect( Rect.fromPoints(
-          Offset( x.toDouble(), y.toDouble() ),
-          Offset( (x+width).toDouble(), (y+height).toDouble() ) ),
-        _brushPaint );      
+      _canvas.drawRect( Rect.fromLTWH( x.toDouble(), y.toDouble(), width.toDouble(), height.toDouble() ), _brushPaint );
     }
     if (_currentPen.isNonTransparent()) {
-      _canvas.drawRect( Rect.fromPoints(
-          Offset( x+0.5, y+0.5 ),
-          Offset( (x+width-1)+0.5, (y+height-1)+0.5 ) ),
-      _penPaint );
+      final o = _penOffset();
+      _canvas.drawRect( Rect.fromLTWH( x+o, y+o, width.toDouble(), height.toDouble() ), _penPaint );
     }
   }
 
@@ -398,20 +387,21 @@ class WxDC extends WxReadOnlyDC {
   /// [wxTRANSPARENT_BRUSH] to not fill the interior.
   void drawRoundedRectangle( int x, int y, int width, int height, double radius )
   {
-    if (_currentBrush.isNonTransparent())
-    {
-      final Rect rect = Rect.fromPoints(
-          Offset( x.toDouble(), y.toDouble() ),
-          Offset( (x+width).toDouble(), (y+height).toDouble() ) );
-      final rrect = RRect.fromRectAndRadius( rect, Radius.circular(radius) );
-      _canvas.drawRRect( rrect, _brushPaint );      
+    if (width == 0 || height == 0) return;
+    if (width < 0) { width = -width; x -= width; }
+    if (height < 0) { height = -height; y -= height; }
+    if (radius < 0) radius = -radius * min( width, height );
+    if (_currentPen.isNonTransparent()) {
+      width--;
+      height--;
     }
-    if (_currentPen.isNonTransparent())
-    {
-      final Rect rect = Rect.fromPoints(
-          Offset( x+0.5, y+0.5 ),
-          Offset( (x+width-1)+0.5, (y+height-1)+0.5 ) );
-      final rrect = RRect.fromRectAndRadius( rect, Radius.circular(radius) );
+    final o = _penOffset();
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH( x+o, y+o, width.toDouble(), height.toDouble() ), Radius.circular(radius) );
+    if (_currentBrush.isNonTransparent()) {
+      _canvas.drawRRect( rrect, _brushPaint );
+    }
+    if (_currentPen.isNonTransparent()) {
       _canvas.drawRRect( rrect, _penPaint );
     }
   }
@@ -478,17 +468,14 @@ class WxDC extends WxReadOnlyDC {
   /// Use [wxTRANSPARENT_PEN] to not draw the outline or
   /// [wxTRANSPARENT_BRUSH] to not fill the interior.
   void drawEllipse( int x, int y, int width, int height ) {
+    // not one pixel smaller with a pen, unlike drawRectangle(), as in wxGCDCImpl::DoDrawEllipse
+    final o = _penOffset();
+    final rect = Rect.fromPoints( Offset( x+o, y+o ), Offset( x+width+o, y+height+o ) );
     if (_currentBrush.isNonTransparent()) {
-      _canvas.drawOval( Rect.fromPoints(
-          Offset( x.toDouble(), y.toDouble() ),
-          Offset( (x+width).toDouble(), (y+height).toDouble() ) ),
-        _brushPaint );      
+      _canvas.drawOval( rect, _brushPaint );
     }
     if (_currentPen.isNonTransparent()) {
-      _canvas.drawOval( Rect.fromPoints(
-          Offset( x+0.5, y+0.5 ),
-          Offset( (x+width-1)+0.5, (y+height-1)+0.5 ) ),
-      _penPaint );
+      _canvas.drawOval( rect, _penPaint );
     }
   }
 
@@ -507,14 +494,16 @@ class WxDC extends WxReadOnlyDC {
   /// [wxTRANSPARENT_BRUSH] to not fill the interior.
   void drawEllipticArc( int x, int y, int width, int height, double start, double end )
   {
-    final rect = Rect.fromPoints(
-          Offset( x+0.5, y+0.5 ),
-          Offset( (x+width-1)+0.5, (y+height-1)+0.5 ) );
+    final rect = Rect.fromLTWH( x + width~/2 - width/2, y + height~/2 - height/2, width.toDouble(), height.toDouble() );
+    // always counter-clockwise from start to end; the full ellipse if they are the same
+    double sweep = (end-start) % 360;
+    if (sweep == 0) sweep = 360;
     if (_currentBrush.isNonTransparent()) {
-      _canvas.drawArc( rect, start /-180*pi, (end-start) /-180*pi, true, _brushPaint );
+      _canvas.drawArc( rect, start /-180*pi, sweep /-180*pi, true, _brushPaint );
     }
     if (_currentPen.isNonTransparent()) {
-      _canvas.drawArc( rect, start /-180*pi, (end-start) /-180*pi, false, _penPaint );
+      final o = _penOffset();
+      _canvas.drawArc( rect.translate( o, o ), start /-180*pi, sweep /-180*pi, false, _penPaint );
     }
   }
 
@@ -555,20 +544,21 @@ class WxDC extends WxReadOnlyDC {
             -atan2((yy2-yyc), (xx2-xxc));
     }
     final start = -radius1;
-    final end = -radius2;
+    // always counter-clockwise from the first to the second point
+    double sweep = radius1 - radius2;
+    if (sweep > 0) sweep -= 2*pi;
 
-    final rect = Rect.fromPoints(
-          Offset( (xxc-radiusInt)+0.5, (yyc-radiusInt)+0.5 ),
-          Offset( (xxc+radiusInt)+0.5, (yyc+radiusInt)+0.5 ) );
+    final o = _penOffset();
+    final rect = Rect.fromCircle( center: Offset( xxc+o, yyc+o ), radius: radiusInt.toDouble() );
     if (_currentBrush.isNonTransparent())
     {
-      _canvas.drawArc( rect, start, (end-start), true, _brushPaint );
+      _canvas.drawArc( rect, start, sweep, true, _brushPaint );
     }
     if (_currentPen.isNonTransparent())
     {
-      _canvas.drawArc( rect, start, (end-start), _currentBrush.isNonTransparent(), _penPaint );
+      // with a brush, the outline includes the lines to the center, but not for a full circle
+      _canvas.drawArc( rect, start, sweep, _currentBrush.isNonTransparent() && (x1 != x2 || y1 != y2), _penPaint );
     }
-
   }
 
   /// Same as [drawArc]
@@ -582,14 +572,12 @@ class WxDC extends WxReadOnlyDC {
   /// Use [wxTRANSPARENT_PEN] to not draw the outline or
   /// [wxTRANSPARENT_BRUSH] to not fill the interior.
   void drawCircle( int x, int y, int radius ) {
-    if (_currentBrush.isNonTransparent())
-    {
-      final Offset centre = Offset( x+0.5, y+0.5 );
+    final o = _penOffset();
+    final Offset centre = Offset( x+o, y+o );
+    if (_currentBrush.isNonTransparent()) {
       _canvas.drawCircle( centre, radius.toDouble(), _brushPaint );
     }
-    if (_currentPen.isNonTransparent())
-    {
-      final Offset centre = Offset( x+0.5, y+0.5 );
+    if (_currentPen.isNonTransparent()) {
       _canvas.drawCircle( centre, radius.toDouble(), _penPaint );
     }
   }
@@ -601,10 +589,9 @@ class WxDC extends WxReadOnlyDC {
 
   void drawPoint( int x, int y ) {
     if (_currentPen.isNonTransparent()) {
-      _canvas.drawLine( 
-        Offset( x+0.5, y+0.5 ), 
-        Offset( x+0.5, y+0.5 ), 
-        _penPaint);
+      // one pixel, whatever the width of the pen and the scale
+      _canvas.drawRect( Rect.fromLTWH( x.toDouble(), y.toDouble(), 1/_scaleX.abs(), 1/_scaleY.abs() ),
+        Paint()..color = _penPaint.color );
     }
   }
 

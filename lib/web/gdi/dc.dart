@@ -269,10 +269,6 @@ class WxDC extends WxReadOnlyDC {
         (_deviceOriginY - _logicalOriginY * _scaleY) * _dpr);
   }
 
-  bool _isUnitScale() {
-    return _scaleX == 1.0 && _scaleY == 1.0;
-  }
-
   // ------------------------- state ----------------------
 
   /// Sets current [WxPen] for all drawing operations. Set it to [wxTRANSPARENT_PEN]
@@ -409,9 +405,10 @@ class WxDC extends WxReadOnlyDC {
     return true;
   }
 
-  /// Offset for crisp lines: odd line widths are drawn on pixel centres
+  /// Offset of lines and outlines, as in wxDart Native: odd line widths are
+  /// drawn on pixel centres, even ones between the pixels
   double _penOffset() {
-    if (!_isUnitScale()) return 0.0;
+    if (_pen.isTransparent()) return 0.0;
     final w = _pen.getWidth() <= 0 ? 1 : _pen.getWidth();
     return w.isOdd ? 0.5 : 0.0;
   }
@@ -516,10 +513,11 @@ class WxDC extends WxReadOnlyDC {
   void drawPolygon(List<WxPoint> points, {int xOffset = 0, int yOffset = 0, int fillStyle = wxODDEVEN_RULE}) {
     final c = _ctx;
     if (c == null || points.length < 2) return;
+    final o = _penOffset();
     c.beginPath();
-    c.moveTo((points[0].x + xOffset).toDouble(), (points[0].y + yOffset).toDouble());
+    c.moveTo(points[0].x + xOffset + o, points[0].y + yOffset + o);
     for (int i = 1; i < points.length; i++) {
-      c.lineTo((points[i].x + xOffset).toDouble(), (points[i].y + yOffset).toDouble());
+      c.lineTo(points[i].x + xOffset + o, points[i].y + yOffset + o);
     }
     c.closePath();
     if (_applyBrush(c)) c.fill(fillStyle == wxWINDING_RULE ? 'nonzero' : 'evenodd');
@@ -530,32 +528,43 @@ class WxDC extends WxReadOnlyDC {
   void drawSpline(List<WxPoint> points) {
     final c = _ctx;
     if (c == null || points.length < 2 || !_applyPen(c)) return;
+    final o = _penOffset();
+    // as wxGCDCImpl::DoDrawSpline: straight to the middle of the first two
+    // points, a quadratic curve from middle to middle, straight to the last point
     c.beginPath();
-    c.moveTo(points[0].x.toDouble(), points[0].y.toDouble());
-    if (points.length == 2) {
-      c.lineTo(points[1].x.toDouble(), points[1].y.toDouble());
-    } else {
-      for (int i = 1; i < points.length - 2; i++) {
-        final mx = (points[i].x + points[i + 1].x) / 2;
-        final my = (points[i].y + points[i + 1].y) / 2;
-        c.quadraticCurveTo(points[i].x.toDouble(), points[i].y.toDouble(), mx, my);
-      }
-      final n = points.length;
-      c.quadraticCurveTo(points[n - 2].x.toDouble(), points[n - 2].y.toDouble(),
-          points[n - 1].x.toDouble(), points[n - 1].y.toDouble());
+    c.moveTo(points[0].x + o, points[0].y + o);
+    c.lineTo((points[0].x + points[1].x) / 2 + o, (points[0].y + points[1].y) / 2 + o);
+    for (int i = 1; i < points.length - 1; i++) {
+      c.quadraticCurveTo(points[i].x + o, points[i].y + o,
+          (points[i].x + points[i + 1].x) / 2 + o, (points[i].y + points[i + 1].y) / 2 + o);
     }
+    c.lineTo(points.last.x + o, points.last.y + o);
     c.stroke();
   }
 
   void drawRectangle(int x, int y, int width, int height) {
     final c = _ctx;
-    if (c == null) return;
+    if (c == null || width == 0 || height == 0) return;
+    if (width < 0) { width = -width; x -= width; }
+    if (height < 0) { height = -height; y -= height; }
+    final hasPen = !_pen.isTransparent();
+    if (hasPen) {
+      // the outline is centered on the edge, as in wxGCDCImpl::DoDrawRectangle
+      width--;
+      height--;
+    }
     if (_applyBrush(c)) {
       c.fillRect(x.toDouble(), y.toDouble(), width.toDouble(), height.toDouble());
     }
-    if (_applyPen(c)) {
+    if (hasPen && width == 0 && height == 0) {
+      // strokeRect() draws nothing for a single point
+      _setFill(c, _pen.getColour());
       final pw = _pen.getWidth() <= 0 ? 1.0 : _pen.getWidth().toDouble();
-      c.strokeRect(x + pw / 2, y + pw / 2, max(0.0, width - pw), max(0.0, height - pw));
+      final o = _penOffset() - pw / 2;
+      c.fillRect(x + o, y + o, pw, pw);
+    } else if (_applyPen(c)) {
+      final o = _penOffset();
+      c.strokeRect(x + o, y + o, width.toDouble(), height.toDouble());
     }
   }
 
@@ -573,13 +582,17 @@ class WxDC extends WxReadOnlyDC {
   /// [wxTRANSPARENT_BRUSH] to not fill the interior.
   void drawRoundedRectangle(int x, int y, int width, int height, double radius) {
     final c = _ctx;
-    if (c == null) return;
+    if (c == null || width == 0 || height == 0) return;
+    if (width < 0) { width = -width; x -= width; }
+    if (height < 0) { height = -height; y -= height; }
     double r = radius < 0 ? -radius * min(width, height) : radius;
+    if (!_pen.isTransparent()) {
+      width--;
+      height--;
+    }
     r = min(r, min(width, height) / 2);
-    final hasPen = !_pen.isTransparent();
-    final pw = hasPen ? (_pen.getWidth() <= 0 ? 1.0 : _pen.getWidth().toDouble()) : 0.0;
-    final x0 = x + pw / 2, y0 = y + pw / 2;
-    final w = width - pw, h = height - pw;
+    final x0 = x + _penOffset(), y0 = y + _penOffset();
+    final w = width.toDouble(), h = height.toDouble();
     c.beginPath();
     c.moveTo(x0 + r, y0);
     c.lineTo(x0 + w - r, y0);
@@ -608,8 +621,9 @@ class WxDC extends WxReadOnlyDC {
   void drawEllipse(int x, int y, int width, int height) {
     final c = _ctx;
     if (c == null) return;
+    final o = _penOffset();
     c.beginPath();
-    c.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, 2 * pi);
+    c.ellipse(x + width / 2 + o, y + height / 2 + o, width / 2, height / 2, 0, 0, 2 * pi);
     if (_applyBrush(c)) c.fill();
     if (_applyPen(c)) c.stroke();
   }
@@ -629,8 +643,9 @@ class WxDC extends WxReadOnlyDC {
   void drawCircle(int x, int y, int radius) {
     final c = _ctx;
     if (c == null) return;
+    final o = _penOffset();
     c.beginPath();
-    c.arc(x.toDouble(), y.toDouble(), radius.toDouble(), 0, 2 * pi);
+    c.arc(x + o, y + o, radius.toDouble(), 0, 2 * pi);
     if (_applyBrush(c)) c.fill();
     if (_applyPen(c)) c.stroke();
   }
@@ -649,18 +664,20 @@ class WxDC extends WxReadOnlyDC {
   void drawEllipticArc(int x, int y, int width, int height, double start, double end) {
     final c = _ctx;
     if (c == null) return;
-    final cx = x + width / 2, cy = y + height / 2;
+    final cx = x + width ~/ 2, cy = y + height ~/ 2;
+    if (start == end) end += 360;  // the full ellipse
     final a0 = -start * _kDegToRad, a1 = -end * _kDegToRad;
     if (_applyBrush(c)) {
       c.beginPath();
-      c.moveTo(cx, cy);
-      c.ellipseDir(cx, cy, width / 2, height / 2, 0, a0, a1, true);
+      c.moveTo(cx.toDouble(), cy.toDouble());
+      c.ellipseDir(cx.toDouble(), cy.toDouble(), width / 2, height / 2, 0, a0, a1, true);
       c.closePath();
       c.fill();
     }
     if (_applyPen(c)) {
+      final o = _penOffset();
       c.beginPath();
-      c.ellipseDir(cx, cy, width / 2, height / 2, 0, a0, a1, true);
+      c.ellipseDir(cx + o, cy + o, width / 2, height / 2, 0, a0, a1, true);
       c.stroke();
     }
   }
@@ -672,17 +689,18 @@ class WxDC extends WxReadOnlyDC {
     final c = _ctx;
     if (c == null) return;
     final dx = (x1 - cx).toDouble(), dy = (y1 - cy).toDouble();
-    final r = sqrt(dx * dx + dy * dy);
-    final a0 = atan2(dy, dx);
-    final a1 = atan2((y2 - cy).toDouble(), (x2 - cx).toDouble());
+    final r = sqrt(dx * dx + dy * dy).floorToDouble();
+    final o = _penOffset();
     c.beginPath();
-    c.moveTo(cx.toDouble(), cy.toDouble());
     if (x1 == x2 && y1 == y2) {
-      c.arc(cx.toDouble(), cy.toDouble(), r, 0, 2 * pi);
+      c.arc(cx + o, cy + o, r, 0, 2 * pi);
     } else {
-      c.arcDir(cx.toDouble(), cy.toDouble(), r, a0, a1, true);
+      // with a brush, the outline includes the lines to the center
+      final pie = !_brush.isTransparent();
+      if (pie) c.moveTo(cx + o, cy + o);
+      c.arcDir(cx + o, cy + o, r, atan2(dy, dx), atan2((y2 - cy).toDouble(), (x2 - cx).toDouble()), true);
+      if (pie) c.closePath();
     }
-    c.closePath();
     if (_applyBrush(c)) c.fill();
     if (_applyPen(c)) c.stroke();
   }
@@ -696,7 +714,8 @@ class WxDC extends WxReadOnlyDC {
     final c = _ctx;
     if (c == null || _pen.isTransparent()) return;
     _setFill(c, _pen.getColour());
-    c.fillRect(x.toDouble(), y.toDouble(), 1, 1);
+    // one pixel, whatever the width of the pen and the scale
+    c.fillRect(x.toDouble(), y.toDouble(), 1 / _scaleX.abs(), 1 / _scaleY.abs());
   }
 
   void drawPointPt(WxPoint pt) {
