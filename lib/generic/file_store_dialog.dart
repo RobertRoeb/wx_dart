@@ -244,7 +244,8 @@ class WxFileStoreDialog extends WxDialog {
     final folder = _folder;
     store.list( folder ).then( (entries) {
       if (count != _loadCount) return;
-      entries = entries.where( (e) => e.isFolder || _matches( e.name ) ).toList();
+      // no hidden files, in any store
+      entries = entries.where( (e) => !e.name.startsWith( '.' ) && (e.isFolder || _matches( e.name )) ).toList();
       entries.sort( (a, b) {
         if (a.isFolder != b.isFolder) return a.isFolder ? -1 : 1;
         return a.name.toLowerCase().compareTo( b.name.toLowerCase() );

@@ -36,7 +36,7 @@ abstract class _UnavailableFileStore extends WxFileStore {
 
 /// Only available in a browser, see the web implementation
 class WxBrowserFileStore extends _UnavailableFileStore {
-  WxBrowserFileStore( { String name = 'This browser' } ) : _name = name;
+  WxBrowserFileStore( { String name = 'This browser', bool persist = true } ) : _name = name;
   final String _name;
   @override
   String getName() => _name;

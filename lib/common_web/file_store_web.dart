@@ -48,10 +48,14 @@ JSObject get _window => globalContext;
 /// first write) and the user deletes it together with the site data.
 /// Writing needs FileSystemFileHandle.createWritable(), which is available
 /// in current Chrome, Edge, Firefox and Safari.
+///
+/// With [persist] false persistent storage is not requested: for data that
+/// the application writes on its own (Firefox asks the user).
 class WxBrowserFileStore extends WxFileStore {
-  WxBrowserFileStore( { String name = 'This browser' } ) : _name = name;
+  WxBrowserFileStore( { String name = 'This browser', bool persist = true } ) : _name = name, _persist = persist;
 
   final String _name;
+  final bool _persist;
   bool _persistRequested = false;
 
   @override
@@ -142,7 +146,7 @@ class WxBrowserFileStore extends WxFileStore {
   // asks the browser not to delete our data when disk space gets low.
   // Chrome decides on its own, Firefox may ask the user.
   void _requestPersistence() {
-    if (_persistRequested) return;
+    if (!_persist || _persistRequested) return;
     _persistRequested = true;
     try {
       final storage = _prop( _prop( _window, 'navigator' )!, 'storage' )!;
