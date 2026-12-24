@@ -18,6 +18,7 @@
 // Not yet implemented (TODO):
 //  * OpenType fonts with PostScript outlines (CFF, mostly .otf)
 //  * shaping: ligatures, Arabic and Indic scripts, right to left text
+//    (combining accents are placed on their letter, see _WxPDFMarks)
 //  * kerning
 
 part of '../../wx_dart.dart';
@@ -138,7 +139,8 @@ class WxPDFTrueTypeFont {
   int get descender => _descender;
   int _descender = 0;
 
-  /// True if the font can show the character, see [glyphOf].
+  /// True if the font can show the character, see [glyphOf]. For the others
+  /// a [WxPDFFont] can have [WxPDFFont.fallbacks].
   bool hasGlyph(int codePoint) => glyphOf(codePoint) != 0;
 
   /// The glyph of a character, 0 if the font has none. Special spaces and
@@ -332,6 +334,17 @@ class WxPDFTrueTypeFont {
     _pdfCmap = map;
   }
 
+  /// The box around the outline of a glyph, null for a space.
+  ({int left, int bottom, int right, int top})? _pdfBounds(int glyph) {
+    final outline = _pdfOutline(glyph);
+    if (outline.length < 10) return null;
+    final d = ByteData.sublistView(outline);
+    return (left: d.getInt16(2), bottom: d.getInt16(4), right: d.getInt16(6), top: d.getInt16(8));
+  }
+
+  /// Height of the x, for which fonts draw their combining accents.
+  late final int _pdfXHeight = _pdfBounds(glyphOf(0x78))?.top ?? _unitsPerEm ~/ 2;
+
   // ---------------------------- subset ------------------------------
 
   /// The outline of a glyph as in the file, empty for a space.
@@ -469,6 +482,85 @@ class WxPDFTrueTypeFont {
   }
 }
 
+/// Places combining accents (U+0300 to U+036F) on the letter before them.
+///
+/// Fonts draw an accent left of its origin, for a letter of average width,
+/// and mostly at the height of an x. Here it is centred on the outline of the
+/// letter and moved up on high letters, down on those with a descender;
+/// further accents are stacked. The tables of the font for this (GPOS) are
+/// not used, not every font has them.
+class _WxPDFMarks {
+  _WxPDFMarks(this.font, int baseGlyph) : _base = font._pdfBounds(baseGlyph) {
+    _top = _base?.top ?? 0;
+    _bottom = _base?.bottom ?? 0;
+  }
+
+  final WxPDFTrueTypeFont font;
+  final ({int left, int bottom, int right, int top})? _base;
+  int _top = 0; // of the letter and the accents so far
+  int _bottom = 0;
+
+  static bool isMark(int cp) => cp >= 0x300 && cp <= 0x36F && cp != 0x34F;
+
+  static bool _isAttached(int cp) => cp == 0x321 || cp == 0x322 || cp == 0x327 || cp == 0x328;
+
+  static bool _isOverlay(int cp) => cp >= 0x334 && cp <= 0x338;
+
+  static bool _isBelow(int cp) =>
+      (cp >= 0x316 && cp <= 0x319) ||
+      (cp >= 0x31C && cp <= 0x320) ||
+      (cp >= 0x323 && cp <= 0x326) ||
+      (cp >= 0x329 && cp <= 0x333) ||
+      (cp >= 0x339 && cp <= 0x33C) ||
+      (cp >= 0x347 && cp <= 0x349) ||
+      cp == 0x34D || cp == 0x34E ||
+      (cp >= 0x353 && cp <= 0x356) ||
+      cp == 0x359 || cp == 0x35A;
+
+  // at the side of the letter, or over two letters: left as the font has them
+  static bool _isElsewhere(int cp) =>
+      cp == 0x315 || cp == 0x31A || cp == 0x31B || cp == 0x358 || (cp >= 0x35C && cp <= 0x362);
+
+  static bool isAbove(int cp) =>
+      isMark(cp) && !_isAttached(cp) && !_isOverlay(cp) && !_isBelow(cp) && !_isElsewhere(cp);
+
+  /// Where the origin of the accent goes, from the origin of the letter in
+  /// font units (y upwards), or null to draw it where the text is.
+  (double, double)? place(int cp) {
+    final base = _base;
+    final mark = font._pdfBounds(font.glyphOf(cp));
+    if (base == null || mark == null || !font.hasGlyph(cp) || _isElsewhere(cp)) return null;
+    // smaller differences come from round letters
+    final small = font.unitsPerEm * 0.03;
+    double dy = 0;
+    if (_isOverlay(cp)) {
+      dy = (base.top + base.bottom - mark.top - mark.bottom) / 2;
+    } else if (_isAttached(cp)) {
+      if (base.bottom < -small) dy = base.bottom.toDouble();
+    } else if (_isBelow(cp)) {
+      if (_bottom < -small) dy = _bottom.toDouble();
+      _bottom = (mark.bottom + dy).round();
+    } else {
+      final higher = _top - font._pdfXHeight;
+      if (higher > small) dy = higher.toDouble();
+      // some fonts (Liberation) have a few accents at the height of capitals
+      final gap = mark.bottom - font._pdfXHeight;
+      if (gap > font.unitsPerEm * 0.13) dy -= gap - font.unitsPerEm * 0.06;
+      _top = (mark.top + dy).round();
+    }
+    double dx;
+    if (cp == 0x328) {
+      dx = (base.right - mark.right).toDouble(); // the ogonek is at the right foot
+    } else {
+      // in italics the middle moves to the right with the height
+      final slant = tan(-font._pdfItalicAngle * pi / 180);
+      final height = (mark.top + mark.bottom) / 2 + dy - (base.top + base.bottom) / 2;
+      dx = (base.left + base.right - mark.left - mark.right) / 2 + slant * height;
+    }
+    return (dx, dy);
+  }
+}
+
 /// A [WxPDFTrueTypeFont] in one document: the characters used so far.
 class _WxPDFEmbeddedFont {
   _WxPDFEmbeddedFont(this.font, this.index);
@@ -479,25 +571,29 @@ class _WxPDFEmbeddedFont {
   // CID -> code point and glyph; CID 0 is the replacement glyph
   final List<int> _codePoints = [0];
   final List<int> _glyphs = [0];
-  final Map<int, int> _cids = {}; // code point -> CID
+  final Map<int, int> _cids = {}; // code point (negative: without its dot) -> CID
 
   /// The text as hexadecimal string of 16 bit CIDs. Every character has a CID
   /// of its own, also if the font shows several with one glyph (e.g. space
   /// and no-break space, or characters it lacks), so that copied text is right.
-  String encode(String text) {
+  ///
+  /// [dotless]: i and j are drawn without their dot, for an accent on them.
+  String encode(String text, {bool dotless = false}) {
     final sb = StringBuffer('<');
     for (final cp in text.runes) {
       if (font._pdfIsIgnored(cp)) continue;
-      var cid = _cids[cp];
+      final without = !dotless ? 0 : cp == 0x69 ? font.glyphOf(0x131) : cp == 0x6A ? font.glyphOf(0x237) : 0;
+      final key = without == 0 ? cp : -cp;
+      var cid = _cids[key];
       if (cid == null) {
         cid = _glyphs.length;
         if (cid > 0xFFFF) {
           cid = 0; // more than fit into one font
         } else {
           _codePoints.add(cp);
-          _glyphs.add(font.glyphOf(cp));
+          _glyphs.add(without == 0 ? font.glyphOf(cp) : without);
         }
-        _cids[cp] = cid;
+        _cids[key] = cid;
       }
       sb.write(_pdfHex4(cid));
     }

@@ -10,6 +10,7 @@
 // Times, Courier with bold/italic): nothing is embedded, text is encoded in
 // WinAnsiEncoding (Windows-1252, i.e. Western European), characters outside
 // of it are written as '?'. Or an embedded font, see pdf_truetype.dart.
+// Characters a font lacks can come from other embedded fonts (fallbacks).
 //
 // All metrics come from Dart tables (pdf_std_fonts.dart) or the font, so text
 // measurement gives bit-identical results on every platform.
@@ -60,13 +61,22 @@ String _wxPDFStdFontName(int family, bool bold, bool italic) {
 /// A font as used by the PDF context: one of the standard fonts or an
 /// embedded font ([WxPDFFont.trueType]) plus a size in user units (points
 /// unless you scale the context).
+///
+/// No font has all characters. Those it lacks are drawn and measured with
+/// the first of the [fallbacks] that has them:
+///
+/// ```dart
+/// final font = WxPDFFont.trueType( carlito, 12, fallbacks: [dejaVuSans] );
+/// gc.setPDFFont( font, wxBLACK );
+/// gc.drawText( "x ∈ A ⇒ x ∈ B", 50, 50 );
+/// ```
 class WxPDFFont {
-  WxPDFFont(this.name, this.size)
+  WxPDFFont(this.name, this.size, {this.fallbacks = const []})
       : _metrics = _wxPDFStdFonts[name] ?? _wxPDFHelvetica,
         trueTypeFont = null;
 
   /// A font that is embedded into the PDF, for all characters it has.
-  WxPDFFont.trueType(WxPDFTrueTypeFont font, this.size)
+  WxPDFFont.trueType(WxPDFTrueTypeFont font, this.size, {this.fallbacks = const []})
       : name = font.postScriptName,
         _metrics = _wxPDFHelvetica,
         trueTypeFont = font;
@@ -83,6 +93,10 @@ class WxPDFFont {
   /// The embedded font, null for a standard font.
   final WxPDFTrueTypeFont? trueTypeFont;
   final double size;
+
+  /// Fonts for the characters this one lacks, in the order they are asked.
+  /// They do not change [ascent], [descent] and [lineHeight].
+  final List<WxPDFTrueTypeFont> fallbacks;
   final _WxPDFStdFontMetrics _metrics;
 
   double get ascent {
@@ -100,8 +114,68 @@ class WxPDFFont {
 
   double get lineHeight => ascent + descent;
 
+  bool _pdfHas(int cp) {
+    final font = trueTypeFont;
+    if (font != null) return font.hasGlyph(cp) || font._pdfIsIgnored(cp);
+    return cp == 0x3F || _wxPDFWinAnsiCode(cp) != 0x3F;
+  }
+
+  /// Splits a line into pieces of one font, or returns null if this font
+  /// has all of it. A letter and its combining accents stay together, in a
+  /// font that has them all if there is one. What no font has stays here.
+  List<(String, WxPDFFont)>? _pdfSplit(String text) {
+    if (fallbacks.isEmpty || text.runes.every(_pdfHas)) return null;
+    final fonts = [
+      WxPDFFont._pdfWithoutFallbacks(this),
+      for (final f in fallbacks) WxPDFFont.trueType(f, size),
+    ];
+    final result = <(String, WxPDFFont)>[];
+    final piece = StringBuffer();
+    WxPDFFont? last;
+    final codePoints = text.runes.toList();
+    int i = 0;
+    while (i < codePoints.length) {
+      final start = i++;
+      while (i < codePoints.length && _WxPDFMarks.isMark(codePoints[i])) {
+        i++;
+      }
+      final cluster = codePoints.sublist(start, i);
+      WxPDFFont? font;
+      for (final f in fonts) {
+        if (cluster.every(f._pdfHas)) {
+          font = f;
+          break;
+        }
+      }
+      font ??= fonts.firstWhere((f) => f._pdfHas(cluster.first), orElse: () => fonts.first);
+      if (!identical(font, last)) {
+        if (last != null) result.add((piece.toString(), last));
+        piece.clear();
+        last = font;
+      }
+      cluster.forEach(piece.writeCharCode);
+    }
+    if (last != null) result.add((piece.toString(), last));
+    return result;
+  }
+
+  WxPDFFont._pdfWithoutFallbacks(WxPDFFont other)
+      : name = other.name,
+        size = other.size,
+        trueTypeFont = other.trueTypeFont,
+        _metrics = other._metrics,
+        fallbacks = const [];
+
   /// Width of a single line (no line breaks) in user units.
   double lineWidth(String text) {
+    final pieces = _pdfSplit(text);
+    if (pieces != null) {
+      double width = 0;
+      for (final (piece, font) in pieces) {
+        width += font.lineWidth(piece);
+      }
+      return width;
+    }
     final font = trueTypeFont;
     if (font != null) return font.lineWidth(text) * size / font.unitsPerEm;
     int units = 0;

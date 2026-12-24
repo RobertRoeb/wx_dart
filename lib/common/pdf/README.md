@@ -53,7 +53,7 @@ The origin is at the top left with y pointing down, as on screen. 1 unit = 1 pt 
 
 ## Text with the standard fonts
 
-The 12 standard fonts that every PDF viewer has built in are used unless a font is embedded (see below). `WxFont` is mapped by family, weight and style (ROMAN → Times, TELETYPE/MODERN → Courier, everything else → Helvetica). Without a `WxFont`, use `setPDFFont(WxPDFFont.std(...))`. Text is written in WinAnsi (Windows-1252), which covers German and Western European languages and the euro sign. Other characters become `?`.
+The 12 standard fonts that every PDF viewer has built in are used unless a font is embedded (see below). `WxFont` is mapped by family, weight and style (ROMAN → Times, TELETYPE/MODERN → Courier, everything else → Helvetica). Without a `WxFont`, use `setPDFFont(WxPDFFont.std(...))`. Text is written in WinAnsi (Windows-1252), which covers German and Western European languages and the euro sign. Other characters become `?`, unless there is a fallback font (see below).
 
 `getTextExtent()`/`getPreciseTextExtent()` compute from the Dart tables. The results are therefore **identical on every platform**, which is the foundation for platform-independent line breaking.
 
@@ -75,7 +75,9 @@ gc.setFont( WxFont( 12, faceName: "Liberation Serif" ), wxBLACK );
 - Written as a Type 0 font with CIDFontType2, Identity-H and a `/ToUnicode` map (text can be searched and copied). Only the outlines of the characters used are embedded.
 - Every character gets the next number (CID), also when several share a glyph. So pages are written immediately, the subset follows at the end of the document.
 - Measured with the advance widths of the font: the same on every platform. `ascent`/`descent` come from the `hhea` table.
-- Special spaces and hyphens (U+00A0, U+202F, U+00AD, U+2010, U+2011) the font lacks are shown with the normal ones; other missing characters as a box.
+- Special spaces and hyphens (U+00A0, U+202F, U+00AD, U+2010, U+2011) the font lacks are shown with the normal ones; other missing characters come from the fallback fonts, or are a box if there are none.
+- Fallback fonts: `gc.registerFallbackFont( dejaVuSans )` for text set with `setFont()`, `WxPDFFont.trueType( font, 12, fallbacks: [dejaVuSans] )` for `setPDFFont()`. They also serve the standard fonts (instead of `?`). A letter and its combining accents come from one font.
+- Combining accents (U+0300 to U+036F) are placed on their letter by its outlines, without the GPOS table.
 - `parse()` throws a `WxPDFFontException` for fonts whose licence settings (`fsType`) forbid embedding and for PostScript outlines (CFF, most `.otf`).
 - `drawTextWithOffsets()` places every character of a line at a given position (kerning, character spacing, justified text), for the standard fonts, too.
 - Example and tests: `samples/pdf_fonts`.
@@ -85,7 +87,7 @@ gc.setFont( WxFont( 12, faceName: "Liberation Serif" ), wxBLACK );
 - Gradients (shading patterns): currently falls back to a single colour. Hatch brushes. Composition modes other than OVER.
 - `resetClip()` only removes clips set since the last `pushState()`, because of a PDF limitation.
 - JPEG pass-through for photos.
-- Embedded fonts: PostScript outlines (CFF), shaping (ligatures, Arabic, Indic scripts, right to left), other instances of variable fonts than the default, a fallback font for missing characters.
+- Embedded fonts: PostScript outlines (CFF), shaping (ligatures, Arabic, Indic scripts, right to left), other instances of variable fonts than the default.
 - Kerning (the KPX pairs from the AFM files, GPOS of embedded fonts, via `TJ`).
 - Standard fonts: write `/Widths`; the viewer may use a replacement with other widths (the euro sign of Helvetica on macOS).
 - `addCurveToPoint`/`addQuadCurveToPoint` in the Native binding of `WxGraphicsPath`.

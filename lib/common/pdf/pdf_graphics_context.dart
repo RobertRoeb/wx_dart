@@ -142,6 +142,7 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   final Map<WxPDFTrueTypeFont, _WxPDFEmbeddedFont> _pdfEmbeddedFonts = {};
   // set with registerFont()
   final List<({String faceName, bool bold, bool italic, WxPDFTrueTypeFont font})> _pdfRegisteredFonts = [];
+  final List<WxPDFTrueTypeFont> _pdfFallbackFonts = []; // registerFallbackFont()
   final Map<String, int> _pdfGStateObjs = {}; // /GS1 -> object
   final Map<String, String> _pdfGStateRes = {}; // "CA 0.5" -> /GS1
   final Map<String, String> _pdfGStateDicts = {}; // /GS1 -> dictionary
@@ -386,7 +387,37 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     _pdfRegisteredFonts.add(entry);
   }
 
+  /// Uses [font] for characters that the font set with [setFont] lacks, be
+  /// it a registered or a standard font (which writes them as '?'). Call it
+  /// for every font to use, in the order they are to be asked; fonts of the
+  /// same family in other styles count as one, the closest style is taken.
+  /// Only the characters used are embedded, nothing if there are none.
+  ///
+  /// ```dart
+  /// gc.registerFallbackFont( dejaVuSans );      // symbols
+  /// gc.registerFallbackFont( dejaVuSansBold );  // for bold text
+  /// ```
+  ///
+  /// With [setPDFFont], see [WxPDFFont.fallbacks].
+  void registerFallbackFont(WxPDFTrueTypeFont font) {
+    if (!_pdfFallbackFonts.contains(font)) _pdfFallbackFonts.add(font);
+  }
+
+  List<WxPDFTrueTypeFont> _pdfFallbacksFor(bool bold, bool italic) {
+    int score(WxPDFTrueTypeFont f) => (f.isBold == bold ? 2 : 0) + (f.isItalic == italic ? 1 : 0);
+    final best = <String, WxPDFTrueTypeFont>{}; // keeps the order
+    for (final f in _pdfFallbackFonts) {
+      final family = f.familyName.toLowerCase();
+      final known = best[family];
+      if (known == null || score(f) > score(known)) best[family] = f;
+    }
+    return best.values.toList();
+  }
+
   WxPDFFont _pdfFontFor(WxFont font) {
+    final fallbacks = _pdfFallbackFonts.isEmpty
+        ? const <WxPDFTrueTypeFont>[]
+        : _pdfFallbacksFor(font.getWeight() >= wxFONTWEIGHT_SEMIBOLD, font.getStyle() != wxFONTSTYLE_NORMAL);
     if (_pdfRegisteredFonts.isNotEmpty) {
       final faceName = font.getFaceName().toLowerCase();
       final bold = font.getWeight() >= wxFONTWEIGHT_SEMIBOLD;
@@ -401,9 +432,9 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
           best = e.font;
         }
       }
-      if (best != null) return WxPDFFont.trueType(best, font.getPointSize().toDouble());
+      if (best != null) return WxPDFFont.trueType(best, font.getPointSize().toDouble(), fallbacks: fallbacks);
     }
-    return WxPDFFont.fromWxFont(font);
+    return WxPDFFont(_wxPDFStdFontNameFor(font), font.getPointSize().toDouble(), fallbacks: fallbacks);
   }
 
   /// Sets one of the standard fonts or an embedded font directly, no WxFont
@@ -666,6 +697,16 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   void drawText(String text, double x, double y) {
     if (!_pdfCheckPage('drawText') || text.isEmpty) return;
     final font = _pdfState.font;
+    if ((font.trueTypeFont != null && text.runes.any(_WxPDFMarks.isMark)) ||
+        text.split('\n').any((line) => font._pdfSplit(line) != null)) {
+      // accents are placed on their letters, or there are several fonts
+      var top = y;
+      for (final line in text.split('\n')) {
+        drawTextWithOffsets(line, x, top, const []);
+        top += font.lineHeight;
+      }
+      return;
+    }
     final sb = StringBuffer(_pdfBeginText(font));
     var baseline = y + font.ascent;
     for (final line in text.split('\n')) {
@@ -687,7 +728,14 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   /// there are fewer, the rest follows with the widths of the font). [scale]
   /// stretches the characters horizontally, not the offsets.
   ///
-  /// The text stays one piece in the PDF, so that it can be searched and
+  /// Combining accents (U+0300 to U+036F) are placed on the letter before
+  /// them, whatever their offset, if the font is a [WxPDFTrueTypeFont] that
+  /// has them.
+  ///
+  /// Characters the font lacks come from its [WxPDFFont.fallbacks], on the
+  /// same baseline.
+  ///
+  /// The text stays one piece in the PDF (one per font), so that it can be searched and
   /// copied as with [drawText].
   ///
   /// ```dart
@@ -697,6 +745,12 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     if (!_pdfCheckPage('drawTextWithOffsets') || text.isEmpty || scale <= 0) return;
     final font = _pdfState.font;
     if (font.size <= 0) return;
+    final split = font._pdfSplit(text);
+    if (split != null) {
+      _pdfDrawSplit(split, x, y + font.ascent, offsets, scale);
+      _pdfState.font = font;
+      return;
+    }
     // pieces with the widths of the font, moves in between in 1/1000 of the
     // font size (positive: to the left)
     final pieces = StringBuffer();
@@ -709,21 +763,74 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
       piece.clear();
     }
 
-    int index = 0;
-    for (final cp in text.runes) {
-      if (index < offsets.length) {
-        final move = (offsets[index] - position) * 1000 / (font.size * scale);
-        if (move.abs() >= 0.5) {
+    void moveTo(double x) {
+      final move = (x - position) * 1000 / (font.size * scale);
+      if (move.abs() < 0.5) return;
+      flush();
+      pieces.write(' ${_pdfNum(-move)} ');
+      moved = true;
+      position = x;
+    }
+
+    final trueType = font.trueTypeFont;
+    final codePoints = text.runes.toList();
+    _WxPDFMarks? marks; // for the accents of the last letter
+    double letter = 0; // its position
+    for (int index = 0; index < codePoints.length; index++) {
+      final cp = codePoints[index];
+      final character = String.fromCharCode(cp);
+      final width = font.lineWidth(character) * scale;
+      if (trueType != null && _WxPDFMarks.isMark(cp)) {
+        // an accent goes on its letter; the text goes on behind the letter
+        final place = marks?.place(cp);
+        if (place != null) {
+          final next = position;
+          final unit = font.size / trueType.unitsPerEm;
+          moveTo(letter + place.$1 * unit * scale);
           flush();
-          pieces.write(' ${_pdfNum(-move)} ');
+          final rise = _pdfNum(place.$2 * unit);
           moved = true;
-          position = offsets[index];
+          if (rise == '0') {
+            pieces.write(_pdfEncode(font, character));
+          } else {
+            pieces.write('] TJ $rise Ts [${_pdfEncode(font, character)}] TJ 0 Ts [');
+          }
+          position += width;
+          moveTo(next);
+          continue;
         }
       }
-      final character = String.fromCharCode(cp);
+      if (index < offsets.length) moveTo(offsets[index]);
+      if (trueType != null && !_WxPDFMarks.isMark(cp)) {
+        marks = null;
+        if (index + 1 < codePoints.length && _WxPDFMarks.isMark(codePoints[index + 1])) {
+          letter = position;
+          int glyph = trueType.glyphOf(cp);
+          if (cp == 0x69 || cp == 0x6A) {
+            // i and j lose their dot under an accent
+            bool above = false;
+            for (int k = index + 1; k < codePoints.length && _WxPDFMarks.isMark(codePoints[k]); k++) {
+              if (_WxPDFMarks.isAbove(codePoints[k])) above = true;
+            }
+            final dotless = trueType.glyphOf(cp == 0x69 ? 0x131 : 0x237);
+            if (above && dotless != 0) {
+              glyph = dotless;
+              flush();
+              pieces.write(_pdfEncode(font, character, dotless: true));
+              moved = true;
+            } else {
+              piece.write(character);
+            }
+          } else {
+            piece.write(character);
+          }
+          marks = _WxPDFMarks(trueType, glyph);
+          position += width;
+          continue;
+        }
+      }
       piece.write(character);
-      position += font.lineWidth(character) * scale;
-      index++;
+      position += width;
     }
     flush();
     final sb = StringBuffer(_pdfBeginText(font));
@@ -735,17 +842,43 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     _pdfContent.write(sb);
   }
 
+  // Draws pieces of a line in different fonts next to each other.
+  void _pdfDrawSplit(List<(String, WxPDFFont)> pieces, double x, double baseline, List<double> offsets, double scale) {
+    double position = 0;
+    int index = 0; // of the first character of the piece
+    for (final (piece, font) in pieces) {
+      final codePoints = piece.runes.toList();
+      final start = index < offsets.length ? offsets[index] : position;
+      final own = [
+        for (int i = index; i < min(index + codePoints.length, offsets.length); i++) offsets[i] - start,
+      ];
+      _pdfState.font = font;
+      drawTextWithOffsets(piece, x + start, baseline - font.ascent, own, scale: scale);
+      // what has no offset follows with the widths of the fonts; accents
+      // have no width, whatever their offset
+      int last = own.isEmpty ? 0 : own.length - 1;
+      while (last > 0 && _WxPDFMarks.isMark(codePoints[last])) {
+        last--;
+      }
+      final rest = codePoints.sublist(last).where((cp) => !_WxPDFMarks.isMark(cp));
+      position = start +
+          (own.isEmpty ? 0 : own[last]) +
+          font.lineWidth(String.fromCharCodes(rest)) * scale;
+      index += codePoints.length;
+    }
+  }
+
   String _pdfBeginText(WxPDFFont font) {
     _pdfApplyTextColour();
     return 'BT /${_pdfUseFont(font.trueTypeFont ?? font.name)} ${_pdfNum(font.size)} Tf\n';
   }
 
-  String _pdfEncode(WxPDFFont font, String text) {
+  String _pdfEncode(WxPDFFont font, String text, {bool dotless = false}) {
     final trueType = font.trueTypeFont;
     if (trueType == null) return font.encodeLiteral(text);
     return _pdfEmbeddedFonts
         .putIfAbsent(trueType, () => _WxPDFEmbeddedFont(trueType, _pdfEmbeddedFonts.length))
-        .encode(text);
+        .encode(text, dotless: dotless);
   }
 
   // ------------------------------------------------------------------
