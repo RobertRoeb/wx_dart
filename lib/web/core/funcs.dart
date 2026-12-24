@@ -93,6 +93,20 @@ class WxStandardPaths {
   }
 
 
+  /// Returns the directory where temporary files should be stored.
+  ///
+  /// There is none in a browser: returns an empty string.
+  String getTempDir( ) {
+    return '';
+  }
+
+  /// Returns the directory where configuration files should be stored.
+  ///
+  /// There is none in a browser: returns an empty string.
+  String getConfigDir( ) {
+    return '';
+  }
+
   /// Returns the directory where documents should be stored.
   ///
   /// There is none in a browser: returns an empty string. Use
