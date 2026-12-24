@@ -217,6 +217,26 @@ abstract class WxRibbonArtProvider {
   void drawToggleButton( WxDC dc, WxRibbonBar wnd, WxRect rect, WxRibbonDisplayMode mode );
   void drawHelpButton( WxDC dc, WxRibbonBar wnd, WxRect rect );
 
+  /// Draws the button that shows the next group of tabs in touch mode: one dot
+  /// for each of the [count] groups, that of the [current] one is larger.
+  /// wxDart addition, not abstract: it uses the colours of the provider.
+  void drawTabGroupButton( WxDC dc, WxRibbonBar wnd, WxRect rect, int count, int current, bool hovered ) {
+    final background = getColour( WxRibbonArt.tabCtrlBackgroundColour );
+    final foreground = getColour( WxRibbonArt.tabLabelColour );
+    final other = hovered ? foreground : _ribbonAverageColour( foreground, background );
+    final small = wnd.fromDIP( 2 );
+    final large = wnd.fromDIP( 4 );
+    final gap = min( wnd.fromDIP( 12 ), (rect.width - 2 * large) ~/ max( 1, count - 1 ) );
+    final y = rect.y + rect.height ~/ 2;
+    int x = rect.x + (rect.width - (count - 1) * gap) ~/ 2;
+    dc.setPen( wxTRANSPARENT_PEN );
+    for (int i = 0; i < count; ++i) {
+      dc.setBrush( WxBrush( i == current ? foreground : other ) );
+      dc.drawCircle( x, y, i == current ? large : small );
+      x += gap;
+    }
+  }
+
   /// Not abstract: false = not implemented, the caller then draws a default keytip
   bool drawKeyTip( WxDC dc, WxWindow wnd, WxRect rect, String keytip ) => false;
 

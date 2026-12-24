@@ -51,6 +51,11 @@ part of '../wx_dart.dart';
 /// button shows the content of the panel in a popup. If even that is not enough,
 /// the page gets scroll buttons.
 ///
+/// In touch mode ([WxApp.isTouch]) a narrow window shows at most three tabs at
+/// a time. If there are more, a button with one dot per group of tabs appears
+/// at the right; it shows the next group. The dot of the current group is
+/// larger. The active page stays the same until a tab is tapped.
+///
 /// The look is determined by an art provider. The default is
 /// [WxRibbonFlatArtProvider], [WxRibbonMSOArtProvider] gives a look similar to
 /// current versions of Microsoft Office. Both follow light and dark mode.
@@ -254,6 +259,14 @@ class WxRibbonBar extends WxRibbonControl {
   int _tabScrollLeftButtonState = 0;
   int _tabScrollRightButtonState = 0;
   bool _tabScrollButtonsShown = false;
+
+  // Groups of tabs in touch mode, see _layoutTabGroups()
+  WxRect _tabGroupButtonRect = WxRect( 0, 0, 0, 0 );
+  int _tabGroupCount = 1;
+  int _tabGroup = 0;
+  bool _tabGroupOfActivePage = true;
+  bool _tabGroupButtonHovered = false;
+
   bool _arePanelsShown = true;
   bool _barHovered = false;
   bool _toggleButtonHovered = false;
@@ -507,6 +520,12 @@ class WxRibbonBar extends WxRibbonControl {
       }
     }
 
+    final overGroupButton = _contains( _tabGroupButtonRect, x, y );
+    if (overGroupButton != _tabGroupButtonHovered) {
+      _tabGroupButtonHovered = overGroupButton;
+      refreshTabs = true;
+    }
+
     if (_tabScrollButtonsShown) {
       const hovered = WxRibbonScrollButtonStyle.hovered;
 
@@ -553,6 +572,10 @@ class WxRibbonBar extends WxRibbonControl {
 
     if (_backstageHovered) {
       _backstageHovered = false;
+      refreshTabs = true;
+    }
+    if (_tabGroupButtonHovered) {
+      _tabGroupButtonHovered = false;
       refreshTabs = true;
     }
     if (_currentHoveredPage != wxNOT_FOUND) {
@@ -715,6 +738,10 @@ class WxRibbonBar extends WxRibbonControl {
     wnd.layout();
     wnd.show();
 
+    // Show the group of tabs with the active one
+    _tabGroupOfActivePage = true;
+    if (_tabGroupCount > 1) recalculateTabSizes();
+
     refresh();
     return true;
   }
@@ -757,6 +784,13 @@ class WxRibbonBar extends WxRibbonControl {
   void recalculateTabSizes() {
     final numtabs = _pages.length;
     if (numtabs == 0) return;
+    if (_ribbonTouch() && _layoutTabGroups()) return;
+    // All tabs are shown, e.g. after a phone was turned to landscape. Turned
+    // back, it shows the group with the active tab.
+    _tabGroupCount = 1;
+    _tabGroup = 0;
+    _tabGroupOfActivePage = true;
+    _tabGroupButtonRect = WxRect( 0, 0, 0, 0 );
 
     int width = getSize().width - _marginLeft - _tabMarginRight;
     final tabsep = _art!.getMetric( WxRibbonArt.tabSeparationSize );
@@ -935,6 +969,111 @@ class WxRibbonBar extends WxRibbonControl {
         }
       }
     }
+  }
+
+  // ---------------------------- Groups of tabs -----------------------------
+
+  /// The most tabs shown at a time on a narrow touch screen
+  static const int _maxTabsInGroup = 3;
+
+  /// Touch windows narrower than this (in DIPs) always show groups of tabs
+  static const int _narrowWidth = 600;
+
+  /// wxDart addition: the tabs of a narrow window in touch mode, in groups of
+  /// at most [_maxTabsInGroup], fewer if their labels would be cut off. The
+  /// tabs of the other groups get an empty rectangle. Returns false if all
+  /// tabs can be shown as usual.
+  bool _layoutTabGroups() {
+    final tabs = [ for (final info in _pages) if (info.shown) info ];
+    if (tabs.isEmpty) return false;
+
+    final size = getSize();
+    final bar = WxRect( 0, 0, size.width, size.height );
+    final sep = _art!.getMetric( WxRibbonArt.tabSeparationSize );
+
+    // The buttons at the right are larger than the margin in touch mode
+    int right = size.width;
+    if ((_flags & WxRibbonBarOption.showToggleButton) != 0) {
+      final r = _art!.getBarToggleButtonArea( bar );
+      if (r.width > 0) right = min( right, r.x );
+    }
+    if ((_flags & WxRibbonBarOption.showHelpButton) != 0) {
+      final r = _art!.getRibbonHelpButtonArea( bar );
+      if (r.width > 0) right = min( right, r.x );
+    }
+
+    int ideal = sep * (tabs.length - 1);
+    for (final info in tabs) {
+      ideal += info.idealWidth;
+    }
+    final narrow = size.width < fromDIP( _narrowWidth );
+    if (ideal <= right - _marginLeft && !(narrow && tabs.length > _maxTabsInGroup)) {
+      return false;
+    }
+
+    final buttonWidth = fromDIP( _ribbonTouchTarget );
+    final available = max( 0, right - _marginLeft - buttonWidth );
+
+    // At this width a label is not cut off yet
+    final List<List<WxRibbonPageTabInfo>> groups = [];
+    int used = 0;
+    for (final info in tabs) {
+      final width = info.smallMustHaveSeparatorWidth;
+      if (groups.isEmpty || groups.last.length == _maxTabsInGroup || used + sep + width > available) {
+        groups.add( [ info ] );
+        used = width;
+      } else {
+        groups.last.add( info );
+        used += sep + width;
+      }
+    }
+
+    _tabGroupCount = groups.length;
+    if (_tabGroupOfActivePage) {
+      final group = groups.indexWhere( (g) => g.any( (info) => info.active ) );
+      if (group >= 0) _tabGroup = group;
+      _tabGroupOfActivePage = false;
+    }
+    _tabGroup = min( _tabGroup, _tabGroupCount - 1 );
+    _tabGroupButtonRect = _tabGroupCount == 1 ? WxRect( 0, 0, 0, 0 )
+        : WxRect( right - buttonWidth, 0, buttonWidth, _tabHeight );
+
+    // No scroll buttons
+    _tabScrollButtonsShown = false;
+    _tabScrollAmount = 0;
+    _tabScrollLeftButtonRect = _withWidth( _tabScrollLeftButtonRect, 0 );
+    _tabScrollRightButtonRect = _withWidth( _tabScrollRightButtonRect, 0 );
+
+    for (final info in _pages) {
+      info.rect = WxRect( 0, 0, 0, 0 );
+    }
+    final group = groups[_tabGroup];
+    int spare = available - sep * (group.length - 1);
+    for (final info in group) {
+      spare -= info.smallMustHaveSeparatorWidth;
+    }
+    int x = _marginLeft;
+    for (int i = 0; i < group.length; ++i) {
+      final info = group[i];
+      final small = info.smallMustHaveSeparatorWidth;
+      final extra = max( 0, min( info.idealWidth - small, spare ~/ (group.length - i) ) );
+      spare -= extra;
+      final width = min( small + extra, available );
+      info.rect = WxRect( x, 0, width, _tabHeight );
+      x += width + sep;
+    }
+    return true;
+  }
+
+  /// Shows the next group of tabs, after the last one the first
+  void _showNextTabGroup() {
+    if (_currentHoveredPage != wxNOT_FOUND) {
+      _pages[_currentHoveredPage].hovered = false;
+      _currentHoveredPage = wxNOT_FOUND;
+    }
+    _tabGroup = (_tabGroup + 1) % _tabGroupCount;
+    recalculateTabSizes();
+    _refreshTabBar();
   }
 
   // ------------------------------ Art provider ----------------------------
@@ -1144,7 +1283,7 @@ class WxRibbonBar extends WxRibbonControl {
 
     for (int i = 0; i < numtabs; ++i) {
       final info = _pages[i];
-      if (!info.shown) continue;
+      if (!info.shown || info.rect.width == 0) continue;
 
       dc.destroyClippingRegion();
       if (_tabScrollButtonsShown) {
@@ -1159,7 +1298,7 @@ class WxRibbonBar extends WxRibbonControl {
       art.drawTab( dc, this, info );
       info.active = wasActive;
 
-      if (info.rect.width < info.smallBeginNeedSeparatorWidth) {
+      if (_tabGroupCount == 1 && info.rect.width < info.smallBeginNeedSeparatorWidth) {
         drawSep = true;
         if (info.rect.width < info.smallMustHaveSeparatorWidth) {
           sepVisibility += 1.0;
@@ -1206,6 +1345,13 @@ class WxRibbonBar extends WxRibbonControl {
             WxRibbonScrollButtonStyle.right | _tabScrollRightButtonState |
             WxRibbonScrollButtonStyle.forTabs );
       }
+    }
+
+    if (_tabGroupButtonRect.width != 0) {
+      final r = _tabGroupButtonRect;
+      dc.destroyClippingRegion();
+      dc.setClippingRegion( r.x, r.y, r.width, r.height );
+      art.drawTabGroupButton( dc, this, r, _tabGroupCount, _tabGroup, _tabGroupButtonHovered );
     }
 
     if ((_flags & WxRibbonBarOption.showHelpButton) != 0) {
@@ -1365,6 +1511,11 @@ class WxRibbonBar extends WxRibbonControl {
     // A click on the ribbon closes the backstage and then acts as usual
     hideBackstage();
 
+    if (_contains( _tabGroupButtonRect, clickPos.x, clickPos.y )) {
+      _showNextTabGroup();
+      return;
+    }
+
     final index = _hitTestTabs( evt.getPosition() );
     final tabHit = index != wxNOT_FOUND;
     setFocus();
@@ -1466,6 +1617,12 @@ class WxRibbonBar extends WxRibbonControl {
   void _onMouseDoubleClick( WxMouseEvent evt ) {
     final clickPos = evt.getPosition();
     if (_backstage != null && _contains( _backstageTabRect, clickPos.x, clickPos.y )) {
+      return;
+    }
+    if (_contains( _tabGroupButtonRect, clickPos.x, clickPos.y )) {
+      // Two quick taps show two groups further. In wxDart Web the second tap
+      // also sent a left down event.
+      if (!wxIsWeb()) _showNextTabGroup();
       return;
     }
 
