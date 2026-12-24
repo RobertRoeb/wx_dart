@@ -18,6 +18,7 @@
 * Added wxTopLevelWindow.indicateModified() for macOS
 * Added wxTopLevelWindow.setIcons() for Windows
 * Added unified API to handle dropped files through WxFileDataObjectStoreFiles and WxFileDataObject.getStoreFiles()
+* Interpret Ctrl-mouseclick as right mouse-click on Apple systems (and only there)
 
 ## 0.9.39
 

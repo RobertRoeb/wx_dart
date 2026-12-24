@@ -1932,7 +1932,7 @@ class WxWindow extends WxEvtHandler {
           wxevent.setLeftDown( (event.buttons & kPrimaryMouseButton) != 0 );
           wxevent.setRightDown( (event.buttons & kSecondaryMouseButton) != 0 );
           wxevent.setMiddleDown( (event.buttons & kTertiaryButton) != 0 ); 
-          if (wxevent.controlDown() && wxevent.leftDown())
+          if (_wxCommandKeyIsMeta() && wxevent.controlDown() && wxevent.leftDown())
           {
             // required for right mouse click on single button mice on Mac
             wxevent.setEventType(wxGetRightDownEventType());
