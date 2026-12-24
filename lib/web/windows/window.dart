@@ -413,7 +413,8 @@ class WxWindow extends WxEvtHandler {
   }
 
   void _sendSizeEventsRecursive() {
-    for (final child in _children) {
+    // a copy: a size event handler may create or destroy children
+    for (final child in List<WxWindow>.of(_children)) {
       if (child is WxTopLevelWindow) continue;
       child._sendSizeEvent();
       child._sendSizeEventsRecursive();
