@@ -155,6 +155,19 @@ class WxBrowserFileStore extends WxFileStore {
     await _await( _call( dir, 'removeEntry', [ wxFileStoreBaseName( path ).toJS, _obj( { 'recursive': true } ) ] ) );
   }
 
+  // also false, not an error, when the folder of the file is missing (or is
+  // a file)
+  @override
+  Future<bool> exists( String path ) async {
+    try {
+      return await super.exists( path );
+    } catch (e) {
+      final error = e.toString();
+      if (error.contains( 'NotFoundError' ) || error.contains( 'TypeMismatchError' )) return false;
+      rethrow;
+    }
+  }
+
   // asks the browser not to delete our data when disk space gets low.
   // Chrome decides on its own, Firefox may ask the user.
   void _requestPersistence() {
