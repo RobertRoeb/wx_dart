@@ -46,11 +46,23 @@ JSObject get _window => globalContext;
 /// Limitations: the browser may delete the data when disk space gets low
 /// (unless the user allowed persistent storage, which is requested on the
 /// first write) and the user deletes it together with the site data.
+///
+/// Safari also deletes the data when the user has not clicked or typed on the
+/// site during seven days on which Safari was used, unless "Prevent
+/// cross-site tracking" is switched off or the site is installed as an app
+/// (home screen or Dock). The same holds for all browsers on iPhone and
+/// iPad. Don't rely on persistent storage to prevent this: tell the
+/// user to keep a copy of important files elsewhere.
+///
 /// Writing needs FileSystemFileHandle.createWritable(), which is available
 /// in current Chrome, Edge, Firefox and Safari.
 ///
-/// With [persist] false persistent storage is not requested: for data that
-/// the application writes on its own (Firefox asks the user).
+/// On the first write the store calls `navigator.storage.persist()`, which
+/// asks the browser not to delete the data of this site when disk space gets
+/// low. Chrome and Safari decide on their own, Firefox may ask the user.
+/// With [persist] false this is left out: for data that the application
+/// writes on its own, such as backups, where a question would come as a
+/// surprise. The files are stored in the same way in both cases.
 class WxBrowserFileStore extends WxFileStore {
   WxBrowserFileStore( { String name = 'This browser', bool persist = true } ) : _name = name, _persist = persist;
 
