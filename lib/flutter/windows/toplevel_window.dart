@@ -187,6 +187,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
 
   String _title;
   bool _hasBeenPushed = false;
+  MaterialPageRoute<void>? _route;  // the page of a frame but the main one
   bool _hasRequestedMoreIdleEvents = false;
   bool _isTouch = false;
   bool _isFullScreen = false;
@@ -209,7 +210,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
       BuildContext? parentContext = _navigatorKey.currentContext;
       if (parentContext != null) {
         _hasBeenPushed = true;
-        Navigator.push(parentContext, MaterialPageRoute(
+        Navigator.push(parentContext, _route = MaterialPageRoute<void>(
            builder: (BuildContext context) => PopScope(
             canPop: false,
             onPopInvokedWithResult: (didPop, result) {
@@ -279,6 +280,16 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
         if (parentContext != null) {
           Navigator.pop(parentContext);
           _hasBeenPushed = false;
+          final route = _route;
+          if (route != null) {
+            // The page is still built while it moves out: its windows (focus
+            // nodes etc.) are needed until then
+            _route = null;
+            _topLevelWindows.remove( this );
+            _parent?.removeChild( this );
+            route.completed.then( (_) => dispose() );
+            return true;
+          }
         }
       } else {
         SystemNavigator.pop();
