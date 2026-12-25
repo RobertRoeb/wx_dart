@@ -26,8 +26,8 @@ and writes images to the same folder: `side_by_side.png`, `diff_<port>.png` and
 `diff_shapes_<port>.png` (black: in both, red: only in this
 port, blue: only in Native).
 
-`reference/native_macos` holds the images of wxDart Native on macOS, to compare
-another system with it:
+`reference/` holds the images of wxDart Native on macOS and on Linux (GTK), to
+compare another system with them:
 
 ```sh
 cp -R reference/native_macos build/images/
@@ -42,9 +42,17 @@ the `Makefile` of the bridge (`make WX_CONFIG=/path/to/wx-config`) against
 wxWidgets with GTK 3. Without a display, put `xvfb-run -a` before
 `tool/run.sh flutter` and `tool/run.sh native`.
 
-`linux/` and the Linux part of `tool/run.sh` have not been run yet.
+The images of wxDart Native from Linux (2026-12-25) agree with those from macOS:
+all curves within 1 pixel, the edges of all 180 shapes. The images show one
+difference: the filling of `drawEllipticArc()` with an odd pen width is half a
+pixel lower and further right with GTK than on macOS. There it matches the
+outline, so Web and Flutter do the same as GTK. Web and Flutter have
+not been compared on Linux yet.
 
-## Results of 2026-12-24, macOS (`screenshots/`)
+## Results (`screenshots/`)
+
+Web and Flutter ran on macOS, `diff_web.png`, `diff_flutter.png` and
+`diff_shapes_*.png` compare them with Native on Linux (2026-12-25).
 
 After the corrections in Web and Flutter all curves are within 1 pixel. Of the
 180 shapes these differ:
