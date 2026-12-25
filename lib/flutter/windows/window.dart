@@ -939,17 +939,25 @@ class WxWindow extends WxEvtHandler {
     if (_scrollOwnerWindow != null) {
       // b) or maybe, a WxScrolledWindow only used its sizers to
       //    extend and then we need to figure out the size ourselves
-      if (_scrollOwnerWindow!._onlyVerticalScrolling() == false) {
+      // (before the scroll view has been built and laid out, the controllers
+      // do not know it yet: then a) is all there is)
+      bool isKnown( ScrollController controller ) =>
+        controller.hasClients && controller.position.hasContentDimensions;
+
+      if (_scrollOwnerWindow!._onlyVerticalScrolling() == false &&
+          isKnown( _scrollOwnerWindow!._horizontalController )) {
         final hextent = _scrollOwnerWindow!._horizontalController.position.maxScrollExtent;
         if (!(hextent.isNaN) &&
             !(hextent.isInfinite)) {
           virtualSize = WxSize( hextent.round()+clientSize.x, virtualSize.y );
         }
       }
-      final vextent = _scrollOwnerWindow!._verticalController.position.maxScrollExtent;
-      if (!(vextent.isNaN) &&
-          !(vextent.isInfinite)) {
-        virtualSize = WxSize( virtualSize.x, vextent.round()+clientSize.y );
+      if (isKnown( _scrollOwnerWindow!._verticalController )) {
+        final vextent = _scrollOwnerWindow!._verticalController.position.maxScrollExtent;
+        if (!(vextent.isNaN) &&
+            !(vextent.isInfinite)) {
+          virtualSize = WxSize( virtualSize.x, vextent.round()+clientSize.y );
+        }
       }
     }
     return WxSize( max(clientSize.x,virtualSize.x), max(clientSize.y,virtualSize.y) ); 
