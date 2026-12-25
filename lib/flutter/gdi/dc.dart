@@ -494,7 +494,9 @@ class WxDC extends WxReadOnlyDC {
   /// [wxTRANSPARENT_BRUSH] to not fill the interior.
   void drawEllipticArc( int x, int y, int width, int height, double start, double end )
   {
-    final rect = Rect.fromLTWH( x + width~/2 - width/2, y + height~/2 - height/2, width.toDouble(), height.toDouble() );
+    // the filling moves with the outline, as in wxGTK (not in wxOSX)
+    final o = _penOffset();
+    final rect = Rect.fromLTWH( x + width~/2 - width/2 + o, y + height~/2 - height/2 + o, width.toDouble(), height.toDouble() );
     // always counter-clockwise from start to end; the full ellipse if they are the same
     double sweep = (end-start) % 360;
     if (sweep == 0) sweep = 360;
@@ -502,8 +504,7 @@ class WxDC extends WxReadOnlyDC {
       _canvas.drawArc( rect, start /-180*pi, sweep /-180*pi, true, _brushPaint );
     }
     if (_currentPen.isNonTransparent()) {
-      final o = _penOffset();
-      _canvas.drawArc( rect.translate( o, o ), start /-180*pi, sweep /-180*pi, false, _penPaint );
+      _canvas.drawArc( rect, start /-180*pi, sweep /-180*pi, false, _penPaint );
     }
   }
 

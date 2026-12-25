@@ -664,20 +664,21 @@ class WxDC extends WxReadOnlyDC {
   void drawEllipticArc(int x, int y, int width, int height, double start, double end) {
     final c = _ctx;
     if (c == null) return;
-    final cx = x + width ~/ 2, cy = y + height ~/ 2;
+    // the filling moves with the outline, as in wxGTK (not in wxOSX)
+    final o = _penOffset();
+    final cx = x + width ~/ 2 + o, cy = y + height ~/ 2 + o;
     if (start == end) end += 360;  // the full ellipse
     final a0 = -start * _kDegToRad, a1 = -end * _kDegToRad;
     if (_applyBrush(c)) {
       c.beginPath();
-      c.moveTo(cx.toDouble(), cy.toDouble());
-      c.ellipseDir(cx.toDouble(), cy.toDouble(), width / 2, height / 2, 0, a0, a1, true);
+      c.moveTo(cx, cy);
+      c.ellipseDir(cx, cy, width / 2, height / 2, 0, a0, a1, true);
       c.closePath();
       c.fill();
     }
     if (_applyPen(c)) {
-      final o = _penOffset();
       c.beginPath();
-      c.ellipseDir(cx + o, cy + o, width / 2, height / 2, 0, a0, a1, true);
+      c.ellipseDir(cx, cy, width / 2, height / 2, 0, a0, a1, true);
       c.stroke();
     }
   }

@@ -23,6 +23,7 @@
 * Fix memory leak in WxMemoryDC and let WxMemoryDC close/flush a WxGraphicsContext writing into it in Native
 * Fix WxDC.drawSpline() in Web and Flutter: same curves as in Native
 * Align metrics of lines, rectangles, polygons, ellipses, arcs and points across ports
+* [external] Correct wxDC.fillPath() in wxWidgets on macOS
 
 ## 0.9.39
 
