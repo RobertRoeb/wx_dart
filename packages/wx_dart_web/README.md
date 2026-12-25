@@ -147,7 +147,7 @@ You can see some of these tutorials live embedded into HTML
 ## Installation of wxDart Native
 
 The Dart code of wxDart Native is part of the pub.dev package at [wx_dart_native](https://pub.dev/packages/wx_dart_native). 
-The bridge libraries for wxDart Native can be downloaded from [here](https://wxdesigner-software.com/download/).
+The bridge libraries for wxDart Native can be downloaded from [here](https://wxdesigner-software.com/downloads/).
 They consist of one single file per platform (the Windows .dll, macOS .dylib and Linux .so).
 
 ## Event syntax wxDart vs wxWidgets and wxPython
@@ -290,7 +290,7 @@ of the Dart classes as well as the C++ classes which wxDart Native uses internal
 | ------------------ | ----------------- |
 | [WxTimer](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxTimer-class.html) | [wxTimer](https://docs.wxwidgets.org/trunk/classwx_timer.html) |
 | [WxStopWatch](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxStopWatch-class.html) | [wxStopWatch](https://docs.wxwidgets.org/trunk/classwx_stop_watch.html) |
-| [WxClipboard](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxClipboard-class.html) | [wxUILocale](https://docs.wxwidgets.org/trunk/classwx_clipboard.html) |
+| [WxClipboard](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxClipboard-class.html) | [wxClipboard](https://docs.wxwidgets.org/trunk/classwx_clipboard.html) |
 | [WxUILocale](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxUILocale-class.html) | [wxUILocale](https://docs.wxwidgets.org/trunk/classwx_u_i_locale.html) |
 | [WxUIAnimation](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxUIAnimation-class.html) | Only available in wxDart |
 | [WxStandardPaths](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxStandardPaths-class.html) | [wxStandardPaths](https://docs.wxwidgets.org/trunk/classwx_standard_paths.html) |
@@ -334,6 +334,8 @@ of the Dart classes as well as the C++ classes which wxDart Native uses internal
 | [WxPDFGraphicsContext](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFGraphicsContext-class.html) |
 | [WxPDFGraphicsBitmap](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFGraphicsBitmap-class.html) |
 | [WxPDFGraphicsPath](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFGraphicsPath-class.html) |
+| [WxPDFFont](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFFont-class.html) |
+| [WxPDFTrueTypeFont](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFTrueTypeFont-class.html) |
 | [WxPDFOutput](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFOutput-class.html) |
 | [WxPDFUint8ListOutput](https://pub.dev/documentation/wx_dart/latest/wx_dart/WxPDFUint8ListOutput-class.html) |
 

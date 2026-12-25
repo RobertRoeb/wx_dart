@@ -1,3 +1,32 @@
+## 0.9.40
+
+* Scale image in WxStaticBitmap on high-res screens correctly
+* Decide betweeen longpress gesture and mouse/finger event for scrolling
+* Remove title from titelbar in bottomsheet windows if buttons are in the titlebar
+* Make WxRibbonBackStage usable in WxAdaptiveFrame
+* Add WxWindow.centre() and .fitInside() to Flutter port
+* Implemented WxStatusBar.setFieldsCount() with field widths in wxDart Native
+* Add wxLoadBytesFromResource() to all ports
+* Factor our _buildClientArea() in Flutter so that controls can be placed over a statusbar
+* PDF output: embed TrueType fonts as subsets with WxPDFTrueTypeFont, WxPDFFont.trueType() and WxPDFGraphicsContext.registerFont()
+* Add WxPDFGraphicsContext.drawTextWithOffsets() for text with kerning or character spacing
+* WxPDFGraphicsContext.generate() pauses for a millisecond after every page, so that a Cancel button works in wxDart Flutter on macOS
+* Add WxFrame.enableBackHeader() to all ports: turns off the header with the back arrow above secondary frames in Web
+* Web: the browser tab shows the title of the front frame again after a secondary frame has been closed
+* Enable WxCustomDataObject and WxDataObjectComposite
+* Enable image PDF output as well as copy/paste of images
+* Added wxTopLevelWindow.indicateModified() for macOS
+* Added wxTopLevelWindow.setIcons() for Windows
+* Added unified API to handle dropped files through WxFileDataObjectStoreFiles and WxFileDataObject.getStoreFiles()
+* Interpret Ctrl-mouseclick as right mouse-click on Apple systems (and only there)
+* Adapt WxRibbon to smartphone screen by rotating through tabs is space is not enough
+* Fix memory leak in WxMemoryDC and let WxMemoryDC close/flush a WxGraphicsContext writing into it in Native
+* Fix WxDC.drawSpline() in Web and Flutter: same curves as in Native
+* Align metrics of lines, rectangles, polygons, ellipses, arcs and points across ports
+* Add WxMenu.checkItem, enableItem, isChecked, isEnabled, setItemLabel, getLabel
+* Complement and correct key shortcut translater across wxDart Web and Flutter for rare keys
+* [external] Correct wxDC.fillPath() in wxWidgets on macOS
+
 ## 0.9.39
 
 * Added WxUILocale to all ports
