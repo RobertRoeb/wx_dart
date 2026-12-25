@@ -54,15 +54,15 @@ const int wxMENU_TEAROFF = 0x0001;
 /// Other item interface
 /// * [deleteItem]
 /// * [enableItem]
+/// * [isEnabled]
+/// * [checkItem]
+/// * [isChecked]
+/// * [setItemLabel]
+/// * [getLabel]
 /// * [findItem]
 /// * [findItemByPosition]
 /// * [getMenuItemCount]
 /// Todo
-/// * [checkItem]
-/// * [isItemChecked]
-/// * [isItemEnabled]
-/// * [setLabel]
-/// * [getLabel]
 /// * [getLabelText]
 /// * [setHelpString]
 /// * [getHelpString]
@@ -268,7 +268,7 @@ class WxMenu extends WxEvtHandler {
   WxMenuItem insertItem( int pos, int id, String item, { String help = "" } ) {
     WxMenuItem menuItem = WxMenuItem( this, id: id, text: item, help: help );
     menuItem.setMenu( this );
-    _items.insert( 0, menuItem );
+    _items.insert( pos, menuItem );
     return menuItem;
   }
 
@@ -287,9 +287,9 @@ class WxMenu extends WxEvtHandler {
 /// 
 /// Like for checkable toolbar tools (see [WxToolBar.addCheckTool]),
 /// use [WxUpdateUIEvent] to set the state of the tool.
-  WxMenuItem insertCheckItem( int id, String item, { String help = "" } ) {
+  WxMenuItem insertCheckItem( int pos, int id, String item, { String help = "" } ) {
     WxMenuItem menuItem = WxMenuItem( this, id: id, text: item, help: help, kind: wxITEM_CHECK );
-    _items.insert( 0, menuItem );
+    _items.insert( pos, menuItem );
     menuItem.setMenu( this );
     return menuItem;
   }
@@ -373,12 +373,42 @@ class WxMenu extends WxEvtHandler {
     return _items.remove(item);
   }
 
-  /// Enable or disable the menu item with the [id]
-  void enableItem( int id, { bool enable = true } ) {
-    int index = _items.indexWhere( (item) => item.getId() == id );
-    if (index < 0) return;
-    WxMenuItem item = _items[index];
-    item._enabled = enable;
+  /// Enables or disables the menu item with the [id], also in a submenu,
+  /// depending on [enable]
+  void enableItem( int id, bool enable ) {
+    findItem( id )?.enable( enable );
+  }
+
+  /// Returns true if the menu item with the [id] is found and enabled
+  bool isEnabled( int id ) {
+    return findItem( id )?.isEnabled() ?? false;
+  }
+
+  /// Checks the menu item with the [id], also in a submenu, or unchecks it if
+  /// [check] is false
+  /// 
+  /// Works for both radio menu items and check menu items
+  void checkItem( int id, bool check ) {
+    findItem( id )?.check( check );
+  }
+
+  /// Returns true if the menu item with the [id] is found and checked
+  /// 
+  /// Works for both radio menu items and check menu items
+  bool isChecked( int id ) {
+    return findItem( id )?.isChecked() ?? false;
+  }
+
+  /// Sets the entire label (with mnemonic and key short cuts) of the menu item
+  /// with the [id], also in a submenu
+  void setItemLabel( int id, String label ) {
+    findItem( id )?.setItemLabel( label );
+  }
+
+  /// Returns the entire label (with mnemonic and key short cuts) of the menu
+  /// item with the [id], or an empty string if there is no such item
+  String getLabel( int id ) {
+    return findItem( id )?.getItemLabel() ?? "";
   }
 
   /* 
@@ -604,7 +634,7 @@ class WxMenu extends WxEvtHandler {
         }
       }
       items.add( MenuItemButton(
-        shortcut: item.key.isEmpty ? null : SingleActivator(_translateKeyToKey(item.key), 
+        shortcut: item._shortcut == null ? null : SingleActivator( item._shortcut!, 
            control: item.hasCtrl, meta: item.hasMeta, alt: item.hasAlt, shift: item.hasShift ),
         leadingIcon: leading,
         child: Text( item.getText() ),
@@ -624,62 +654,6 @@ class WxMenu extends WxEvtHandler {
       ) );
     }
     return items;
-  }
-
-  LogicalKeyboardKey _translateKeyToKey( String key ) {
-    if (key == "F1") return LogicalKeyboardKey.f1;
-    if (key == "F2") return LogicalKeyboardKey.f2;
-    if (key == "F3") return LogicalKeyboardKey.f3;
-    if (key == "F4") return LogicalKeyboardKey.f4;
-    if (key == "F5") return LogicalKeyboardKey.f5;
-    if (key == "F6") return LogicalKeyboardKey.f6;
-    if (key == "F7") return LogicalKeyboardKey.f7;
-    if (key == "F8") return LogicalKeyboardKey.f8;
-    if (key == "F9") return LogicalKeyboardKey.f9;
-    if (key == "F10") return LogicalKeyboardKey.f10;
-    if (key == "F11") return LogicalKeyboardKey.f11;
-    if (key == "F12") return LogicalKeyboardKey.f12;
-    if (key == "A") return LogicalKeyboardKey.keyA;
-    if (key == "B") return LogicalKeyboardKey.keyB;
-    if (key == "C") return LogicalKeyboardKey.keyC;
-    if (key == "D") return LogicalKeyboardKey.keyD;
-    if (key == "F") return LogicalKeyboardKey.keyE;
-    if (key == "G") return LogicalKeyboardKey.keyG;
-    if (key == "H") return LogicalKeyboardKey.keyH;
-    if (key == "I") return LogicalKeyboardKey.keyI;
-    if (key == "J") return LogicalKeyboardKey.keyJ;
-    if (key == "K") return LogicalKeyboardKey.keyK;
-    if (key == "L") return LogicalKeyboardKey.keyL;
-    if (key == "M") return LogicalKeyboardKey.keyM;
-    if (key == "N") return LogicalKeyboardKey.keyN;
-    if (key == "O") return LogicalKeyboardKey.keyO;
-    if (key == "P") return LogicalKeyboardKey.keyP;
-    if (key == "Q") return LogicalKeyboardKey.keyQ;
-    if (key == "R") return LogicalKeyboardKey.keyR;
-    if (key == "S") return LogicalKeyboardKey.keyS;
-    if (key == "T") return LogicalKeyboardKey.keyT;
-    if (key == "U") return LogicalKeyboardKey.keyU;
-    if (key == "V") return LogicalKeyboardKey.keyV;
-    if (key == "W") return LogicalKeyboardKey.keyW;
-    if (key == "X") return LogicalKeyboardKey.keyX;
-    if (key == "Y") return LogicalKeyboardKey.keyY;
-    if (key == "Z") return LogicalKeyboardKey.keyZ;
-
-    if (key == "Del") return LogicalKeyboardKey.delete;
-    if (key == "Delete") return LogicalKeyboardKey.delete;
-    if (key == "Back") return LogicalKeyboardKey.backspace;
-    if (key == "Enter") return LogicalKeyboardKey.enter;
-    if (key == "Return") return LogicalKeyboardKey.delete;
-    if (key == "Cancel") return LogicalKeyboardKey.cancel;
-    if (key == "Left") return LogicalKeyboardKey.arrowLeft;
-    if (key == "Right") return LogicalKeyboardKey.arrowRight;
-    if (key == "Up") return LogicalKeyboardKey.arrowUp;
-    if (key == "Down") return LogicalKeyboardKey.arrowDown;
-    if (key == "+") return LogicalKeyboardKey.add;
-    if (key == "-") return LogicalKeyboardKey.minus;
-    // more to come
-
-    return LogicalKeyboardKey.f1;
   }
 
   @override

@@ -268,31 +268,40 @@ class WxMenu extends WxEvtHandler {
     return delete(item) ? item : null;
   }
 
-  /// Enable or disable the menu item with the [id]
-  void enableItem(int id, {bool enable = true}) {
+  /// Enables or disables the menu item with the [id], also in a submenu,
+  /// depending on [enable]
+  void enableItem(int id, bool enable) {
     findItem(id)?.enable(enable);
   }
 
-  void enable(int id, bool enable) {
-    enableItem(id, enable: enable);
-  }
-
+  /// Returns true if the menu item with the [id] is found and enabled
   bool isEnabled(int id) {
     return findItem(id)?.isEnabled() ?? false;
   }
 
-  void check(int id, bool check) {
+  /// Checks the menu item with the [id], also in a submenu, or unchecks it if
+  /// [check] is false
+  ///
+  /// Works for both radio menu items and check menu items
+  void checkItem(int id, bool check) {
     findItem(id)?.check(check);
   }
 
+  /// Returns true if the menu item with the [id] is found and checked
+  ///
+  /// Works for both radio menu items and check menu items
   bool isChecked(int id) {
     return findItem(id)?.isChecked() ?? false;
   }
 
-  void setLabel(int id, String label) {
+  /// Sets the entire label (with mnemonic and key short cuts) of the menu item
+  /// with the [id], also in a submenu
+  void setItemLabel(int id, String label) {
     findItem(id)?.setItemLabel(label);
   }
 
+  /// Returns the entire label (with mnemonic and key short cuts) of the menu
+  /// item with the [id], or an empty string if there is no such item
   String getLabel(int id) {
     return findItem(id)?.getItemLabel() ?? "";
   }

@@ -109,6 +109,12 @@ class WxMenuItem extends WxObject {
       final f = int.tryParse(n.substring(1));
       if (f != null && f >= 1 && f <= 24) return WXK_F1 + f - 1;
     }
+    // KP_0 to KP_9, the digits of the number pad
+    if (n.length == 4 && n.startsWith("kp_")) {
+      final d = int.tryParse(n.substring(3));
+      if (d != null) return WXK_NUMPAD0 + d;
+    }
+    // the names are those of wxWidgets
     switch (n) {
       case "del":
       case "delete": return WXK_DELETE;
@@ -125,13 +131,45 @@ class WxMenuItem extends WxObject {
       case "home": return WXK_HOME;
       case "end": return WXK_END;
       case "pgup":
-      case "pageup": return WXK_PAGEUP;
+      case "pageup":
+      case "page up": return WXK_PAGEUP;
       case "pgdn":
-      case "pagedown": return WXK_PAGEDOWN;
+      case "pagedown":
+      case "page down": return WXK_PAGEDOWN;
       case "left": return WXK_LEFT;
       case "right": return WXK_RIGHT;
       case "up": return WXK_UP;
       case "down": return WXK_DOWN;
+      case "cancel": return WXK_CANCEL;
+      case "clear": return WXK_CLEAR;
+      case "menu":
+      case "windows_menu": return WXK_MENU;
+      case "pause": return WXK_PAUSE;
+      case "capital": return WXK_CAPITAL;
+      case "select": return WXK_SELECT;
+      case "print": return WXK_PRINT;
+      case "execute": return WXK_EXECUTE;
+      case "snapshot": return WXK_SNAPSHOT;
+      case "help": return WXK_HELP;
+      case "num_lock":
+      case "num lock": return WXK_NUMLOCK;
+      case "scroll_lock":
+      case "scroll lock": return WXK_SCROLL;
+      case "kp_enter": return WXK_NUMPAD_ENTER;
+      case "kp_equal": return WXK_NUMPAD_EQUAL;
+      // (a browser has these keys only on the number pad)
+      case "kp_add":
+      case "add": return WXK_NUMPAD_ADD;
+      case "kp_subtract":
+      case "subtract": return WXK_NUMPAD_SUBTRACT;
+      case "kp_multiply":
+      case "multiply": return WXK_NUMPAD_MULTIPLY;
+      case "kp_divide":
+      case "divide": return WXK_NUMPAD_DIVIDE;
+      case "kp_decimal":
+      case "decimal": return WXK_NUMPAD_DECIMAL;
+      case "kp_separator":
+      case "separator": return WXK_NUMPAD_SEPARATOR;
       default: return WXK_NONE;
     }
   }
@@ -141,9 +179,10 @@ class WxMenuItem extends WxObject {
     if (keyCode != _accelKeyCode) return false;
     if ((hasCtrl || hasMeta) != ctrl) return false;
     if (hasAlt != alt) return false;
-    // shift is part of the key for many symbols, so only require it if asked
-    if (hasShift && !shift) return false;
-    return true;
+    // shift is part of the key for many symbols (which ones depends on the
+    // keyboard), so it is only required if asked for
+    final isSymbol = key.length == 1 && !RegExp("[a-zA-Z0-9]").hasMatch(key);
+    return hasShift == shift || (isSymbol && !hasShift);
   }
 
   /// Returns the ID

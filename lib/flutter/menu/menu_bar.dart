@@ -377,9 +377,9 @@ class WxMenuBar extends WxEvtHandler {
           }
           for (final item in menu._items)
           {
-            if (item._shortcut != null)
+            for (final activator in item._getActivators())
             {
-              shortcuts[ SingleActivator( item._shortcut!, alt: item.hasAlt, control: item.hasCtrl )] 
+              shortcuts[ activator ] 
                 = VoidCallbackIntent(() {
                   WxCommandEvent event = WxCommandEvent( wxGetMenuEventType(), item.getId() );
                   if (item.isCheckable()) {

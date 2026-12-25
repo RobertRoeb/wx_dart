@@ -23,6 +23,8 @@
 * Fix memory leak in WxMemoryDC and let WxMemoryDC close/flush a WxGraphicsContext writing into it in Native
 * Fix WxDC.drawSpline() in Web and Flutter: same curves as in Native
 * Align metrics of lines, rectangles, polygons, ellipses, arcs and points across ports
+* Add WxMenu.checkItem, enableItem, isChecked, isEnabled, setItemLabel, getLabel
+* Complement and correct key shortcut translater across wxDart Web and Flutter for rare keys
 * [external] Correct wxDC.fillPath() in wxWidgets on macOS
 
 ## 0.9.39

@@ -217,6 +217,26 @@ typedef _WxMenuEnableItemNative = Void Function( Pointer, Int32, Bool  );
 typedef _WxMenuEnableItem = void Function( Pointer, int, bool  );
 late _WxMenuEnableItem _wxMenuEnableItem;
 
+typedef _WxMenuIsEnabledNative = Bool Function( Pointer, Int32  );
+typedef _WxMenuIsEnabled = bool Function( Pointer, int  );
+late _WxMenuIsEnabled _wxMenuIsEnabled;
+
+typedef _WxMenuCheckItemNative = Void Function( Pointer, Int32, Bool  );
+typedef _WxMenuCheckItem = void Function( Pointer, int, bool  );
+late _WxMenuCheckItem _wxMenuCheckItem;
+
+typedef _WxMenuIsCheckedNative = Bool Function( Pointer, Int32  );
+typedef _WxMenuIsChecked = bool Function( Pointer, int  );
+late _WxMenuIsChecked _wxMenuIsChecked;
+
+typedef _WxMenuSetItemLabelNative = Void Function( Pointer, Int32, Pointer<Utf8>  );
+typedef _WxMenuSetItemLabel = void Function( Pointer, int, Pointer<Utf8>  );
+late _WxMenuSetItemLabel _wxMenuSetItemLabel;
+
+typedef _WxMenuGetLabelNative = Pointer<Utf8> Function( Pointer, Int32  );
+typedef _WxMenuGetLabel = Pointer<Utf8> Function( Pointer, int  );
+late _WxMenuGetLabel _wxMenuGetLabel;
+
 /// # Constants
 /// | constant | meaning |
 /// | -------- | -------- |
@@ -352,8 +372,33 @@ class WxMenu extends WxEvtHandler {
     return _wxMenuDelete( nativeHandle, item.nativeHandle );
   }
 
-  void enableItem( int id, { bool enable = true } ) {
+  void enableItem( int id, bool enable ) {
     _wxMenuEnableItem( nativeHandle, id, enable );
+  }
+
+  bool isEnabled( int id ) {
+    return _wxMenuIsEnabled( nativeHandle, id );
+  }
+
+  void checkItem( int id, bool check ) {
+    _wxMenuCheckItem( nativeHandle, id, check );
+  }
+
+  bool isChecked( int id ) {
+    return _wxMenuIsChecked( nativeHandle, id );
+  }
+
+  void setItemLabel( int id, String label ) {
+    final labelUtf8 = label.toNativeUtf8();
+    _wxMenuSetItemLabel( nativeHandle, id, labelUtf8 );
+    malloc.free( labelUtf8 );
+  }
+
+  String getLabel( int id ) {
+    Pointer<Utf8> ptrReturn = _wxMenuGetLabel( nativeHandle, id );
+    final String textReturn = ptrReturn.toDartString();
+    malloc.free( ptrReturn );
+    return textReturn;
   }
 }
 
@@ -366,6 +411,10 @@ late _WxMenuItemConstructor _wxMenuItemConstructor;
 typedef _WxMenuItemGetHelpNative = Pointer<Utf8> Function( Pointer  );
 typedef _WxMenuItemGetHelp = Pointer<Utf8> Function( Pointer  );
 late _WxMenuItemGetHelp _wxMenuItemGetHelp;
+
+typedef _WxMenuItemSetItemLabelNative = Void Function( Pointer, Pointer<Utf8>  );
+typedef _WxMenuItemSetItemLabel = void Function( Pointer, Pointer<Utf8>  );
+late _WxMenuItemSetItemLabel _wxMenuItemSetItemLabel;
 
 typedef _WxMenuItemGetItemLabelNative = Pointer<Utf8> Function( Pointer  );
 typedef _WxMenuItemGetItemLabel = Pointer<Utf8> Function( Pointer  );
@@ -442,6 +491,12 @@ class WxMenuItem extends WxObject {
     final String textReturn = ptrReturn.toDartString();
     malloc.free( ptrReturn );
     return textReturn;
+  }
+
+  void setItemLabel( String label ) {
+    final labelUtf8 = label.toNativeUtf8();
+    _wxMenuItemSetItemLabel( nativeHandle, labelUtf8 );
+    malloc.free( labelUtf8 );
   }
 
   String getItemLabel( ) {
@@ -606,6 +661,21 @@ void setupWxMenus( DynamicLibrary dylib )
   final wxMenuEnableItemPtr = dylib.lookup <NativeFunction<_WxMenuEnableItemNative>>('wxMenuEnableItem');
   _wxMenuEnableItem = wxMenuEnableItemPtr.asFunction<_WxMenuEnableItem>();
 
+  final wxMenuIsEnabledPtr = dylib.lookup <NativeFunction<_WxMenuIsEnabledNative>>('wxMenuIsEnabled');
+  _wxMenuIsEnabled = wxMenuIsEnabledPtr.asFunction<_WxMenuIsEnabled>();
+
+  final wxMenuCheckItemPtr = dylib.lookup <NativeFunction<_WxMenuCheckItemNative>>('wxMenuCheckItem');
+  _wxMenuCheckItem = wxMenuCheckItemPtr.asFunction<_WxMenuCheckItem>();
+
+  final wxMenuIsCheckedPtr = dylib.lookup <NativeFunction<_WxMenuIsCheckedNative>>('wxMenuIsChecked');
+  _wxMenuIsChecked = wxMenuIsCheckedPtr.asFunction<_WxMenuIsChecked>();
+
+  final wxMenuSetItemLabelPtr = dylib.lookup <NativeFunction<_WxMenuSetItemLabelNative>>('wxMenuSetItemLabel');
+  _wxMenuSetItemLabel = wxMenuSetItemLabelPtr.asFunction<_WxMenuSetItemLabel>();
+
+  final wxMenuGetLabelPtr = dylib.lookup <NativeFunction<_WxMenuGetLabelNative>>('wxMenuGetLabel');
+  _wxMenuGetLabel = wxMenuGetLabelPtr.asFunction<_WxMenuGetLabel>();
+
   // ------------------------- wxMenuItem ----------------------
 
   final wxMenuItemConstructorPtr = dylib.lookup <NativeFunction<_WxMenuItemConstructorNative>>('wxMenuItemConstructor');
@@ -613,6 +683,9 @@ void setupWxMenus( DynamicLibrary dylib )
 
   final wxMenuItemGetHelpPtr = dylib.lookup <NativeFunction<_WxMenuItemGetHelpNative>>('wxMenuItemGetHelp');
   _wxMenuItemGetHelp = wxMenuItemGetHelpPtr.asFunction<_WxMenuItemGetHelp>();
+
+  final wxMenuItemSetItemLabelPtr = dylib.lookup <NativeFunction<_WxMenuItemSetItemLabelNative>>('wxMenuItemSetItemLabel');
+  _wxMenuItemSetItemLabel = wxMenuItemSetItemLabelPtr.asFunction<_WxMenuItemSetItemLabel>();
 
   final wxMenuItemGetItemLabelPtr = dylib.lookup <NativeFunction<_WxMenuItemGetItemLabelNative>>('wxMenuItemGetItemLabel');
   _wxMenuItemGetItemLabel = wxMenuItemGetItemLabelPtr.asFunction<_WxMenuItemGetItemLabel>();

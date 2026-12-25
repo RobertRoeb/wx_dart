@@ -396,6 +396,18 @@ int _wxKeyCodeFromJs(String key, String code) {
     case 'Alt': return WXK_ALT;
     case 'Meta': return WXK_WINDOWS_LEFT;
     case ' ': return WXK_SPACE;
+    case 'Cancel': return WXK_CANCEL;
+    case 'Clear': return WXK_CLEAR;
+    case 'ContextMenu': return WXK_MENU;
+    case 'Pause': return WXK_PAUSE;
+    case 'CapsLock': return WXK_CAPITAL;
+    case 'Select': return WXK_SELECT;
+    case 'Print': return WXK_PRINT;
+    case 'Execute': return WXK_EXECUTE;
+    case 'PrintScreen': return WXK_SNAPSHOT;
+    case 'Help': return WXK_HELP;
+    case 'NumLock': return WXK_NUMLOCK;
+    case 'ScrollLock': return WXK_SCROLL;
     default: break;
   }
   if (key.length > 1 && key.startsWith('F')) {
@@ -407,6 +419,24 @@ int _wxKeyCodeFromJs(String key, String code) {
     return key.toUpperCase().codeUnitAt(0);
   }
   return WXK_NONE;
+}
+
+// The key of the number pad for a key short cut, WXK_NONE for other keys. Key
+// events report these keys like those of the main keyboard.
+int _numpadCodeFromJs(String key, String code) {
+  // (without Num Lock the keys are Home, Left, ...)
+  if (!code.startsWith('Numpad') || key.length != 1) return WXK_NONE;
+  switch (code.substring(6)) {
+    case 'Add': return WXK_NUMPAD_ADD;
+    case 'Subtract': return WXK_NUMPAD_SUBTRACT;
+    case 'Multiply': return WXK_NUMPAD_MULTIPLY;
+    case 'Divide': return WXK_NUMPAD_DIVIDE;
+    case 'Decimal': return WXK_NUMPAD_DECIMAL;
+    case 'Comma': return WXK_NUMPAD_SEPARATOR;
+    case 'Equal': return WXK_NUMPAD_EQUAL;
+  }
+  final digit = int.tryParse(code.substring(6));
+  return digit == null ? WXK_NONE : WXK_NUMPAD0 + digit;
 }
 
 int _unicodeFromJs(String key) {
@@ -461,7 +491,8 @@ bool _dispatchKeyDown(_JsEvent e) {
   // 3. char
   final keyCode = down.getKeyCode();
   final isModifier = (keyCode == WXK_SHIFT) || (keyCode == WXK_CONTROL) ||
-      (keyCode == WXK_ALT) || (keyCode == WXK_WINDOWS_LEFT);
+      (keyCode == WXK_ALT) || (keyCode == WXK_WINDOWS_LEFT) ||
+      (keyCode == WXK_CAPITAL) || (keyCode == WXK_NUMLOCK) || (keyCode == WXK_SCROLL);
   if (!isModifier && keyCode != WXK_NONE) {
     final char = _makeKeyEvent(wxGetCharEventType(), e, win, forChar: true);
     if (win.processEvent(char)) return true;
@@ -480,6 +511,9 @@ bool _dispatchKeyDown(_JsEvent e) {
     return tlw._handleDefaultKey(keyCode);
   }
   if (tlw is WxFrame) {
+    final numpadCode = _numpadCodeFromJs(e.key, e.code);
+    if (numpadCode != WXK_NONE &&
+        tlw._handleAccelerator(numpadCode, e.ctrl || e.meta, e.alt, e.shift)) return true;
     return tlw._handleAccelerator(keyCode, e.ctrl || e.meta, e.alt, e.shift);
   }
   return false;

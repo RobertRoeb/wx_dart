@@ -27,41 +27,165 @@ class WxMenuItem extends WxObject {
     if (_id == wxID_ANY) {
       _id = _wxNewControlId();
     }
-    _text = text;
-    _label = _text;
     _subMenu = subMenu;
     _parent = parent;
     _kind = kind;
+    _parseLabel( text );
+  }
+
+  // Splits the label into the text and the key short cut
+  void _parseLabel( String label ) {
+    _label = label;
+    _text = label;
+    _shortcutText = "";
+    _shortcut = null;
+    key = "";
+    hasAlt = hasCtrl = hasMeta = hasShift = false;
+    int indexOfT = _text.indexOf("\t");
+    if (indexOfT >= 0) {
+      _shortcutText = _text.substring(indexOfT+1,_text.length).trim();
+      _text = _text.substring( 0, indexOfT );
+    }
     int indexOfAnd = _text.indexOf("&");
     if (indexOfAnd >= 0) {
       _text = "${_text.substring(0,indexOfAnd)}${_text.substring(indexOfAnd+1,_text.length)}";
     }
-    int indexOfT = _text.indexOf("\t");
-    if (indexOfT >= 0) {
-      _shortcutText = _text.substring(indexOfT+1,_text.length);
-      _text = _text.substring( 0, indexOfT );
-    }
     if (_shortcutText.isEmpty) return;
 
+    // split "Ctrl-Shift-S" or "Ctrl+-" into modifiers and key
     key = _shortcutText;
-    String modifier = "";
-    if (_shortcutText.isNotEmpty) {
-      int indexOfDash = _shortcutText.indexOf("-");
-      if (indexOfDash < 0) {
-        indexOfDash = _shortcutText.indexOf("+");
-      }
-      if (indexOfDash >= 0) {
-        modifier = _shortcutText.substring(0,indexOfDash);
-        key = _shortcutText.substring(indexOfDash+1,_shortcutText.length);
+    String modifiers = "";
+    for (int i = _shortcutText.length-2; i >= 0; i--) {
+      if (_shortcutText[i] == "-" || _shortcutText[i] == "+") {
+        modifiers = _shortcutText.substring(0,i).toLowerCase();
+        key = _shortcutText.substring(i+1);
+        break;
       }
     }
-    if (_parent != null) {
-      _shortcut = _parent!._translateKeyToKey(key);
+    _shortcut = _keyFromName( key );
+    hasCtrl = modifiers.contains("ctrl") || modifiers.contains("cmd");
+    hasAlt = modifiers.contains("alt");
+    hasMeta = modifiers.contains("meta");
+    hasShift = modifiers.contains("shift");
+  }
+
+  // Returns the key with the [name] used in key short cuts, in upper or lower
+  // case, or null if there is none. The names are those of wxWidgets.
+  static LogicalKeyboardKey? _keyFromName( String name ) {
+    final lower = name.toLowerCase();
+    if (lower.length == 1) {
+      // the ID of a key with a character is that character
+      final code = lower.codeUnitAt(0);
+      return LogicalKeyboardKey.findKeyByKeyId( code ) ?? LogicalKeyboardKey( code );
     }
-    hasAlt = modifier.contains("Alt");
-    hasCtrl = modifier.contains("Ctrl");
-    hasMeta = modifier.contains("Meta");
-    hasShift = modifier.contains("Shift");
+    return _namedKeys[lower];
+  }
+
+  static final Map<String, LogicalKeyboardKey> _namedKeys = {
+    "f1": LogicalKeyboardKey.f1,
+    "f2": LogicalKeyboardKey.f2,
+    "f3": LogicalKeyboardKey.f3,
+    "f4": LogicalKeyboardKey.f4,
+    "f5": LogicalKeyboardKey.f5,
+    "f6": LogicalKeyboardKey.f6,
+    "f7": LogicalKeyboardKey.f7,
+    "f8": LogicalKeyboardKey.f8,
+    "f9": LogicalKeyboardKey.f9,
+    "f10": LogicalKeyboardKey.f10,
+    "f11": LogicalKeyboardKey.f11,
+    "f12": LogicalKeyboardKey.f12,
+    "f13": LogicalKeyboardKey.f13,
+    "f14": LogicalKeyboardKey.f14,
+    "f15": LogicalKeyboardKey.f15,
+    "f16": LogicalKeyboardKey.f16,
+    "f17": LogicalKeyboardKey.f17,
+    "f18": LogicalKeyboardKey.f18,
+    "f19": LogicalKeyboardKey.f19,
+    "f20": LogicalKeyboardKey.f20,
+    "f21": LogicalKeyboardKey.f21,
+    "f22": LogicalKeyboardKey.f22,
+    "f23": LogicalKeyboardKey.f23,
+    "f24": LogicalKeyboardKey.f24,
+
+    "del": LogicalKeyboardKey.delete,
+    "delete": LogicalKeyboardKey.delete,
+    "ins": LogicalKeyboardKey.insert,
+    "insert": LogicalKeyboardKey.insert,
+    "back": LogicalKeyboardKey.backspace,
+    "backspace": LogicalKeyboardKey.backspace,
+    "enter": LogicalKeyboardKey.enter,
+    "return": LogicalKeyboardKey.enter,
+    "esc": LogicalKeyboardKey.escape,
+    "escape": LogicalKeyboardKey.escape,
+    "tab": LogicalKeyboardKey.tab,
+    "space": LogicalKeyboardKey.space,
+
+    "home": LogicalKeyboardKey.home,
+    "end": LogicalKeyboardKey.end,
+    "pgup": LogicalKeyboardKey.pageUp,
+    "pageup": LogicalKeyboardKey.pageUp,
+    "page up": LogicalKeyboardKey.pageUp,
+    "pgdn": LogicalKeyboardKey.pageDown,
+    "pagedown": LogicalKeyboardKey.pageDown,
+    "page down": LogicalKeyboardKey.pageDown,
+    "left": LogicalKeyboardKey.arrowLeft,
+    "right": LogicalKeyboardKey.arrowRight,
+    "up": LogicalKeyboardKey.arrowUp,
+    "down": LogicalKeyboardKey.arrowDown,
+
+    "cancel": LogicalKeyboardKey.cancel,
+    "clear": LogicalKeyboardKey.clear,
+    "menu": LogicalKeyboardKey.contextMenu,
+    "windows_menu": LogicalKeyboardKey.contextMenu,
+    "pause": LogicalKeyboardKey.pause,
+    "capital": LogicalKeyboardKey.capsLock,
+    "select": LogicalKeyboardKey.select,
+    "print": LogicalKeyboardKey.print,
+    "execute": LogicalKeyboardKey.execute,
+    "snapshot": LogicalKeyboardKey.printScreen,
+    "help": LogicalKeyboardKey.help,
+    "num_lock": LogicalKeyboardKey.numLock,
+    "num lock": LogicalKeyboardKey.numLock,
+    "scroll_lock": LogicalKeyboardKey.scrollLock,
+    "scroll lock": LogicalKeyboardKey.scrollLock,
+
+    // the number pad (without Num Lock its keys are the usual Home, Left, ...)
+    "kp_0": LogicalKeyboardKey.numpad0,
+    "kp_1": LogicalKeyboardKey.numpad1,
+    "kp_2": LogicalKeyboardKey.numpad2,
+    "kp_3": LogicalKeyboardKey.numpad3,
+    "kp_4": LogicalKeyboardKey.numpad4,
+    "kp_5": LogicalKeyboardKey.numpad5,
+    "kp_6": LogicalKeyboardKey.numpad6,
+    "kp_7": LogicalKeyboardKey.numpad7,
+    "kp_8": LogicalKeyboardKey.numpad8,
+    "kp_9": LogicalKeyboardKey.numpad9,
+    "kp_enter": LogicalKeyboardKey.numpadEnter,
+    "kp_equal": LogicalKeyboardKey.numpadEqual,
+    "kp_add": LogicalKeyboardKey.numpadAdd,
+    "add": LogicalKeyboardKey.numpadAdd,
+    "kp_subtract": LogicalKeyboardKey.numpadSubtract,
+    "subtract": LogicalKeyboardKey.numpadSubtract,
+    "kp_multiply": LogicalKeyboardKey.numpadMultiply,
+    "multiply": LogicalKeyboardKey.numpadMultiply,
+    "kp_divide": LogicalKeyboardKey.numpadDivide,
+    "divide": LogicalKeyboardKey.numpadDivide,
+    "kp_decimal": LogicalKeyboardKey.numpadDecimal,
+    "decimal": LogicalKeyboardKey.numpadDecimal,
+    "kp_separator": LogicalKeyboardKey.numpadComma,
+    "separator": LogicalKeyboardKey.numpadComma,
+  };
+
+  // The key presses that select this item. Shift is part of the key for many
+  // symbols (which ones depends on the keyboard), so it is only required if
+  // asked for.
+  List<SingleActivator> _getActivators() {
+    if (_shortcut == null) return const [];
+    final isSymbol = key.length == 1 && !RegExp( "[a-zA-Z0-9]" ).hasMatch( key );
+    return [
+      for (final shift in (isSymbol && !hasShift) ? [ false, true ] : [ hasShift ])
+        SingleActivator( _shortcut!, control: hasCtrl, alt: hasAlt, meta: hasMeta, shift: shift )
+    ];
   }
  
   late int _kind;
@@ -183,6 +307,12 @@ class WxMenuItem extends WxObject {
     return help;
   }
 
+  /// Sets the help text of the item, shown in the status bar of the frame
+  /// while the item is highlighted
+  void setHelp( String help ) {
+    this.help = help;
+  }
+
   /// Returns entire label (with key short cuts)
   String getItemLabel() {
     return _label;
@@ -191,5 +321,17 @@ class WxMenuItem extends WxObject {
   /// Returns the pure text part of the label (without key short cuts)
   String getItemLabelText() {
     return _text;
+  }
+
+  /// Sets the entire label (with mnemonic and key short cuts)
+  void setItemLabel( String label ) {
+    if (label == _label) return;
+    final oldShortcutText = _shortcutText;
+    _parseLabel( label );
+    // a menu is built when it opens, but the key short cuts (and the menu bar
+    // in touch mode) only together with the app
+    if (_shortcutText != oldShortcutText || wxTheApp.isTouch()) {
+      _parent?._owner?.getFrame()?._setState();
+    }
   }
 }
