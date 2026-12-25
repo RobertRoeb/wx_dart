@@ -203,7 +203,10 @@ class WxScrolledWindow extends WxWindow {
   /// see [getViewStartPixels], [getScrollPixelsPerUnitX], [getScrollPixelsPerUnitY]
   WxPoint getViewStart( ) {
     final viewstart = getViewStartPixels();
-    return WxPoint( viewstart.x ~/ _pixelsPerUnitX, viewstart.y ~/ _pixelsPerUnitY );
+    // a direction with the scroll rate 0 does not scroll
+    return WxPoint(
+      _pixelsPerUnitX > 0 ? viewstart.x ~/ _pixelsPerUnitX : 0,
+      _pixelsPerUnitY > 0 ? viewstart.y ~/ _pixelsPerUnitY : 0 );
   }
 
   /// Scrolls to position [x] and [y] in pixels (not units)
