@@ -182,7 +182,7 @@ class WxRibbonBackstage extends WxRibbonControl {
   bool _ownArt = false;
   final List<WxRibbonBackstageItem> _items = [];
   int _selected = -1;
-  int _sidebarWidth = 200;
+  int? _sidebarWidth;   // null: the default, see [getSidebarWidth]
 
   // The sidebar is a window of its own in a panel, so that it can go into
   // the drawer of a WxAdaptiveFrame (the panel is hidden then, as in
@@ -279,7 +279,7 @@ class WxRibbonBackstage extends WxRibbonControl {
   /// Returns the id of the selected item, or wxID_ANY
   int getSelectedItem() => _selected < 0 ? wxID_ANY : _items[_selected].id;
 
-  /// Sets the width of the sidebar (default 200). In touch mode
+  /// Sets the width of the sidebar in pixels (default `fromDIP( 200 )`). In touch mode
   /// ([WxApp.isTouch]) it takes at most a third of the backstage, so that
   /// the page keeps enough room on a phone; long labels are cut off. (A
   /// standalone backstage in a [WxAdaptiveFrame] shows it in the drawer
@@ -290,7 +290,8 @@ class WxRibbonBackstage extends WxRibbonControl {
     refresh();
   }
 
-  int getSidebarWidth() => _sidebarWidth;
+  /// Returns the width set with [setSidebarWidth], or the default
+  int getSidebarWidth() => _sidebarWidth ?? fromDIP( 200 );
 
   // A standalone backstage in a WxAdaptiveFrame in touch mode shows the
   // sidebar in the drawer of the frame
@@ -306,7 +307,8 @@ class WxRibbonBackstage extends WxRibbonControl {
   // The width in use, see [setSidebarWidth]
   int get _shownSidebarWidth {
     if (_sidebarInDrawer) return 0;
-    return _ribbonTouch() ? min( _sidebarWidth, getSize().width ~/ 3 ) : _sidebarWidth;
+    final width = getSidebarWidth();
+    return _ribbonTouch() ? min( width, getSize().width ~/ 3 ) : width;
   }
 
   void _select( int index ) {
