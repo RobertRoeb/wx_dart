@@ -162,7 +162,29 @@ WxFont _msoScaledFont( WxFont font, double scale ) => font.scaled( scale );
 /// C++: SetWeight( wxFONTWEIGHT_SEMIBOLD ). A copy of [font], only with
 /// weight 600. Creating a new font from getFamily() would lose the face of
 /// the font: in wxDart Native the system font would become a serif font.
-WxFont _msoSemiboldFont( WxFont font ) => font.clone()..setWeight( wxFONTWEIGHT_SEMIBOLD );
+///
+/// On Windows (wxDart Native) semibold is a family of its own, "Segoe UI
+/// Semibold": GDI has only regular and bold in "Segoe UI" and takes bold for
+/// the weight 600.
+WxFont _msoSemiboldFont( WxFont font ) {
+  if (_msoUsesSegoe( font )) {
+    final semibold = font.clone();
+    // (the font is invalid if there is no such family)
+    if (semibold.setFaceName( 'Segoe UI Semibold' )) return semibold..setWeight( wxFONTWEIGHT_SEMIBOLD );
+  }
+  return font.clone()..setWeight( wxFONTWEIGHT_SEMIBOLD );
+}
+
+bool _msoUsesSegoe( WxFont font ) =>
+    wxUsesNative() && wxIsMSW() && font.getFaceName() == 'Segoe UI';
+
+/// The font of a tab label: the active one bold, the others semibold (in C++
+/// only the active one is semibold, but there the others looked too thin).
+/// With Segoe UI on Windows as in C++ and Office: semibold and regular.
+WxFont _msoTabFont( WxFont font, { required bool active } ) {
+  if (_msoUsesSegoe( font )) return active ? _msoSemiboldFont( font ) : font;
+  return active ? font.bold() : _msoSemiboldFont( font );
+}
 
 /// C++: wxDC::GetContentScaleFactor(): pixels per logical unit of the
 /// drawing surface (Flutter: devicePixelRatio, Native: 1.0 or the factor of the
@@ -1210,7 +1232,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     var minimum = 0;
     if ((_flags & WxRibbonBarOption.showPageLabels) != 0 && label.isNotEmpty) {
       // Measure with the text of the active tab, which is wider
-      width += _msoTextSize( dc, label, _tabLabelFont.bold() ).width;
+      width += _msoTextSize( dc, label, _msoTabFont( _tabLabelFont, active: true ) ).width;
       minimum += min( dc.fromDIP( _msoTabMinLabelWidth ), width );
       if (hasBitmap) {
         width += dc.fromDIP( _msoTabIconGap );
@@ -1288,9 +1310,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
 
     final saved = _WxRibbonDcTextState( dc );
     try {
-      // Active tab bold, inactive tabs semibold (in C++ only the active one is semibold,
-      // but there the inactive ones looked too thin)
-      dc.setFont( _wxControlFont( tab.active ? _tabLabelFont.bold() : _msoSemiboldFont( _tabLabelFont ) ) );
+      dc.setFont( _wxControlFont( _msoTabFont( _tabLabelFont, active: tab.active ) ) );
 
       var textWidth = 0;
       var textHeight = 0;
@@ -1399,7 +1419,7 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
 
     final saved = _WxRibbonDcTextState( dc );
     try {
-      dc.setFont( _wxControlFont( tab.active ? _tabLabelFont.bold() : _msoSemiboldFont( _tabLabelFont ) ) );
+      dc.setFont( _wxControlFont( _msoTabFont( _tabLabelFont, active: tab.active ) ) );
       var textWidth = 0;
       var textHeight = 0;
       if (label.isNotEmpty) {

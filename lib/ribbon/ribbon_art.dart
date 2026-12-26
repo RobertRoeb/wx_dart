@@ -253,7 +253,7 @@ abstract class WxRibbonArtProvider {
   int getBackstageTabWidth( WxReadOnlyDC dc, WxWindow wnd, String label ) {
     if (_ribbonTouch()) return wnd.fromDIP( _ribbonTouchTarget );
     final old = dc.getFont();
-    dc.setFont( _wxControlFont( getFont( WxRibbonArt.tabLabelFont ).bold() ) );
+    dc.setFont( _wxControlFont( _msoTabFont( getFont( WxRibbonArt.tabLabelFont ), active: true ) ) );
     final width = dc.getTextExtent( label ).x;
     dc.setFont( old );;
     return width + 2 * wnd.fromDIP( 18 );
@@ -293,7 +293,7 @@ abstract class WxRibbonArtProvider {
       }
       return;
     }
-    dc.setFont( _wxControlFont( getFont( WxRibbonArt.tabLabelFont ).bold() ) );
+    dc.setFont( _wxControlFont( _msoTabFont( getFont( WxRibbonArt.tabLabelFont ), active: true ) ) );
     dc.setTextForeground( foreground );
     final ext = dc.getTextExtent( label );
     dc.drawText( label, rect.x + (rect.width - ext.x) ~/ 2,
