@@ -163,26 +163,28 @@ WxFont _msoScaledFont( WxFont font, double scale ) => font.scaled( scale );
 /// weight 600. Creating a new font from getFamily() would lose the face of
 /// the font: in wxDart Native the system font would become a serif font.
 ///
-/// On Windows (wxDart Native) semibold is a family of its own, "Segoe UI
-/// Semibold": GDI has only regular and bold in "Segoe UI" and takes bold for
-/// the weight 600.
-WxFont _msoSemiboldFont( WxFont font ) {
-  if (_msoUsesSegoe( font )) {
-    final semibold = font.clone();
-    // (the font is invalid if there is no such family)
-    if (semibold.setFaceName( 'Segoe UI Semibold' )) return semibold..setWeight( wxFONTWEIGHT_SEMIBOLD );
-  }
-  return font.clone()..setWeight( wxFONTWEIGHT_SEMIBOLD );
-}
-
-bool _msoUsesSegoe( WxFont font ) =>
-    wxUsesNative() && wxIsMSW() && font.getFaceName() == 'Segoe UI';
+/// Not for Windows (wxDart Native), see [_msoTabFont].
+WxFont _msoSemiboldFont( WxFont font ) => font.clone()..setWeight( wxFONTWEIGHT_SEMIBOLD );
 
 /// The font of a tab label: the active one bold, the others semibold (in C++
 /// only the active one is semibold, but there the others looked too thin).
-/// With Segoe UI on Windows as in C++ and Office: semibold and regular.
+///
+/// On Windows (wxDart Native) as in C++ and Office the active one semibold and
+/// the others regular, in the unchanged font of the other controls. The weight
+/// 600 is never requested from the font itself: GDI fonts usually have only
+/// regular and bold, and the inactive tabs did not look like the active one.
+/// Semibold is a family of its own there, "Segoe UI Semibold"; a font other
+/// than Segoe UI gets bold.
 WxFont _msoTabFont( WxFont font, { required bool active } ) {
-  if (_msoUsesSegoe( font )) return active ? _msoSemiboldFont( font ) : font;
+  if (wxUsesNative() && wxIsMSW()) {
+    if (!active) return font;
+    if (font.getFaceName() == 'Segoe UI') {
+      final semibold = font.clone();
+      // (the font is invalid if there is no such family)
+      if (semibold.setFaceName( 'Segoe UI Semibold' )) return semibold..setWeight( wxFONTWEIGHT_SEMIBOLD );
+    }
+    return font.bold();
+  }
   return active ? font.bold() : _msoSemiboldFont( font );
 }
 

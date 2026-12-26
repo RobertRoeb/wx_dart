@@ -1,3 +1,7 @@
+## 0.9.41
+
+* Improve appearance of WxRibbon's tab text on Windows
+
 ## 0.9.40
 
 * Scale image in WxStaticBitmap on high-res screens correctly
