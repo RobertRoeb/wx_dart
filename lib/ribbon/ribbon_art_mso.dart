@@ -163,30 +163,24 @@ WxFont _msoScaledFont( WxFont font, double scale ) => font.scaled( scale );
 /// weight 600. Creating a new font from getFamily() would lose the face of
 /// the font: in wxDart Native the system font would become a serif font.
 ///
-/// Not for Windows (wxDart Native), see [_msoTabFont].
-WxFont _msoSemiboldFont( WxFont font ) => font.clone()..setWeight( wxFONTWEIGHT_SEMIBOLD );
+/// On Windows (wxDart Native) semibold is a family of its own, "Segoe UI
+/// Semibold": GDI knows only regular and bold in "Segoe UI". Another font than
+/// Segoe UI stays as it is there, as the weight 600 gave a wrong font.
+WxFont _msoSemiboldFont( WxFont font ) {
+  if (wxUsesNative() && wxIsMSW()) {
+    if (font.getFaceName() != 'Segoe UI') return font;
+    final semibold = font.clone();
+    // (the font is invalid if there is no such family)
+    if (!semibold.setFaceName( 'Segoe UI Semibold' )) return font;
+    return semibold..setWeight( wxFONTWEIGHT_SEMIBOLD );
+  }
+  return font.clone()..setWeight( wxFONTWEIGHT_SEMIBOLD );
+}
 
 /// The font of a tab label: the active one bold, the others semibold (in C++
 /// only the active one is semibold, but there the others looked too thin).
-///
-/// On Windows (wxDart Native) as in C++ and Office the active one semibold and
-/// the others regular, in the unchanged font of the other controls. The weight
-/// 600 is never requested from the font itself: GDI fonts usually have only
-/// regular and bold, and the inactive tabs did not look like the active one.
-/// Semibold is a family of its own there, "Segoe UI Semibold"; a font other
-/// than Segoe UI gets bold.
-WxFont _msoTabFont( WxFont font, { required bool active } ) {
-  if (wxUsesNative() && wxIsMSW()) {
-    if (!active) return font;
-    if (font.getFaceName() == 'Segoe UI') {
-      final semibold = font.clone();
-      // (the font is invalid if there is no such family)
-      if (semibold.setFaceName( 'Segoe UI Semibold' )) return semibold..setWeight( wxFONTWEIGHT_SEMIBOLD );
-    }
-    return font.bold();
-  }
-  return active ? font.bold() : _msoSemiboldFont( font );
-}
+WxFont _msoTabFont( WxFont font, { required bool active } ) =>
+    active ? font.bold() : _msoSemiboldFont( font );
 
 /// C++: wxDC::GetContentScaleFactor(): pixels per logical unit of the
 /// drawing surface (Flutter: devicePixelRatio, Native: 1.0 or the factor of the
