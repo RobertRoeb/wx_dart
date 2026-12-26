@@ -1048,7 +1048,7 @@ void setupWxCore( DynamicLibrary dylib )
   final wxGetNormalFontPtr = dylib.lookup <NativeFunction<_WxGetNormalFontNative>>('wxGetNormalFont');
   _wxGetNormalFont = wxGetNormalFontPtr.asFunction<_WxGetNormalFont>();
   final wxGetSmallFontPtr = dylib.lookup <NativeFunction<_WxGetSmallFontNative>>('wxGetSmallFont');
-  _wxGetNormalFont = wxGetSmallFontPtr.asFunction<_WxGetSmallFont>();
+  _wxGetSmallFont = wxGetSmallFontPtr.asFunction<_WxGetSmallFont>();
   final wxGetItalicFontPtr = dylib.lookup <NativeFunction<_WxGetItalicFontNative>>('wxGetItalicFont');
   _wxGetItalicFont = wxGetItalicFontPtr.asFunction<_WxGetItalicFont>();
 
