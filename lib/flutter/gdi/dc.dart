@@ -95,6 +95,8 @@ class WxDC extends WxReadOnlyDC {
     _penPaint.strokeJoin = StrokeJoin.miter;
     _brushPaint = Paint();
     _brushPaint.style = PaintingStyle.fill;
+    _bitmapPaint = Paint();
+    _bitmapPaint.filterQuality = FilterQuality.medium;
     setBrush( wxWHITE_BRUSH );
     if (wxTheApp.isDark()) 
     {
@@ -106,6 +108,7 @@ class WxDC extends WxReadOnlyDC {
   late Canvas _canvas;
   late Paint _penPaint;
   late Paint _brushPaint;
+  late Paint _bitmapPaint;
   WxPen _currentPen = wxBLACK_PEN;
   late WxBrush _currentBrush;
   WxColour _currentTextForeground = wxBLACK;
@@ -354,6 +357,27 @@ class WxDC extends WxReadOnlyDC {
     drawRectangle( rect.x, rect.y, rect.width, rect.height );
   }
 
+  // The position [x],[y] moved to the next whole pixel of the screen. With
+  // a scale factor such as 125% most logical positions lie between two
+  // pixels, where a bitmap would be blurred. Unchanged when not painting on
+  // the screen or if the drawing is scaled or rotated.
+  Offset _onPixel( int x, int y )
+  {
+    final pos = Offset( x.toDouble(), y.toDouble() );
+    final origin = _screenOrigin;
+    if (origin == null) return pos;
+    final m = _canvas.getTransform();
+    if (m[0] != 1.0 || m[5] != 1.0 || m[1] != 0.0 || m[4] != 0.0) return pos;
+    final ratio = _screenPixelRatio;
+    double snap( double v ) => (v * ratio).roundToDouble() / ratio - v;
+    return pos.translate( snap( origin.dx + m[12] + x ), snap( origin.dy + m[13] + y ) );
+  }
+
+  // Where the origin of the canvas (without its transformation) is in the
+  // view, in logical pixels, and pixels per logical pixel; see [_onPixel]
+  Offset? _screenOrigin;
+  double _screenPixelRatio = 1.0;
+
   /// Draws a [WxBitmap] at [x],[y].
   /// 
   /// Position and image will be scaled according to [WxReadOnlyDC.setUserScale].
@@ -362,13 +386,14 @@ class WxDC extends WxReadOnlyDC {
     if (bitmap.isOk()) {
       final image = bitmap._image!;
       if (bitmap.getScaleFactor() == 1.0) {
-        _canvas.drawImage(image, Offset( x.toDouble(), y.toDouble() ), _penPaint );
+        _canvas.drawImage(image, _onPixel( x, y ), _bitmapPaint );
       } else {
         final scale = bitmap.getScaleFactor();
+        final pos = _onPixel( x, y );
         _canvas.drawImageRect(image, 
           Rect.fromLTWH( 0, 0, image.width.toDouble(), image.height.toDouble() ),
-          Rect.fromLTWH( x.toDouble(), y.toDouble(), image.width / scale, image.height / scale ),
-         _penPaint );
+          Rect.fromLTWH( pos.dx, pos.dy, image.width / scale, image.height / scale ),
+         _bitmapPaint );
       }
     } else {
       if ((this) is WxPaintDC) {
@@ -421,13 +446,7 @@ class WxDC extends WxReadOnlyDC {
 
   void drawText( String text, int x, int y )
   {
-    TextPainter textPainter = TextPainter(
-        text: TextSpan(
-            text: text, 
-            style: _convertTextStyle(_currentTextForeground, _font)), 
-            strutStyle: _convertStrutStyle(_font),
-            textDirection: TextDirection.ltr)
-      ..layout(minWidth: 0, maxWidth: double.infinity);
+    final textPainter = _textPainterCache.get( text, _font, _currentTextForeground );
 
     if (_backgroundMode == wxBRUSHSTYLE_SOLID) {
       final width = textPainter.size.width;
@@ -444,7 +463,6 @@ class WxDC extends WxReadOnlyDC {
 
     Offset offset = Offset( x+0.5, y+0.5 );
     textPainter.paint(_canvas, offset);
-    textPainter.dispose();
   }
 
   /// Draws [text] at [x],[y] rotated by [angle] degrees counter-clockwise
