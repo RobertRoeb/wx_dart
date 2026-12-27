@@ -68,11 +68,18 @@ class WxCustomPainter extends CustomPainter {
     final rect = Rect.fromLTWH(0, 0, size.width, size.height);
     canvas.clipRect(rect);
     window._canvas = canvas;
+    // for bitmaps on whole pixels, see WxDC.drawBitmap()
+    final box = context.findRenderObject();
+    if (box is RenderBox && box.attached && box.hasSize) {
+      final m = canvas.getTransform();
+      window._screenOrigin = box.localToGlobal( Offset.zero ) - Offset( m[12], m[13] );
+    }
     canvas.save();
     WxPaintEvent event = WxPaintEvent(window);
     window.processEvent(event);
     canvas.restore();
     window._canvas = null;
+    window._screenOrigin = null;
     canvas.restore();
   }
 
@@ -463,6 +470,7 @@ class WxWindow extends WxEvtHandler {
   WxWindow? _parent;
   WxScrolledWindow? _scrollOwnerWindow;
   Canvas? _canvas;        // only valid during OnPaint();
+  Offset? _screenOrigin;  // likewise, see WxDC.drawBitmap()
 
   List <WxEvtHandler>? _eventHandlers;
 
