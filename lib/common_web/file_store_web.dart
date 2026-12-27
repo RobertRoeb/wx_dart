@@ -792,8 +792,9 @@ class WxOneDriveFileStore extends _WxOAuthFileStore {
 class WxLocalFileStore extends WxFileStore {
   WxLocalFileStore( { String? root, String name = 'Documents' } ) : _name = name, _root = root;
   final String _name;
-  // ignore: unused_field
   final String? _root;
+  /// The folder of the local file system: there is none in a browser
+  String getRoot() => _root ?? '';
   @override
   String getName() => _name;
   /// Only outside of a browser: throws an [UnsupportedError]

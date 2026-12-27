@@ -110,8 +110,11 @@ class WxDropboxFileStore extends _UnavailableFileStore {
 
 /// Not available here, see the dart:io implementation
 class WxLocalFileStore extends _UnavailableFileStore {
-  WxLocalFileStore( { String? root, String name = 'Documents' } ) : _name = name;
+  WxLocalFileStore( { String? root, String name = 'Documents' } ) : _name = name, _root = root;
   final String _name;
+  final String? _root;
+  /// The folder of the local file system: there is none here
+  String getRoot() => _root ?? '';
   @override
   String getName() => _name;
   /// Only outside of a browser: throws an [UnsupportedError]
