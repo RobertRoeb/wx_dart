@@ -140,6 +140,8 @@ class WxPaintDC extends WxDC {
   WxPaintDC( this._window ) {
     if (_window._canvas != null) {
       _canvas = _window._canvas!;
+      _screenOrigin = _window._screenOrigin;
+      _screenPixelRatio = _window.getContentScaleFactor();
       if (_window._paintsFixed()) {
         // painted behind the scroll view in client coordinates
         _deviceLocalOriginX = 0;
