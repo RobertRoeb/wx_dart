@@ -579,6 +579,7 @@ abstract class WxHeaderCtrlBase extends WxWindow {
 abstract class WxHeaderCtrl extends WxHeaderCtrlBase {
   WxHeaderCtrl(super.parent, super.id, { super.pos = wxDefaultPosition, super.size = wxDefaultSize, super.style = wxHD_DEFAULT_STYLE } ) {
     bindPaintEvent(onPaint);
+    bindSizeEvent(_onSize);
     bindLeftDownEvent(onMouseEvents);
     bindLeftUpEvent(onMouseEvents);
     bindLeftDClickEvent(onMouseEvents);
@@ -599,6 +600,24 @@ abstract class WxHeaderCtrl extends WxHeaderCtrlBase {
   bool _wasSeparatorDClick = false;
   bool _localOnSeparator = false;
   int _localXPhysical = 0;
+  WxSize _lastClientSize = WxSize(0, 0);
+
+  // [onPaint] draws a frame around the whole control. When the control is
+  // resized, wxMSW repaints only the uncovered part, so that the old right
+  // border would remain as a vertical line. Repaint the old and the new border.
+  void _onSize(WxSizeEvent event)
+  {
+    event.skip();
+    final oldSize = _lastClientSize;
+    final newSize = getClientSize();
+    _lastClientSize = newSize;
+    if (newSize.y != oldSize.y) {
+      refresh();
+    } else if (newSize.x != oldSize.x) {
+      refreshRect( WxRect(oldSize.x-1, 0, 1, newSize.y) );
+      refreshRect( WxRect(newSize.x-1, 0, 1, newSize.y) );
+    }
+  }
 
   // implement base class pure virtuals
   @override
