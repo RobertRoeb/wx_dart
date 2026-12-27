@@ -891,7 +891,7 @@ class WxRibbonToolBar extends WxRibbonControl {
       for (int t = 0; t < toolCount; ++t) {
         final tool = group.tools[t];
         final r = art.getToolSize( tempDc, this,
-            _ribbonBundleSize( tool.bitmap!, this ), tool.kind,
+            _ribbonBundleSizeIn( tool.bitmap!, this ), tool.kind,
             t == 0, t == toolCount - 1 );
         tool.size = r.size;
         tool.dropdown = r.dropdownRegion;

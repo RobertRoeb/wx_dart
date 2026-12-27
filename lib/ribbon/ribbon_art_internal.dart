@@ -268,6 +268,13 @@ bool _ribbonBitmapReady( WxReadOnlyDC dc, WxBitmap? bitmap ) {
 WxSize _ribbonBundleSize( WxBitmapBundle bundle, WxWindow window ) =>
     bundle.getDefaultSize();
 
+/// The size in which a bitmap of [bundle] appears in [window]
+/// (C++: wxBitmapBundle::GetPreferredLogicalSizeFor). In wxDart Native on
+/// Windows this is the default size times the DPI scale factor, elsewhere
+/// the default size.
+WxSize _ribbonBundleSizeIn( WxBitmapBundle bundle, WxWindow window ) =>
+    window.sizeFromDIP( bundle.getDefaultSize() );
+
 /// Bitmap from [bundle] for the logical size [dipSize] (in DIP) in the window
 /// [window] (C++: bundle.GetBitmap( ToPhys( FromDIP( size ) ) ) followed by
 /// SetScaleFactor( phys / logical ), see wxRibbonButtonBar::InsertButton).

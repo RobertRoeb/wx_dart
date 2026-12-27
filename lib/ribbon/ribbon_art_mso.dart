@@ -185,8 +185,12 @@ WxFont _msoTabFont( WxFont font, { required bool active } ) =>
 /// C++: wxDC::GetContentScaleFactor(): pixels per logical unit of the
 /// drawing surface (Flutter: devicePixelRatio, Native: 1.0 or the factor of the
 /// wx port with DPI-independent pixels).
-/// ASSUMPTION: WxReadOnlyDC.getContentScaleFactor() will be added.
-double _msoContentScale( WxReadOnlyDC dc ) => dc.getContentScaleFactor();
+///
+/// wxWidgets on Windows returns the DPI scale factor although a logical unit is
+/// a pixel there. fromDIP() has scaled the sizes by it already, so it is taken
+/// out again; where the pixels are DPI-independent fromDIP() changes nothing.
+double _msoContentScale( WxReadOnlyDC dc ) =>
+    dc.getContentScaleFactor() * 1000 / dc.fromDIP( 1000 );
 
 // ------------------------------- Rectangles ---------------------------------
 
@@ -999,7 +1003,9 @@ class WxRibbonMSOArtProvider extends WxRibbonFlatArtProvider {
     }
 
     // The logical size of the bitmap is [size], even while it is not yet ready.
-    final half = size / 2.0;
+    // Lines that are shifted by half a pixel, see above, move the centre of the
+    // glyph by as much.
+    final half = size / 2.0 + offsetPixels / scale;
     dc.drawBitmap( bitmap, (cx - half).round(), (cy - half).round() );
   }
 

@@ -144,7 +144,7 @@ class WxRibbonGallery extends WxRibbonControl {
   WxRibbonGalleryItem? _hoveredItem;
   WxRibbonGalleryItem? _activeItem;
   WxRibbonGalleryItem? _focusedItem;
-  WxSize _bitmapSize = WxSize( 64, 32 );
+  WxSize _bitmapSize = WxSize( 64, 32 );   // in DIP, as WxBitmapBundle.getDefaultSize()
   WxSize _bitmapPaddedSize = WxSize( 64, 32 );
   WxSize _myBestSize = WxSize( -1, -1 );
   WxRect _clientRect = WxRect( 0, 0, 0, 0 );
@@ -155,6 +155,7 @@ class WxRibbonGallery extends WxRibbonControl {
   WxRibbonGalleryItem? _mouseActiveItem;     // only for _GalleryActiveRect.item
   int _scrollAmount = 0;
   int _scrollLimit = 0;
+  int _itemsPerLine = 0;   // in the last layout()
   WxRibbonGalleryButtonState _upButtonState = WxRibbonGalleryButtonState.disabled;
   WxRibbonGalleryButtonState _downButtonState = WxRibbonGalleryButtonState.normal;
   WxRibbonGalleryButtonState _extensionButtonState = WxRibbonGalleryButtonState.normal;
@@ -866,11 +867,15 @@ class WxRibbonGallery extends WxRibbonControl {
     if (art == null || !_isFullySpecified( _bitmapSize )) {
       setMinSize( WxSize( 20, 20 ) );
     } else {
+      // the size in which the bitmaps are drawn
+      final bitmapSize = _items.isEmpty
+          ? sizeFromDIP( _bitmapSize )
+          : _ribbonBundleSizeIn( _items.first._bitmap, this );
       _bitmapPaddedSize = WxSize(
-          _bitmapSize.width +
+          bitmapSize.width +
               art.getMetric( WxRibbonArt.galleryBitmapPaddingLeftSize ) +
               art.getMetric( WxRibbonArt.galleryBitmapPaddingRightSize ),
-          _bitmapSize.height +
+          bitmapSize.height +
               art.getMetric( WxRibbonArt.galleryBitmapPaddingTopSize ) +
               art.getMetric( WxRibbonArt.galleryBitmapPaddingBottomSize ) );
 
@@ -953,6 +958,21 @@ class WxRibbonGallery extends WxRibbonControl {
       _items[i]._isVisible = false;
     }
     _scrollLimit = vertical ? xCursor : yCursor;
+
+    // Not in C++: with another number of items per row (the ribbon got its
+    // width, the window was resized) the selected item is in another row.
+    // The scroll position of the old rows would hide it.
+    final perLine = pw > 0 && ph > 0
+        ? (vertical ? clientSize.height ~/ ph : clientSize.width ~/ pw) : 0;
+    if (perLine != _itemsPerLine) {
+      _itemsPerLine = perLine;
+      final selected = _selectedItem;
+      if (selected != null && selected._isVisible) {
+        _scrollAmount = vertical
+            ? selected._position.x - origin.x : selected._position.y - origin.y;
+      }
+    }
+
     if (_scrollAmount >= _scrollLimit) {
       _scrollAmount = _scrollLimit;
       _downButtonState = WxRibbonGalleryButtonState.disabled;
