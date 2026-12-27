@@ -503,14 +503,7 @@ class WxGraphicsContext extends WxGraphicsObject {
       wxLogError("No valid canvas for graphics context" );
       return;
     }
-    TextPainter textPainter = TextPainter(
-        text: TextSpan(
-            text: text, 
-            style: _convertTextStyle(_textColour, _font)), 
-            strutStyle: _convertStrutStyle(_font),
-            textDirection: TextDirection.ltr)
-      ..layout(minWidth: 0, maxWidth: double.infinity);
-
+    final textPainter = _textPainterCache.get( text, _font, _textColour );
 
     Offset offset = Offset( x+0.5, y+0.5 );
     textPainter.paint(_canvas!, offset);    
