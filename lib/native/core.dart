@@ -563,6 +563,9 @@ WxWindow wxCreateBestMatchingClassFromWxWindowHandle( Pointer handle )
 const int wxFIRST_CUSTOM_EVENT_TYPE = 5000;
 int wxLastEventType = wxFIRST_CUSTOM_EVENT_TYPE + 1000;
 
+// The event types of wxWidgets start here (C++: wxEVT_FIRST)
+const int _wxFirstNativeEventType = 10000;
+
 int wxNewEventType() {
   wxLastEventType++;
   return wxLastEventType;
@@ -692,7 +695,10 @@ class WxEvtHandler extends WxObject {
 
   bool processEvent( WxEvent event )
   {
-    if (event.getEventType() >= wxFIRST_CUSTOM_EVENT_TYPE)
+    // Events with a type from wxNewEventType() only exist in Dart. All others,
+    // e.g. of a button, are bound in C++, which has to find their handlers.
+    final eventType = event.getEventType();
+    if (eventType >= wxFIRST_CUSTOM_EVENT_TYPE && eventType < _wxFirstNativeEventType)
     {
       // go backwards to allow overloading
       for (int i = _eventTable.length-1; i >= 0; i--) {
