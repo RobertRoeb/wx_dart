@@ -509,7 +509,7 @@ class WxToolBar extends WxControl {
   {
     Widget? bitmap;
     if (tool._bitmap!.isOk()) {
-        bitmap = RawImage( image: tool._bitmap!._image!, fit: BoxFit.fitHeight );
+        bitmap = RawImage( image: tool._bitmap!._image!, scale: tool._bitmap!.getScaleFactor(), fit: BoxFit.fitHeight );
     } else {
         tool._bitmap!._addListener( this );
     }
@@ -618,7 +618,7 @@ class WxToolBar extends WxControl {
               {
               widget = ToggleButtons( 
               constraints: BoxConstraints(
-                maxHeight: hasFlag( wxTB_TEXT ) ? getTextExtent("H").y + 8 + tool._bitmap!.getHeight()+4 : 30,
+                maxHeight: hasFlag( wxTB_TEXT ) ? getTextExtent("H").y + 8 + tool._bitmap!.getLogicalHeight().ceil()+4 : 30,
               ),
               color: tool._isToggled ? accentFocus : null,
               onPressed: tool._isEnabled ? (button)
