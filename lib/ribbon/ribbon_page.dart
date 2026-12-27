@@ -722,6 +722,7 @@ class WxRibbonPage extends WxRibbonControl {
         size = _art!.getScrollButtonMinimumSize( tempDc, getParent()!, direction );
         size = WxSize( getSize().width, size.height );
       }
+      tempDc.dispose();
 
       if (_scrollLeftBtn != null) {
         _scrollLeftBtn!.setSize( size );
@@ -757,6 +758,7 @@ class WxRibbonPage extends WxRibbonControl {
         size = _art!.getScrollButtonMinimumSize( tempDc, getParent()!, direction );
         size = WxSize( getSize().width, size.height );
       }
+      tempDc.dispose();
 
       final pos = getPosition();
       final mySize = getSize();

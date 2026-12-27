@@ -493,8 +493,12 @@ class WxRibbonPanel extends WxRibbonControl {
   }
 
   /// Panel size for the content size
-  WxSize _fixedPanelSize() =>
-      _art!.getPanelSize( WxInfoDC( this ), this, _contentClientSize() ).size;
+  WxSize _fixedPanelSize() {
+    final dc = WxInfoDC( this );
+    final size = _art!.getPanelSize( dc, this, _contentClientSize() ).size;
+    dc.dispose();
+    return size;
+  }
 
   /// Size of a child in a panel with several children: its minimum size for
   /// ribbon controls (tool bars, button bars), otherwise the larger one of
@@ -626,10 +630,12 @@ class WxRibbonPanel extends WxRibbonControl {
     if (children.length == 1) {
       final win = children.first;
       if (win is WxRibbonControl) {
-        final tempDc = WxInfoDC( this );
-        final clientParentSize = _art!.getPanelClientSize( tempDc, this, parentSize ).size;
+        final dc = WxInfoDC( this );
+        final clientParentSize = _art!.getPanelClientSize( dc, this, parentSize ).size;
         final childSize = win.getBestSizeForParentSize( clientParentSize );
-        return _art!.getPanelSize( tempDc, this, childSize ).size;
+        final size = _art!.getPanelSize( dc, this, childSize ).size;
+        dc.dispose();
+        return size;
       }
     }
     return getSize();
@@ -662,6 +668,7 @@ class WxRibbonPanel extends WxRibbonControl {
     if (art != null) {
       final dc = WxInfoDC( this );
       final childRelative = art.getPanelClientSize( dc, this, relativeTo ).size;
+      dc.dispose();
       WxSize smaller = WxSize( -1, -1 );
       bool minimise = false;
 
@@ -689,7 +696,10 @@ class WxRibbonPanel extends WxRibbonControl {
         }
       }
       else if (_isFullySpecified( smaller )) {   // Fallback, if not (sizer / one child)
-        return art.getPanelSize( dc, this, smaller ).size;
+        final sizeDc = WxInfoDC( this );
+        final size = art.getPanelSize( sizeDc, this, smaller ).size;
+        sizeDc.dispose();
+        return size;
       }
     }
 
@@ -758,6 +768,7 @@ class WxRibbonPanel extends WxRibbonControl {
     if (art != null) {
       final dc = WxInfoDC( this );
       final childRelative = art.getPanelClientSize( dc, this, relativeTo ).size;
+      dc.dispose();
       WxSize larger = WxSize( -1, -1 );
 
       if (_ribbonChildren( this ).length == 1) {
@@ -772,7 +783,10 @@ class WxRibbonPanel extends WxRibbonControl {
         if (larger == childRelative) {
           return relativeTo;
         } else {
-          return art.getPanelSize( dc, this, larger ).size;
+          final sizeDc = WxInfoDC( this );
+          final size = art.getPanelSize( sizeDc, this, larger ).size;
+          sizeDc.dispose();
+          return size;
         }
       }
     }
@@ -823,7 +837,9 @@ class WxRibbonPanel extends WxRibbonControl {
       // A single child fills the whole panel
       final child = _ribbonChildren( this ).first;
       final dc = WxInfoDC( this );
-      return _art!.getPanelSize( dc, this, _ribbonMinSize( child ) ).size;
+      final size = _art!.getPanelSize( dc, this, _ribbonMinSize( child ) ).size;
+      dc.dispose();
+      return size;
     }
 
     return super.getMinSize();
@@ -839,7 +855,9 @@ class WxRibbonPanel extends WxRibbonControl {
       // A single child fills the whole panel
       final child = _ribbonChildren( this ).first;
       final dc = WxInfoDC( this );
-      return _art!.getPanelSize( dc, this, _ribbonBestSize( child ) ).size;
+      final size = _art!.getPanelSize( dc, this, _ribbonBestSize( child ) ).size;
+      dc.dispose();
+      return size;
     }
 
     return super.doGetBestSize();
@@ -888,6 +906,7 @@ class WxRibbonPanel extends WxRibbonControl {
 
       final panelMinSize = getMinNotMinimisedSize();
       final m = art.getMinimisedPanelMinimumSize( tempDc, this );
+      tempDc.dispose();
       _minimisedSize = m.size;
       _preferredExpandDirection = m.expandedPanelDirection;
       // C++: GetBitmap(GetPreferredBitmapSizeFor(this)), i.e. the bitmap matching this
@@ -923,9 +942,10 @@ class WxRibbonPanel extends WxRibbonControl {
     }
 
     // Determine the client size of the panel
-    final dc = WxInfoDC( this );
     final size = getSize();
+    final dc = WxInfoDC( this );
     final client = _art!.getPanelClientSize( dc, this, size );
+    dc.dispose();
     final position = client.clientOffset;
     final clientSize = client.size;
 
@@ -945,8 +965,9 @@ class WxRibbonPanel extends WxRibbonControl {
     }
 
     if (hasExtButton()) {
-      _extButtonRect = _art!.getPanelExtButtonArea(
-          dc, this, WxRect( 0, 0, size.width, size.height ) );
+      final buttonDc = WxInfoDC( this );
+      _extButtonRect = _art!.getPanelExtButtonArea( buttonDc, this, WxRect( 0, 0, size.width, size.height ) );
+      buttonDc.dispose();
     }
 
     return true;

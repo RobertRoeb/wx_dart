@@ -495,7 +495,9 @@ class _WxRibbonBackstageSidebar extends WxWindow {
 
   int _hitTest( WxPoint p ) {
     if (p.x < 0 || p.x >= getSize().width) return -1;
-    _layoutItems( WxInfoDC( this ) );
+    final dc = WxInfoDC( this );
+    _layoutItems( dc );
+    dc.dispose();
     for (int i = 0; i < _items.length; ++i) {
       final item = _items[i];
       if (item.separator) continue;
@@ -687,6 +689,7 @@ class WxRibbonBackstageList extends WxRibbonControl {
     final dc = WxInfoDC( this );
     final header = _headerHeight( dc, art );
     final rowHeight = _rowHeight( dc, art );
+    dc.dispose();
     if (p.y < header || p.x < _margin || p.x >= getSize().width - _margin) return -1;
     final i = (p.y - header + _scroll) ~/ rowHeight;
     return i >= 0 && i < _entries.length ? i : -1;
@@ -776,6 +779,7 @@ class WxRibbonBackstageList extends WxRibbonControl {
     final dc = WxInfoDC( this );
     final rowHeight = _rowHeight( dc, art );
     final header = _headerHeight( dc, art );
+    dc.dispose();
     final limit = max( 0, header + _entries.length * rowHeight + _margin - getSize().height );
     final delta = evt.getWheelDelta();
     final lines = delta == 0 ? 0 : evt.getWheelRotation() ~/ delta;

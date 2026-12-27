@@ -880,6 +880,7 @@ class WxRibbonGallery extends WxRibbonControl {
       // The best size shows several items
       _myBestSize = art.getGallerySize( dc, this,
           WxSize( _bitmapPaddedSize.width * 3, _bitmapPaddedSize.height ) );
+      dc.dispose();
     }
   }
 
@@ -896,6 +897,7 @@ class WxRibbonGallery extends WxRibbonControl {
 
     final dc = WxInfoDC( this );
     final r = art.getGalleryClientSize( dc, this, getSize() );
+    dc.dispose();
     var origin = r.clientOffset;
     var clientSize = r.size;
     _scrollUpButtonRect = r.scrollUpButton;
@@ -977,8 +979,8 @@ class WxRibbonGallery extends WxRibbonControl {
     if (art == null) return relativeTo;
 
     final dc = WxInfoDC( this );
-
     final c = art.getGalleryClientSize( dc, this, relativeTo ).size;
+    dc.dispose();
     int cw = c.width;
     int ch = c.height;
     if (direction == wxHORIZONTAL) {
@@ -994,7 +996,9 @@ class WxRibbonGallery extends WxRibbonControl {
     cw = (cw ~/ _bitmapPaddedSize.width) * _bitmapPaddedSize.width;
     ch = (ch ~/ _bitmapPaddedSize.height) * _bitmapPaddedSize.height;
 
-    WxSize size = art.getGallerySize( dc, this, WxSize( cw, ch ) );
+    final sizeDc = WxInfoDC( this );
+    WxSize size = art.getGallerySize( sizeDc, this, WxSize( cw, ch ) );
+    sizeDc.dispose();
     final minimum = getMinSize();
 
     if (size.width < minimum.width || size.height < minimum.height) {
@@ -1016,8 +1020,8 @@ class WxRibbonGallery extends WxRibbonControl {
     if (art == null) return relativeTo;
 
     final dc = WxInfoDC( this );
-
     final c = art.getGalleryClientSize( dc, this, relativeTo ).size;
+    dc.dispose();
     int cw = c.width;
     int ch = c.height;
 
@@ -1037,7 +1041,9 @@ class WxRibbonGallery extends WxRibbonControl {
     cw = (cw ~/ _bitmapPaddedSize.width) * _bitmapPaddedSize.width;
     ch = (ch ~/ _bitmapPaddedSize.height) * _bitmapPaddedSize.height;
 
-    WxSize size = art.getGallerySize( dc, this, WxSize( cw, ch ) );
+    final sizeDc = WxInfoDC( this );
+    WxSize size = art.getGallerySize( sizeDc, this, WxSize( cw, ch ) );
+    sizeDc.dispose();
     final minimum = getMinSize();
 
     if (size.width < minimum.width || size.height < minimum.height) {

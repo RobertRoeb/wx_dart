@@ -432,6 +432,7 @@ class WxRibbonButtonBar extends WxRibbonControl {
     _fetchButtonSizeInfo( base, WxRibbonButtonBarButtonState.small, tempDc );
     _fetchButtonSizeInfo( base, WxRibbonButtonBarButtonState.medium, tempDc );
     _fetchButtonSizeInfo( base, WxRibbonButtonBarButtonState.large, tempDc );
+    tempDc.dispose();
 
     _buttons.insert( pos, base );
     _layoutsValid = false;
@@ -713,7 +714,9 @@ class WxRibbonButtonBar extends WxRibbonControl {
     if (base == null) return;
     base.label = label;
 
-    _fetchAllSizeInfo( base, WxInfoDC( this ) );
+    final dc = WxInfoDC( this );
+    _fetchAllSizeInfo( base, dc );
+    dc.dispose();
     _layoutsValid = false;
     refresh();
   }
@@ -726,7 +729,9 @@ class WxRibbonButtonBar extends WxRibbonControl {
     base.textMinWidth[0] = 0;
     base.textMinWidth[1] = minWidthMedium;
     base.textMinWidth[2] = minWidthLarge;
-    _fetchAllSizeInfo( base, WxInfoDC( this ) );
+    final dc = WxInfoDC( this );
+    _fetchAllSizeInfo( base, dc );
+    dc.dispose();
     _layoutsValid = false;
   }
 
@@ -744,6 +749,7 @@ class WxRibbonButtonBar extends WxRibbonControl {
         art.getButtonBarButtonTextWidth( tempDc, label, base.kind, WxRibbonButtonBarButtonState.large );
 
     _fetchAllSizeInfo( base, tempDc );
+    tempDc.dispose();
     _layoutsValid = false;
   }
 
@@ -784,6 +790,7 @@ class WxRibbonButtonBar extends WxRibbonControl {
     for (final base in _buttons) {
       _fetchAllSizeInfo( base, tempDc );
     }
+    tempDc.dispose();
 
     _layoutsValid = false;
     realize();
@@ -945,6 +952,7 @@ class WxRibbonButtonBar extends WxRibbonControl {
     for (final base in _buttons) {
       _fetchAllSizeInfo( base, tempDc );
     }
+    tempDc.dispose();
 
     _layoutsValid = false;
     realize();

@@ -313,8 +313,6 @@ class WxRibbonBar extends WxRibbonControl {
     info.shown = true;
     // info.rect is intentionally left untouched
 
-    final dcTemp = WxInfoDC( this );
-
     String label = '';
     if ((_flags & WxRibbonBarOption.showPageLabels) != 0) {
       label = page.getLabel();
@@ -324,7 +322,9 @@ class WxRibbonBar extends WxRibbonControl {
       icon = page.getIcon();
     }
 
-    final w = _art!.getBarTabWidth( dcTemp, this, label, icon );
+    final dc = WxInfoDC( this );
+    final w = _art!.getBarTabWidth( dc, this, label, icon );
+    dc.dispose();
     info.idealWidth = w.ideal;
     info.smallBeginNeedSeparatorWidth = w.smallBeginNeedSeparator;
     info.smallMustHaveSeparatorWidth = w.smallMustHaveSeparator;
@@ -466,6 +466,7 @@ class WxRibbonBar extends WxRibbonControl {
     }
 
     _tabHeight = _art!.getTabCtrlHeight( dcTemp, this, _pages );
+    dcTemp.dispose();
     _updateBackstageTab();
 
     _recalculateMinSize();
@@ -840,6 +841,7 @@ class WxRibbonBar extends WxRibbonControl {
             WxRibbonScrollButtonStyle.right | WxRibbonScrollButtonStyle.normal |
             WxRibbonScrollButtonStyle.forTabs ).width;
         _tabScrollRightButtonRect = WxRect( rightButtonPos, 0, rightWidth, _tabHeight );
+        tempDc.dispose();
       }
 
       if (_tabScrollAmount == 0) {
@@ -1165,7 +1167,9 @@ class WxRibbonBar extends WxRibbonControl {
       _backstageTabRect = WxRect( 0, 0, 0, 0 );
       return;
     }
-    final width = _art!.getBackstageTabWidth( WxInfoDC( this ), this, _backstageLabel );
+    final dc = WxInfoDC( this );
+    final width = _art!.getBackstageTabWidth( dc, this, _backstageLabel );
+    dc.dispose();
     _backstageTabRect = WxRect( 0, 0, width, _tabHeight );
   }
 
@@ -1757,6 +1761,7 @@ class WxRibbonBar extends WxRibbonControl {
           _tabScrollRightButtonRect = WxRect( r.x + r.width, r.y, 0, r.height );
         }
       }
+      tempDc.dispose();
     }
 
     _refreshTabBar();

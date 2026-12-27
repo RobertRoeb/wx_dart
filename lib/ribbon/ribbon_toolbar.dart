@@ -917,6 +917,8 @@ class WxRibbonToolBar extends WxRibbonControl {
       }
     }
 
+    tempDc.dispose();
+
     // Calculate minimum size for every possible number of rows
     final sep = art.getMetric( WxRibbonArt.toolGroupSeparationSize );
     int smallestArea = _intMax;
