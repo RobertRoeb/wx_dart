@@ -38,15 +38,27 @@ class WxPopupWindow extends WxNonOwnedWindow {
 
   late OverlayPortalController _controller;
 
+  // The window in whose page the popup is shown: the one it belongs to. That
+  // need not be the main window, whose page is covered by those of the others.
+  WxTopLevelWindow get _owner {
+    WxWindow? window = getParent();
+    while (window != null) {
+      if (window is WxTopLevelWindow) return window;
+      window = window.getParent();
+    }
+    return theTLW!;
+  }
+
   @override
   void show( { bool show = true } ) {
     _hidden = !show;
     if (show) {
-      theTLW!._popup = this;
+      _owner._popup = this;
       _controller.show();
       _setState();
     } else {
-      theTLW!._popup = null;
+      final owner = _owner;
+      if (owner._popup == this) owner._popup = null;
       _controller.hide();
       _setState( ignoreOwnVisibility: true );
     }
