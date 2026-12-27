@@ -170,6 +170,67 @@ StrutStyle? _convertStrutStyle( WxFont? font )
     );
   }
   
+// ------------------------- _TextPainterCache ----------------------
+
+// What the look of a text depends on. By value: a [WxFont] can be changed.
+typedef _TextKey = ( String text, int colour, bool hasFont, double size, int family, int style, int weight, String faceName );
+
+/// The texts drawn last, laid out. Laying out a text takes many times as long
+/// as drawing it, and most texts are drawn again unchanged with every repaint
+/// (e.g. the words of a page while it is scrolled).
+class _TextPainterCache {
+
+  _TextPainterCache() {
+    // A text is laid out with the fonts known then: again when a font has
+    // been loaded.
+    PaintingBinding.instance.systemFonts.addListener( clear );
+  }
+
+  /// Enough for several full pages of text
+  static const int _limit = 4096;
+
+  // in the order of their last use
+  final Map<_TextKey, TextPainter> _painters = {};
+
+  /// Returns the laid out [text]. It belongs to the cache: do not change or
+  /// dispose it, and do not keep it.
+  TextPainter get( String text, WxFont? font, WxColour colour )
+  {
+    final _TextKey key = (
+      text,
+      // no bit operations: 53 bits in JavaScript
+      ((colour.alpha * 256 + colour.red) * 256 + colour.green) * 256 + colour.blue,
+      font != null,
+      font?.getPointSize() ?? 0.0,
+      font?.getFamily() ?? 0,
+      font?.getStyle() ?? 0,
+      font?.getWeight() ?? 0,
+      font?.getFaceName() ?? "" );
+    final known = _painters.remove( key );
+    if (known != null) {
+      return _painters[key] = known;
+    }
+    if (_painters.length >= _limit) {
+      _painters.remove( _painters.keys.first )!.dispose();
+    }
+    return _painters[key] = TextPainter(
+        text: TextSpan( text: text, style: _convertTextStyle( colour, font ) ),
+        strutStyle: _convertStrutStyle( font ),
+        textDirection: TextDirection.ltr )
+      ..layout( minWidth: 0, maxWidth: double.infinity );
+  }
+
+  void clear()
+  {
+    for (final painter in _painters.values) {
+      painter.dispose();
+    }
+    _painters.clear();
+  }
+}
+
+final _TextPainterCache _textPainterCache = _TextPainterCache();
+
 // ------------------------- wxFont ----------------------
 
 const int wxFONTFAMILY_DEFAULT = 70;
