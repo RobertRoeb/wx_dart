@@ -34,6 +34,12 @@ class WxClass {
   /// 
   /// Override to do clean up like closing network or database
   /// connections or stopping timers.
+  /// 
+  /// Can also be called to release an object that is not a window and was
+  /// created in Dart, such as a [WxInfoDC], a [WxBitmap] or a [WxImage], without
+  /// waiting for the garbage collector. The object must not be used
+  /// afterwards; a second call does nothing. To destroy a window, call
+  /// [WxWindow.destroy] instead.
   void dispose() {
   }
 
@@ -70,6 +76,12 @@ class WxObject extends WxClass {
   /// 
   /// Override to do clean up like closing network or database
   /// connections or stopping timers.
+  /// 
+  /// Can also be called to release an object that is not a window and was
+  /// created in Dart, such as a [WxInfoDC], a [WxBitmap] or a [WxImage], without
+  /// waiting for the garbage collector. The object must not be used
+  /// afterwards; a second call does nothing. To destroy a window, call
+  /// [WxWindow.destroy] instead.
   @override
   void dispose() {
   }

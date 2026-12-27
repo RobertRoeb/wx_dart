@@ -346,7 +346,14 @@ abstract class WxClass implements Finalizable {
   void detachFinalizer() {
   }
 
+  // Destroys the C++ object now, if it belongs to this Dart object, i.e. if the
+  // garbage collector would destroy it otherwise. A second call does nothing.
+  // Windows and other event handlers have no finalizer: C++ destroys them and
+  // calls dispose() before, so nothing must be destroyed here.
   void dispose() {
+    if (hasFinalizer) {
+      forceNativeDestroy();
+    }
   } 
 
   void forceNativeDestroy() {

@@ -2579,6 +2579,13 @@ class WxWindow extends WxEvtHandler {
     _repaintNotifier.value++;
   }
 
+  /// Refreshes the given part of the window. Here, the whole window is repainted.
+  /// 
+  /// see [refresh]
+  void refreshRect( WxRect rect ) {
+    refresh();
+  }
+
   ///
   /// Changes of a hidden window need no rebuild, except the change of its
   /// own visibility ([ignoreOwnVisibility], used by [show]): hiding a window

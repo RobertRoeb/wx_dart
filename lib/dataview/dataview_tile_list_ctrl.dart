@@ -249,7 +249,9 @@ class WxDataViewTileListCtrl extends WxDataViewListCtrl {
   int calculateRowHeight( WxDataViewTileData tile ) 
   {
     _tileRenderer.setValue( tile );
-    _tileRenderer._calculateHeight( WxInfoDC( this ));
+    final dc = WxInfoDC( this );
+    _tileRenderer._calculateHeight( dc );
+    dc.dispose();
     return _tileRenderer._getHeight();
   }
 
@@ -417,7 +419,9 @@ class WxDataViewVirtualTileListCtrl extends WxDataViewCtrl {
   int calculateRowHeight( WxDataViewTileData tile )
   {
     _tileRenderer.setValue( tile );
-    _tileRenderer._calculateHeight( WxInfoDC( this ));
+    final dc = WxInfoDC( this );
+    _tileRenderer._calculateHeight( dc );
+    dc.dispose();
     return _tileRenderer._getHeight();
   }
 

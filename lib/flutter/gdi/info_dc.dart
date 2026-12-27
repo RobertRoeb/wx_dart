@@ -223,7 +223,8 @@ class WxReadOnlyDC extends WxObject {
 // ------------------------- wxReadOnlyDC ----------------------
 
 /// Implements a light weight device context for querying metrics only.
-/// Typically used to call [WxDC.setFont] and [WxDC.getTextExtent].
+/// Typically used to call [setFont] and [getTextExtent] outside of a paint
+/// event handler. Nothing can be drawn with it.
 /// 
 /// Main interface:
 /// * [setFont]
@@ -235,13 +236,49 @@ class WxReadOnlyDC extends WxObject {
 /// ```dart
 /// // Derive new class from WxWindow
 /// class MyWindow extends WxWindow {
-///   MyWindow( WxWindow parent, int id ) : super( parent, id, wxDefaultPosition, wxDefaultSize, 0 )
-///   {
-///     final dc = WxInfoDC( this );
-///     final size = dc.getTextExtent( "Hello" );
+///   MyWindow( WxWindow parent, int id ) : super( parent, id, wxDefaultPosition, wxDefaultSize, 0 );
+/// 
+///   // Returns the width of the longest label
+///   int getLabelWidth( List<String> labels ) {
+///     final dc = WxInfoDC( this );   // one DC for all labels
+///     dc.setFont( wxNORMAL_FONT );
+///     int width = 0;
+///     for (final label in labels) {
+///       width = max( width, dc.getTextExtent( label ).x );
+///     }
+///     dc.dispose();
+///     return width;
 ///   }
 /// }
 /// ```
+/// 
+/// ## Correct use
+/// 
+/// In wxDart Native, a [WxInfoDC] holds a device context of the system until the
+/// garbage collector of Dart removes the object, which can take a while, or until
+/// [dispose] is called. Under Windows, every open device context of a window makes
+/// moving and resizing this window slower, and hundreds of them make it very slow.
+/// wxDart Flutter and wxDart Web hold no such resource, so the problem does not
+/// show there. In code that is also meant for wxDart Native:
+/// 
+/// * Call [dispose] after the last measurement. The [WxInfoDC] must not be used
+///   afterwards; a second call of [dispose] does nothing.
+/// * Create one [WxInfoDC] and use it for all measurements of a method, not a new
+///   one for every text, item or cell.
+/// * Do not create one in code that runs often, such as handlers of paint, size,
+///   mouse motion or idle events. Measure once, store the sizes and measure again
+///   only when the text or the font has changed.
+/// * Keep it in a local variable, not in a member variable or a global one.
+/// * Call [setFont] before measuring, as the font a new [WxInfoDC] starts with is
+///   not the same in all ports.
+/// 
+/// Often no [WxInfoDC] is needed:
+/// 
+/// | Where | Measure with |
+/// | ----------------- | ----------------- |
+/// | In a paint event handler | the [WxPaintDC] that is used for drawing |
+/// | Text of a control, in the font of its window | [WxWindow.getTextExtent] (includes [WxApp.getTextScale], a DC does not) |
+/// | In a [WxDataViewRenderer] | [WxDataViewRenderer.getInfoDC], released by the renderer |
 
 class WxInfoDC extends WxReadOnlyDC {
 

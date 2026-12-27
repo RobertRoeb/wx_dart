@@ -260,10 +260,12 @@ class WxDataViewRenderer extends WxObject {
     }
 
     render( rectItem, dc, state );
+    _releaseCachedInfoDC();
   }
 
   /// Creates an [WxInfoDC] for the renderer or returns a previously
-  /// created one. Can be used within [render] to measure text extent using [WxInfoDC.getTextExtent] 
+  /// created one. Can be used within [render] and [getSize] to measure text extent using
+  /// [WxInfoDC.getTextExtent]. It is released afterwards, so do not keep it. 
   WxInfoDC? getInfoDC()
   {
     if (_infoDC != null) {
@@ -273,7 +275,16 @@ class WxDataViewRenderer extends WxObject {
     if (dvc == null) {
       return null;
     }
-    return WxInfoDC( dvc );
+    _infoDC = WxInfoDC( dvc );
+    return _infoDC;
+  }
+
+  void _releaseCachedInfoDC()
+  {
+    final dc = _infoDC;
+    if (dc == null) return;
+    _infoDC = null;
+    dc.dispose();
   }
 
   /// Override this to return the size of the cell
@@ -302,6 +313,7 @@ class WxDataViewRenderer extends WxObject {
   WxSize _getSize()
   {
     final WxSize size = getSize();
+    _releaseCachedInfoDC();
     if (_attr != null) {
       final margins = _attr!.getMargins();
       return WxSize( size.x + 2*margins.x, size.y + 2*margins.y );
