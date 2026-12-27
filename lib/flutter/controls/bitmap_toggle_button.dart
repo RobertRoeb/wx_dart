@@ -57,7 +57,7 @@ class WxBitmapToggleButton extends WxAnyButton {
   {
     late Widget child;
     if (_bitmapLabel!.isOk()) {
-      child = RawImage( image: _bitmapLabel!._image!  );
+      child = RawImage( image: _bitmapLabel!._image!, scale: _bitmapLabel!.getScaleFactor()  );
     } else {
       _bitmapLabel!._addListener( this );
       child = CircularProgressIndicator();

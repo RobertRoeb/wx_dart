@@ -75,7 +75,7 @@ class WxAnimationCtrl extends WxControl {
     if ((_inactiveBitmap != null) && !isPlaying()) {
       if (_inactiveBitmap!.isOk()) {
         return _buildControl( context,
-          RawImage( image: _inactiveBitmap!._image! ) );
+          RawImage( image: _inactiveBitmap!._image!, scale: _inactiveBitmap!.getScaleFactor() ) );
       } 
       _inactiveBitmap!._addListener( this );
       return _buildControl( context, CircularProgressIndicator() );

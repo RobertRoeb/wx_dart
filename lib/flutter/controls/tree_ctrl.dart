@@ -1246,7 +1246,7 @@ class WxTreeCtrl extends WxControl {
           child = Row( 
                 spacing: 4,
                 children: [
-                  RawImage( image: bitmap._image! ),
+                  RawImage( image: bitmap._image!, scale: bitmap.getScaleFactor() ),
                   Text( node.content.label ) 
                 ] );
         }

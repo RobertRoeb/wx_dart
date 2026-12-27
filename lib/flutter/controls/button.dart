@@ -104,7 +104,7 @@ class WxButton extends WxAnyButton {
     if (wxbitmap != null)
     {
       if (wxbitmap.isOk()) {
-        bitmap = RawImage( image: wxbitmap._image!, fit: BoxFit.fitHeight );
+        bitmap = RawImage( image: wxbitmap._image!, scale: wxbitmap.getScaleFactor(), fit: BoxFit.fitHeight );
       } else {
         wxbitmap._addListener( this );
       }
