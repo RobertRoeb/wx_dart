@@ -109,7 +109,7 @@ class WxNavigationCtrl extends WxBookCtrlBase {
       } 
       else 
       {
-        child = RawImage( image: bitmap._image! );
+        child = RawImage( image: bitmap._image!, scale: bitmap.getScaleFactor() );
       }
  
       destinations.add( 

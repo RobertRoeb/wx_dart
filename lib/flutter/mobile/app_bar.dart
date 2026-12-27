@@ -132,7 +132,7 @@ class WxAppBar extends WxToolBar {
           {
             Widget? bitmap;
             if (tool._bitmap!.isOk()) {
-                bitmap = RawImage( image: tool._bitmap!._image!, fit: BoxFit.fitHeight );
+                bitmap = RawImage( image: tool._bitmap!._image!, scale: tool._bitmap!.getScaleFactor(), fit: BoxFit.fitHeight );
             } else {
                 tool._bitmap!._addListener( this );
             }
