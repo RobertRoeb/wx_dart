@@ -11,6 +11,32 @@ reason.
 
 ## Open
 
+- ☐ 2026-12-27 — `WxNonOwnedWindow.isBeingDeleted()` after the window has gone
+  (after an `await`, in a timer or a callback) reads freed memory: it asks the
+  C++ object. `dispose()` is called from the C++ destructor and can remember it.
+  - **Generated, the generator must be changed**: `lib/native/windows.dart`,
+    class `WxNonOwnedWindow`:
+    ```dart
+    // old
+    bool isBeingDeleted( ) {
+      return _wxNonOwnedWindowIsBeingDeleted( nativeHandle  );
+    }
+    // new
+    bool _disposed = false;
+
+    @override
+    void dispose() {
+      _disposed = true;
+      super.dispose();
+    }
+
+    bool isBeingDeleted( ) {
+      return _disposed || _wxNonOwnedWindowIsBeingDeleted( nativeHandle  );
+    }
+    ```
+  - Web and Flutter keep a flag already. wxoffice does the same in its own
+    windows until then (mixin `WoWindowGone` in `wo_shell`, to be removed).
+
 - ☐ 2026-12-27 — `WxGraphicsContext` draws with Direct2D on Windows (was GDI+),
   GDI+ only if there is no Direct2D. macOS and Linux are unchanged.
   - Hand-written: `core.h`, `core.cpp`: `wxDartGetGraphicsRenderer()` and
