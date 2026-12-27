@@ -494,7 +494,7 @@ class WxMenu extends WxEvtHandler {
             widget = Row(
               children: [
                 item._bitmap!.isOk() 
-                  ? RawImage( image: item._bitmap!._image )
+                  ? RawImage( image: item._bitmap!._image, scale: item._bitmap!.getScaleFactor() )
                   : SizedBox( width: 16 ),
                 SizedBox( width: 14 ),
                 label
@@ -630,7 +630,7 @@ class WxMenu extends WxEvtHandler {
       else
       if (item._bitmap != null) {
         if (item._bitmap!.isOk()) {
-          leading = RawImage( image: item._bitmap!._image! );
+          leading = RawImage( image: item._bitmap!._image!, scale: item._bitmap!.getScaleFactor() );
         }
       }
       items.add( MenuItemButton(
