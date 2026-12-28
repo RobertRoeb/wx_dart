@@ -1029,10 +1029,22 @@ class WxWindow extends WxEvtHandler {
     if (_hidden == !show) return;
     _hidden = !show;
     _jsShow(_handle, show);
+    if (show) _layoutBooks();
     if (_containingSizer != null) {
       _requestLayoutOfParents();
     } else if (_parent is WxFrame) {
       (_parent as WxFrame)._layoutChildren();
+    }
+  }
+
+  // A notebook that got its size while it was in a hidden window could not
+  // measure the room for its pages: the browser gives 0 there.
+  void _layoutBooks() {
+    // a copy: a size event handler may create or destroy children
+    for (final child in List<WxWindow>.of(_children)) {
+      if (child is WxTopLevelWindow) continue;
+      if (child is WxBookCtrlBase) child._layoutPages();
+      child._layoutBooks();
     }
   }
 
