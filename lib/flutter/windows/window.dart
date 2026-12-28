@@ -2333,17 +2333,21 @@ class WxWindow extends WxEvtHandler {
     // double.infinity would make the content infinitely large (scrollable,
     // but without a scrollbar). There the content gets the size 0 and
     // _withViewportMinSize() makes it as big as the visible area.
+    //
+    // There also if it is just as large as the client area: the client size
+    // is rounded (1501 for 1500.6 pixels, usual with a scaled display), and
+    // content that is larger by a part of a pixel would get a scrollbar.
+    final scrolledV = (_scrollOwnerWindow != null);
+    final scrolledH = scrolledV && !_scrollOwnerWindow!._onlyVerticalScrolling();
     int vX = _virtualSize.x;
-    if (clientSize.x > vX) vX = -1;
+    if (clientSize.x > vX || (scrolledH && clientSize.x == vX)) vX = -1;
     int vY = _virtualSize.y;
-    if (clientSize.y > vY) vY = -1;
+    if (clientSize.y > vY || (scrolledV && clientSize.y == vY)) vY = -1;
 
     // an explicit size given overrides everything
     int width = max(vX,_initialSize.x);
     int height = max(vY,_initialSize.y);
 
-    final scrolledV = (_scrollOwnerWindow != null);
-    final scrolledH = scrolledV && !_scrollOwnerWindow!._onlyVerticalScrolling();
     final double w = width > 0 ? width.toDouble() : (scrolledH ? 0.0 : double.infinity);
     final double h = height > 0 ? height.toDouble() : (scrolledV ? 0.0 : double.infinity);
 
