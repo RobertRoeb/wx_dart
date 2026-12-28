@@ -143,14 +143,15 @@ class WxDropTarget extends WxClass {
 
   // The format to take of the types offered by the browser (comma
   // separated, plus the MIME types of dragged files), null if there is none. A link counts as text, or else
-  // as a bitmap, only if there is nothing better.
-  WxDataFormat? _browserFormat( String types ) {
+  // as a bitmap, only if there is nothing better. A browser may announce
+  // files for an image of a page and give none: then [files] is false.
+  WxDataFormat? _browserFormat( String types, { bool files = true } ) {
     final list = types.split(',');
     final formats = _wxFormatsToReceive( _dataObject );
     for (final format in formats) {
       final there = switch (format.getType()) {
         wxDF_BITMAP => list.any( (t) => t.startsWith('image/') ),
-        wxDF_FILENAME => list.contains('Files'),
+        wxDF_FILENAME => files && list.contains('Files'),
         _ => list.contains( format.getId().toLowerCase() )
       };
       if (there) return format;
@@ -225,7 +226,7 @@ void _wxBrowserDrop( WxWindow win, WxDropTarget target, _JsEvent e ) {
     }
   }
 
-  final format = target._browserFormat( e.types );
+  final format = target._browserFormat( e.types, files: files.isNotEmpty );
   if (format == null) {
     releaseUrls();
     return;
