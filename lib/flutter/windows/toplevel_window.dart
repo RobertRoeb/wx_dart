@@ -187,7 +187,7 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
 
   String _title;
   bool _hasBeenPushed = false;
-  MaterialPageRoute<void>? _route;  // the page of a frame but the main one
+  ModalRoute<Object?>? _route;  // the page of a frame but the main one, or that of a modal dialog
   bool _hasRequestedMoreIdleEvents = false;
   bool _isTouch = false;
   bool _isFullScreen = false;

@@ -543,6 +543,8 @@ class WxDialog extends WxTopLevelWindow {
           backgroundColor: Colors.transparent,
           builder: (BuildContext context)
           {
+          // the windows are disposed when the sheet has gone, see destroy()
+          _route = ModalRoute.of( context );
           if (!_hasSentInitEvent)
             {
               final event = WxInitDialogEvent( id: getId() );
@@ -605,6 +607,8 @@ class WxDialog extends WxTopLevelWindow {
       barrierDismissible: true,
       builder: (BuildContext context)
       {
+          // the windows are disposed when the dialog has faded out, see destroy()
+          _route = ModalRoute.of( context );
           if (!_hasSentInitEvent)
           {
             final event = WxInitDialogEvent( id: getId() );
