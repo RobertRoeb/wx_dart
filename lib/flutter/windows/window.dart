@@ -540,11 +540,13 @@ class WxWindow extends WxEvtHandler {
   void dispose() {
     _doubleClickTimer?.cancel();
     _textInputConnection?.detach();
-    if (_focusNode != null) {
-      _focusNode!.dispose();
-    }
+    // the children first: a focus node that goes hands the focus to one of
+    // them, which could not give it back without its parent in the tree
     for (final child in _children) {
       child.dispose();
+    }
+    if (_focusNode != null) {
+      _focusNode!.dispose();
     }
     super.dispose();
   }
