@@ -7,6 +7,23 @@
 
 part of '../../wx_dart.dart';
 
+// The pages of a WxNotebook on touch devices follow the finger, but not while
+// one of their windows has captured the mouse (see WxWindow.captureMouse()),
+// e.g. to draw or to move a slider.
+class _BookPagePhysics extends ScrollPhysics {
+  const _BookPagePhysics( this.isCaptured, { super.parent } );
+
+  final bool Function() isCaptured;
+
+  @override
+  _BookPagePhysics applyTo( ScrollPhysics? ancestor ) =>
+      _BookPagePhysics( isCaptured, parent: buildParent( ancestor ) );
+
+  @override
+  double applyPhysicsToUserOffset( ScrollMetrics position, double offset ) =>
+      isCaptured() ? 0 : super.applyPhysicsToUserOffset( position, offset );
+}
+
 // ------------------------- wxNotebook ----------------------
 
 const int wxNB_DEFAULT = wxBK_DEFAULT;
@@ -221,6 +238,9 @@ void _recreateController()
 }
 
 
+bool _capturesWithin( WxWindow window ) =>
+    window.hasCapture() || window._children.any( _capturesWithin );
+
 Widget _buildMaterial( BuildContext context)
 {
     if (_materialController == null) {
@@ -241,6 +261,8 @@ Widget _buildMaterial( BuildContext context)
       Expanded( child: 
         TabBarView(
           controller: _materialController,
+          // a window that has captured the mouse gets the whole drag
+          physics: _BookPagePhysics( () => _pages.any( (item) => _capturesWithin(item.page) ) ),
           children: views,
         )
       )
