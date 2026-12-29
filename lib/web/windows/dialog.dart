@@ -308,6 +308,16 @@ class WxDialog extends WxTopLevelWindow {
     layout();
   }
 
+  /// Called when the size of the page has changed: a bottom sheet or a
+  /// dialog in full screen is fitted to the screen again
+  void _onScreenResized() {
+    if (!_asSheet || !isShown()) return;
+    final before = _clientSize;
+    _fitSheet();
+    if (before.x != _clientSize.x || before.y != _clientSize.y) _sendSizeEvent();
+    refresh();
+  }
+
   /// In full screen, the dialog takes the whole screen; content that is
   /// higher scrolls (see layout())
   void _fitFullScreen(int w, int h) {

@@ -180,6 +180,12 @@ class WxTopLevelWindow extends WxNonOwnedWindow {
       _sendSizeEventsRecursive();
     }
     refresh();
+    if (this is! WxDialog) {
+      // the phone was turned, or its keyboard came: the sheets fit the screen
+      for (final tlw in List<WxTopLevelWindow>.of(_topLevelWindows)) {
+        if (tlw is WxDialog) tlw._onScreenResized();
+      }
+    }
   }
 
   void _layoutChildren() {
