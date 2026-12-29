@@ -231,9 +231,49 @@ class WxBitmap extends WxObject {
     _scaleFactor = dpr;
   }
 
-  /// wxDart Web only: creates a bitmap from RGBA data
+  /// Creates a bitmap from RGBA data: 4 bytes per pixel, row by row, the
+  /// colours not multiplied with alpha.
+  ///
+  /// This is faster than the way through [WxImage.fromRGBA] and [WxBitmap.fromImage].
   WxBitmap.fromRGBA(int width, int height, Uint8List rgba) {
     _initFromRGBA(width, height, rgba);
+  }
+
+  /// Replaces the pixels of [rect] (in pixels of the bitmap) with [rgba]: 4 bytes
+  /// per pixel, row by row, the colours not multiplied with alpha.
+  ///
+  /// [rgba] has rect.width * rect.height pixels. The alpha values replace those
+  /// of the bitmap, nothing is blended. The part of [rect] outside of the bitmap
+  /// is left out.
+  ///
+  /// Use this to show a small change in a large image without making its
+  /// bitmap again. Windows that draw the bitmap have to be refreshed,
+  /// and a control that shows it has to be given the bitmap again:
+  /// ```dart
+  ///   bitmap.updateRGBA( WxRect( 10, 10, 32, 32 ), pixels );
+  ///   window.refresh();
+  /// ```
+  ///
+  /// In wxDart Native, a bitmap without alpha channel (24 bits per pixel, e.g.
+  /// from a [WxImage] without alpha) keeps the colours and ignores alpha.
+  ///
+  /// If the bitmap is still being loaded, it is changed once it has arrived.
+  void updateRGBA(WxRect rect, Uint8List rgba) {
+    if (rect.width <= 0 || rect.height <= 0) return;
+    if (rgba.length < rect.width * rect.height * 4) {
+      wxLogError("WxBitmap.updateRGBA: not enough RGBA data for ${rect.width}x${rect.height}");
+      return;
+    }
+    if (!_loaded) {
+      if (!_completer.isCompleted) {
+        final copy = Uint8List.fromList(rgba);
+        ready.then((_) {
+          if (_loaded) updateRGBA(rect, copy);
+        });
+      }
+      return;
+    }
+    _jsUpdateImage(_handle, rect.x, rect.y, rect.width, rect.height, rgba.toJS);
   }
 
   void _initFromRGBA(int width, int height, Uint8List rgba) {

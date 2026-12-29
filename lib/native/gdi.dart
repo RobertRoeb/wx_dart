@@ -975,6 +975,10 @@ class WxBitmap extends WxObject {
     malloc.free( pathUtf8 );
     attachFinalizer();
   }
+  WxBitmap.fromRGBA( int width, int height, Uint8List rgba ) : super._defaultConstructor() {
+    nativeHandle = _wxCreateBitmapFromRGBA( width, height, rgba );
+    attachFinalizer();
+  }
   WxBitmap.fromImage( WxImage image ) : super._defaultConstructor() {
     nativeHandle = _wxBitmapConstructorFromImage( image.nativeHandle );
     attachFinalizer();

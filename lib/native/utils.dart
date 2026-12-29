@@ -790,6 +790,14 @@ void setupWxUtils( DynamicLibrary dylib )
   final wxFontAddPrivateFontPtr = dylib.lookup <NativeFunction<_WxFontAddPrivateFontNative>>('wxFontAddPrivateFont');
   _wxFontAddPrivateFont = wxFontAddPrivateFontPtr.asFunction<_WxFontAddPrivateFont>();
 
+  // -------------------- wxBitmap with RGBA data -----------------------
+
+  final wxBitmapConstructorFromRGBAPtr = dylib.lookup <NativeFunction<_WxBitmapConstructorFromRGBANative>>('wxBitmapConstructorFromRGBA');
+  _wxBitmapConstructorFromRGBA = wxBitmapConstructorFromRGBAPtr.asFunction<_WxBitmapConstructorFromRGBA>();
+
+  final wxBitmapUpdateRGBAPtr = dylib.lookup <NativeFunction<_WxBitmapUpdateRGBANative>>('wxBitmapUpdateRGBA');
+  _wxBitmapUpdateRGBA = wxBitmapUpdateRGBAPtr.asFunction<_WxBitmapUpdateRGBA>();
+
   // -------------------- wxUILocaleGet -----------------------
 
   final wxUILocaleGetPtr = dylib.lookup <NativeFunction<_WxUILocaleGetNative>>('wxUILocaleGet');
@@ -914,6 +922,44 @@ Future<int> wxExportDocument( WxWindow? parent, Uint8List data, String fileName,
     }
   });
   return result;
+}
+
+typedef _WxBitmapConstructorFromRGBANative = Pointer Function( Int32, Int32, Pointer<Uint8> );
+typedef _WxBitmapConstructorFromRGBA = Pointer Function( int, int, Pointer<Uint8> );
+late _WxBitmapConstructorFromRGBA _wxBitmapConstructorFromRGBA;
+
+typedef _WxBitmapUpdateRGBANative = Bool Function( Pointer, Int32, Int32, Int32, Int32, Pointer<Uint8> );
+typedef _WxBitmapUpdateRGBA = bool Function( Pointer, int, int, int, int, Pointer<Uint8> );
+late _WxBitmapUpdateRGBA _wxBitmapUpdateRGBA;
+
+// the C++ bitmap for the constructor WxBitmap.fromRGBA()
+Pointer _wxCreateBitmapFromRGBA( int width, int height, Uint8List rgba )
+{
+  final size = width * height * 4;
+  if (width <= 0 || height <= 0 || rgba.length < size) {
+    wxLogError( "WxBitmap: not enough RGBA data for ${width}x$height" );
+    return _wxBitmapConstructorFromRGBA( 0, 0, nullptr );
+  }
+  final data = malloc<Uint8>( size );
+  data.asTypedList( size ).setRange( 0, size, rgba );
+  final handle = _wxBitmapConstructorFromRGBA( width, height, data );
+  malloc.free( data );
+  return handle;
+}
+
+extension WxBitmapUpdateRGBA on WxBitmap {
+  void updateRGBA( WxRect rect, Uint8List rgba ) {
+    final size = rect.width * rect.height * 4;
+    if (rect.width <= 0 || rect.height <= 0) return;
+    if (rgba.length < size) {
+      wxLogError( "WxBitmap.updateRGBA: not enough RGBA data for ${rect.width}x${rect.height}" );
+      return;
+    }
+    final data = malloc<Uint8>( size );
+    data.asTypedList( size ).setRange( 0, size, rgba );
+    _wxBitmapUpdateRGBA( nativeHandle, rect.x, rect.y, rect.width, rect.height, data );
+    malloc.free( data );
+  }
 }
 
 // only wxDart Web has this header

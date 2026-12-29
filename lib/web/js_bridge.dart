@@ -359,6 +359,9 @@ external void _jsGaugeSet(int id, int value, int range, bool vertical, bool puls
 @JS('wxc.imageFromRGBA')
 external void _jsImageFromRGBA(int handle, int width, int height, JSUint8Array data);
 
+@JS('wxc.updateImage')
+external void _jsUpdateImage(int handle, int x, int y, int width, int height, JSUint8Array data);
+
 @JS('wxc.scaleImage')
 external void _jsScaleImage(int handle, int src, int width, int height);
 

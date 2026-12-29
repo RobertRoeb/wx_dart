@@ -1,6 +1,13 @@
 ## 0.9.41
 
-* Improve appearance of WxRibbon's tab text on Windows
+* Add WxBitmap.updateRGBA() to all ports: replaces the pixels of a rectangle without making the bitmap again
+* Add WxBitmap.fromRGBA() to wxDart Flutter and wxDart Native (was in wxDart Web only)
+* DPI related corrections to Windows ports of wxDart Native and Flutter
+* Several memory issues fixed in wxDart Native
+* App shutdown corrected in wxDart Native for Windows
+* Corrected wxSMALL_FONT in wxDart Native
+* Updated bridge library to use LunaSVG, not NanoSVG
+* Updated Windows bridge library to default to Direct2D, not GDI+ backend
 
 ## 0.9.40
 

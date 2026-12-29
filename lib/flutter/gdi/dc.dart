@@ -395,7 +395,9 @@ class WxDC extends WxReadOnlyDC {
           Rect.fromLTWH( pos.dx, pos.dy, image.width / scale, image.height / scale ),
          _bitmapPaint );
       }
-    } else {
+    }
+    // not ready, or WxBitmap.updateRGBA() is still at work
+    if (!bitmap.isOk() || bitmap._runningUpdates != null) {
       if ((this) is WxPaintDC) {
         final paintdc = this as WxPaintDC;
         bitmap._addListener(paintdc._window);

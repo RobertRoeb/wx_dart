@@ -30,9 +30,9 @@ const int wxBITMAP_TYPE_ANY = 50;
 /// creation and will get notified once the bitmap is fully built
 /// and will then redraw themselves. 
 /// 
-/// You cannot manipulate a [WxBitmap] directly (since it may not exist).
-/// Rather, you create a [WxBitmap] from an [WxImage] or directly
-/// from a resource file or an SVG string. 
+/// You create a [WxBitmap] from a [WxImage], from RGBA data or directly
+/// from a resource file or an SVG string. [updateRGBA] replaces the pixels of a
+/// rectangle; there is no other way to change a [WxBitmap].
 /// 
 /// From a resource:
 /// ```dart
@@ -347,6 +347,145 @@ class WxBitmap extends WxObject {
     _buildWxImage( image );
   }
 
+  /// Creates a bitmap from RGBA data: 4 bytes per pixel, row by row, the
+  /// colours not multiplied with alpha.
+  ///
+  /// This is faster than the way through [WxImage.fromRGBA] and [WxBitmap.fromImage].
+  WxBitmap.fromRGBA( int width, int height, Uint8List rgba )
+  {
+    if (width <= 0 || height <= 0 || rgba.length < width * height * 4) {
+      wxLogError( "WxBitmap: not enough RGBA data for ${width}x$height" );
+      return;
+    }
+    _knownSize = WxSize( width, height );
+    _setImageAsync( _buildImage( rgba, width, height ) );
+  }
+
+  /// Replaces the pixels of [rect] (in pixels of the bitmap) with [rgba]: 4 bytes
+  /// per pixel, row by row, the colours not multiplied with alpha.
+  ///
+  /// [rgba] has rect.width * rect.height pixels. The alpha values replace those
+  /// of the bitmap, nothing is blended. The part of [rect] outside of the bitmap
+  /// is left out.
+  ///
+  /// Use this to show a small change in a large image without making its
+  /// bitmap again. Windows that draw the bitmap have to be refreshed,
+  /// and a control that shows it has to be given the bitmap again:
+  /// ```dart
+  ///   bitmap.updateRGBA( WxRect( 10, 10, 32, 32 ), pixels );
+  ///   window.refresh();
+  /// ```
+  ///
+  /// In wxDart Native, a bitmap without alpha channel (24 bits per pixel, e.g.
+  /// from a [WxImage] without alpha) keeps the colours and ignores alpha.
+  ///
+  /// If the bitmap has not been built yet, it is changed once it is.
+  ///
+  /// wxDart Flutter draws a new image from the old one and the new pixels on
+  /// the GPU. This is fast, but needs the memory of both for a moment. With
+  /// Skia instead of Impeller, and in a browser, the bitmap shows the change a
+  /// moment later; a window that has drawn it until then with
+  /// [WxDC.drawBitmap] is refreshed.
+  void updateRGBA( WxRect rect, Uint8List rgba )
+  {
+    if (rect.width <= 0 || rect.height <= 0) return;
+    if (rgba.length < rect.width * rect.height * 4) {
+      wxLogError( "WxBitmap.updateRGBA: not enough RGBA data for ${rect.width}x${rect.height}" );
+      return;
+    }
+    final pixels = _premultiplied( rgba, rect.width * rect.height * 4 );
+    if (_image == null) {
+      _waitingUpdates.add( (rect, pixels) );
+      return;
+    }
+    if (_applyUpdate( rect, pixels )) _notify();
+  }
+
+  // Changes the image and returns true, or starts to do so
+  bool _applyUpdate( WxRect rect, Uint8List pixels )
+  {
+    final patch = _runningUpdates == null ? _decodeSync( rect, pixels ) : null;
+    if (patch != null) {
+      _drawPatch( rect, patch );
+      return true;
+    }
+    // one after the other, in the order of the calls
+    final previous = _runningUpdates ?? Future<void>.value();
+    late final Future<void> running;
+    running = previous.then( (_) async {
+      final decoded = Completer<ui.Image>();
+      ui.decodeImageFromPixels( pixels, rect.width, rect.height, ui.PixelFormat.rgba8888, decoded.complete );
+      final patch = await decoded.future;
+      if (_image != null) _drawPatch( rect, patch );
+      if (identical( _runningUpdates, running )) _runningUpdates = null;
+      _notify();
+    } );
+    _runningUpdates = running;
+    return false;
+  }
+
+  Future<void>? _runningUpdates;
+  static bool _canDecodeSync = !kIsWeb;
+
+  // null if the renderer cannot do it: only Impeller can, not Skia or a browser
+  static ui.Image? _decodeSync( WxRect rect, Uint8List pixels )
+  {
+    if (!_canDecodeSync) return null;
+    try {
+      return ui.decodeImageFromPixelsSync( pixels, rect.width, rect.height, ui.PixelFormat.rgba8888 );
+    } catch (_) {
+      _canDecodeSync = false;
+      return null;
+    }
+  }
+
+  // updateRGBA() before the image was there, with premultiplied pixels
+  final List<(WxRect, Uint8List)> _waitingUpdates = [];
+  // made by _drawPatch(), so nobody else has it
+  ui.Image? _patchedImage;
+
+  // dart:ui wants the colours multiplied with alpha. Always a copy.
+  static Uint8List _premultiplied( Uint8List rgba, int length )
+  {
+    final result = Uint8List( length );
+    result.setRange( 0, length, rgba );
+    for (int i = 3; i < length; i += 4) {
+      final alpha = result[i];
+      if (alpha == 255) continue;
+      result[i-3] = (result[i-3] * alpha + 127) ~/ 255;
+      result[i-2] = (result[i-2] * alpha + 127) ~/ 255;
+      result[i-1] = (result[i-1] * alpha + 127) ~/ 255;
+    }
+    return result;
+  }
+
+  // An ui.Image cannot be changed: draws a new one from it and [patch]
+  void _drawPatch( WxRect rect, ui.Image patch )
+  {
+    final old = _image!;
+    final replace = Paint()..blendMode = BlendMode.src;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas( recorder );
+    canvas.drawImage( old, Offset.zero, replace );
+    canvas.drawImage( patch, Offset( rect.x.toDouble(), rect.y.toDouble() ), replace );
+    final picture = recorder.endRecording();
+    _image = picture.toImageSync( old.width, old.height );
+    picture.dispose();
+    patch.dispose();
+    if (identical( old, _patchedImage )) old.dispose();
+    _patchedImage = _image;
+  }
+
+  void _applyWaitingUpdates()
+  {
+    if (_image == null || _waitingUpdates.isEmpty) return;
+    final updates = List.of( _waitingUpdates );
+    _waitingUpdates.clear();
+    for (final (rect, pixels) in updates) {
+      _applyUpdate( rect, pixels );
+    }
+  }
+
   WxBitmap._withNewSizeAndScale( WxBitmap bitmap, int width, int height, double scale )
   {
     _knownSize = WxSize( width, height );
@@ -519,6 +658,7 @@ class WxBitmap extends WxObject {
   }
 
   void _notify() {
+    _applyWaitingUpdates();
     // notify owning classes to redraw
     for (final listener in _listeners) {
       listener._setState();
@@ -746,6 +886,10 @@ class WxBitmap extends WxObject {
         image = await _pendingImage!.timeout(Duration(milliseconds: 1000), onTimeout: () => null);
       }
     }
+    if (image != null) {
+      await _runningUpdates;
+      image = _image ?? image; // with the changes of updateRGBA()
+    }
     if (image == null)
     {
       wxLogError( "WxBitmap.convertToImage: the bitmap is not complete yet." );
@@ -767,7 +911,10 @@ class WxBitmap extends WxObject {
   /// wxDart Native this returns immediately. 
   Future<bool> waitUntilOk({int maxMillis = 2000}) async
   {
-    if (_image != null) return true;
+    if (_image != null) {
+      await _runningUpdates?.timeout(Duration(milliseconds: maxMillis), onTimeout: () {});
+      return true;
+    }
     final pending = _pendingImage;
     if (pending == null) return false;
     await pending.timeout(Duration(milliseconds: maxMillis), onTimeout: () => null);

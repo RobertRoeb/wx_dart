@@ -11,6 +11,37 @@ reason.
 
 ## Open
 
+- ☐ 2026-12-29 — `WxBitmap.fromRGBA(width, height, rgba)` and
+  `WxBitmap.updateRGBA(rect, rgba)`: a bitmap from RGBA data and new pixels for
+  a rectangle of it, converted in C++ and without `WxImage`. Web and Flutter
+  have both.
+  - Hand-written, nothing to do for the generator: `utils.cpp`
+    (`wxDartWriteRGBA()`, exported `wxBitmapConstructorFromRGBA` and
+    `wxBitmapUpdateRGBA`) and `lib/native/utils.dart` (their bindings,
+    `_wxCreateBitmapFromRGBA()` and the extension `WxBitmapUpdateRGBA`).
+    The generator must not emit the two C++ functions as well.
+  - **Generated, the generator must be changed**: `lib/native/gdi.dart`, class
+    `WxBitmap`, a constructor before `WxBitmap.fromImage` (a constructor cannot
+    be in an extension; entered by hand, with the consent of the user):
+    ```dart
+    // new
+    WxBitmap.fromRGBA( int width, int height, Uint8List rgba ) : super._defaultConstructor() {
+      nativeHandle = _wxCreateBitmapFromRGBA( width, height, rgba );
+      attachFinalizer();
+    }
+    ```
+    No change in `gdi.cpp`.
+  - Reason: one changed line in an image of 4000 x 3000 pixels made its whole
+    bitmap again. Windows (Athlon 3050U), 4000 x 3000: `fromImage` 85 ms,
+    `fromRGBA` 47 ms, `updateRGBA` of 440 x 340 pixels 0.2 ms.
+  - The colours are multiplied with alpha where `wxHAS_PREMULTIPLIED_ALPHA` is
+    defined (Windows, macOS), not for GTK.
+  - Tested on Windows (pixels read back; clipping at the edges; bitmaps without
+    alpha and from `WxMemoryDC`). **Not compiled on macOS and Linux**: the
+    bridge has to be built again there, wxDart Native does not start without
+    the new functions.
+  - Windows: `mingw32-make -f makefile.win BUILD=release SHARED=0 MONOLITHIC=1`.
+
 - ☐ 2026-12-27 — `WxNonOwnedWindow.isBeingDeleted()` after the window has gone
   (after an `await`, in a timer or a callback) reads freed memory: it asks the
   C++ object. `dispose()` is called from the C++ destructor and can remember it.
