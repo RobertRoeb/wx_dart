@@ -245,6 +245,14 @@ class WxComboBox extends WxItemContainer {
     processEvent(event);
   }
 
+  // Sends the text enter event; returns true if it was handled
+  bool _sendTextEnter() {
+    final event = WxCommandEvent( wxGetTextEnterEventType(), getId() );
+    event.setEventObject( this );
+    event.setString( getValue() );
+    return processEvent( event );
+  }
+
   void _updateOptions() {
     _jsTextSetOptions( _handle, _editable, _maxLength, _hint, "left", true );
   }

@@ -503,6 +503,10 @@ bool _dispatchKeyDown(_JsEvent e) {
       ((keyCode == WXK_RETURN) || (keyCode == WXK_NUMPAD_ENTER))) {
     if (win._sendTextEnter()) return true;
   }
+  if ((win is WxComboBox) && win.hasFlag(wxTE_PROCESS_ENTER) &&
+      ((keyCode == WXK_RETURN) || (keyCode == WXK_NUMPAD_ENTER))) {
+    if (win._sendTextEnter()) return true;
+  }
   // e.g. Enter in focused buttons, links and multi-line text controls
   if (win._wantsNativeKey(keyCode)) {
     return false;
