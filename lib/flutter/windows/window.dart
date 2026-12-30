@@ -3010,8 +3010,24 @@ int _getUnicodeFromKeyEvent ( KeyEvent event )
   return character.runes.first;
 }
 
+// The keys of the digits, by what they are on a US keyboard.
+final Map<PhysicalKeyboardKey, int> _wxDigitKeys = {
+  PhysicalKeyboardKey.digit0: 48, PhysicalKeyboardKey.digit1: 49, PhysicalKeyboardKey.digit2: 50,
+  PhysicalKeyboardKey.digit3: 51, PhysicalKeyboardKey.digit4: 52, PhysicalKeyboardKey.digit5: 53,
+  PhysicalKeyboardKey.digit6: 54, PhysicalKeyboardKey.digit7: 55, PhysicalKeyboardKey.digit8: 56,
+  PhysicalKeyboardKey.digit9: 57,
+};
+
 int _getKeyCodeFromKeyEvent( KeyEvent event )
 {
+  // The digit of a shortcut such as Ctrl+Shift+8. As in wxWidgets the key code
+  // is that of the key without Shift, whereas some platforms report what it
+  // would type ('*' or '(', depending on the keyboard layout).
+  final keyboard = HardwareKeyboard.instance;
+  if (keyboard.isShiftPressed && !keyboard.isAltPressed && (keyboard.isControlPressed || keyboard.isMetaPressed)) {
+    final digit = _wxDigitKeys[event.physicalKey];
+    if (digit != null) return digit;
+  }
   switch (event.logicalKey)
   {
     case LogicalKeyboardKey.arrowUp:          return WXK_UP;

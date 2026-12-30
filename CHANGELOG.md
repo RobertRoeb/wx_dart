@@ -8,6 +8,8 @@
 * Corrected wxSMALL_FONT in wxDart Native
 * Updated bridge library to use LunaSVG, not NanoSVG
 * Updated Windows bridge library to default to Direct2D, not GDI+ backend
+* Web and Flutter: key code of shortcuts with Shift and a digit (Ctrl+Shift+8) is the digit, as in wxWidgets
+* Web: WxComboBox sends the text enter event with wxTE_PROCESS_ENTER
 
 ## 0.9.40
 

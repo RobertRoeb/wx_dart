@@ -449,6 +449,15 @@ int _unicodeFromJs(String key) {
   return 0;
 }
 
+// The digit of a shortcut such as Ctrl+Shift+8. As in wxWidgets the key code is
+// that of the key without Shift, whereas browsers report what it would type
+// ('*' or '(', depending on the keyboard layout).
+int? _shiftedDigitFromJs(_JsEvent e) {
+  if (!e.shift || e.alt || !(e.ctrl || e.meta)) return null;
+  if (e.code.length != 6 || !e.code.startsWith('Digit')) return null;
+  return e.code.codeUnitAt(5);
+}
+
 WxKeyEvent _makeKeyEvent(int type, _JsEvent e, WxWindow win, {bool forChar = false}) {
   final event = WxKeyEvent(type);
   event.setId(win.getId());
@@ -456,7 +465,7 @@ WxKeyEvent _makeKeyEvent(int type, _JsEvent e, WxWindow win, {bool forChar = fal
   event._unicode = _unicodeFromJs(e.key);
   event._keyCode = forChar && event._unicode != 0 && !e.ctrl && !e.alt
       ? event._unicode
-      : _wxKeyCodeFromJs(e.key, e.code);
+      : _shiftedDigitFromJs(e) ?? _wxKeyCodeFromJs(e.key, e.code);
   event._controlDown = e.ctrl;
   event._shiftDown = e.shift;
   event._altDown = e.alt;
