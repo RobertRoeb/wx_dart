@@ -23,21 +23,55 @@
 //    a drawing operation, only when they changed.
 //
 // Not yet implemented (TODO):
-//  * gradient pens and brushes (PDF shading patterns) - fall back to a colour
 //  * composition modes other than wxCOMPOSITION_OVER
 //  * resetClip() only removes clips set after the last pushState()
 
 part of '../../wx_dart.dart';
 
 class _WxPDFGradient {
-  _WxPDFGradient.linear(this.x1, this.y1, this.x2, this.y2, this.colour1, this.colour2)
+  _WxPDFGradient.linear(double x1, double y1, double x2, double y2, this.stops)
       : radial = false,
-        radius = 0;
-  _WxPDFGradient.radial(this.x1, this.y1, this.x2, this.y2, this.radius, this.colour1, this.colour2)
-      : radial = true;
+        coords = [x1, y1, x2, y2];
+  _WxPDFGradient.radial(double x1, double y1, double x2, double y2, double radius, this.stops)
+      : radial = true,
+        coords = [x1, y1, 0, x2, y2, radius];
+
   final bool radial;
-  final double x1, y1, x2, y2, radius;
-  final WxColour colour1, colour2;
+  final List<double> coords;
+  final List<(WxColour, double)> stops;
+
+  static List<(WxColour, double)> stopsOf(WxGraphicsGradientStops stops) =>
+      [for (final stop in stops._stops) (stop.colour, stop.position)];
+
+  /// The opacity if all colours have the same, otherwise null
+  double? get alpha {
+    final first = _pdfAlpha(stops.first.$1);
+    return stops.every((s) => _pdfAlpha(s.$1) == first) ? first : null;
+  }
+
+  /// The shading dictionary, of the colours or (as grey) of their opacity
+  String shading({bool ofAlpha = false}) {
+    String value(WxColour colour) => ofAlpha
+        ? _pdfNum(_pdfAlpha(colour))
+        : _pdfRGBA(colour).take(3).map((v) => _pdfNum(v / 255)).join(' ');
+    // one function for each two neighbours, but none for a sharp edge
+    final functions = <String>[];
+    final bounds = <String>[];
+    for (int i = 1; i < stops.length; i++) {
+      final bound = _pdfNum(stops[i].$2);
+      if (bound == (bounds.isEmpty ? '0' : bounds.last)) continue;
+      functions.add('<< /FunctionType 2 /Domain [0 1] /N 1 '
+          '/C0 [${value(stops[i - 1].$1)}] /C1 [${value(stops[i].$1)}] >>');
+      bounds.add(bound);
+    }
+    bounds.removeLast();
+    final function = functions.length == 1
+        ? functions.single
+        : '<< /FunctionType 3 /Domain [0 1] /Functions [${functions.join(' ')}] '
+            '/Bounds [${bounds.join(' ')}] /Encode [${functions.map((_) => '0 1').join(' ')}] >>';
+    return '<< /ShadingType ${radial ? 3 : 2} /ColorSpace /${ofAlpha ? 'DeviceGray' : 'DeviceRGB'} '
+        '/Coords [${coords.map(_pdfNum).join(' ')}] /Function $function /Extend [true true] >>';
+  }
 }
 
 class _WxPDFState {
@@ -55,6 +89,7 @@ class _WxPDFState {
   // brush
   bool brushVisible = false;
   WxColour brushColour = WxColour(255, 255, 255);
+  _WxPDFGradient? brushGradient;
 
   // text
   WxPDFFont font = WxPDFFont('Helvetica', 10);
@@ -76,6 +111,7 @@ class _WxPDFState {
     ..penGradient = penGradient
     ..brushVisible = brushVisible
     ..brushColour = brushColour
+    ..brushGradient = brushGradient
     ..font = font
     ..textColour = textColour
     ..matrix = matrix
@@ -146,6 +182,8 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   final Map<String, int> _pdfGStateObjs = {}; // /GS1 -> object
   final Map<String, String> _pdfGStateRes = {}; // "CA 0.5" -> /GS1
   final Map<String, String> _pdfGStateDicts = {}; // /GS1 -> dictionary
+  final Map<String, (String, int)> _pdfPatterns = {}; // dictionary -> /P1, object
+  final Map<String, String> _pdfMasks = {}; // see _pdfMask
   int _pdfImageCount = 0;
 
   // page state
@@ -155,6 +193,7 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   StringBuffer _pdfContent = StringBuffer();
   final Set<Object> _pdfPageFonts = {};
   final Set<String> _pdfPageGStates = {};
+  final Set<(String, int)> _pdfPagePatterns = {};
   final List<WxPDFGraphicsBitmap> _pdfPageImages = [];
   bool _pdfPageUsesAlpha = false;
 
@@ -283,6 +322,7 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     _pdfContent = StringBuffer();
     _pdfPageFonts.clear();
     _pdfPageGStates.clear();
+    _pdfPagePatterns.clear();
     _pdfPageImages.clear();
     _pdfPageUsesAlpha = false;
     _pdfState = _WxPDFState();
@@ -331,6 +371,13 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
       res.write(' /ExtGState <<');
       for (final gs in _pdfPageGStates) {
         res.write(' /$gs ${_pdfGStateObjs[gs]} 0 R');
+      }
+      res.write(' >>');
+    }
+    if (_pdfPagePatterns.isNotEmpty) {
+      res.write(' /Pattern <<');
+      for (final (name, obj) in _pdfPagePatterns) {
+        res.write(' /$name $obj 0 R');
       }
       res.write(' >>');
     }
@@ -491,26 +538,44 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   @override
   void setPenWithLinearGradient(double x1, double y1, double x2, double y2, WxColour colour1, WxColour colour2,
       {double width = 1.0, int style = wxPENSTYLE_SOLID, int cap = wxCAP_ROUND, int join = wxJOIN_MITER}) {
-    // TODO: axial shading pattern (/ShadingType 2) as stroke colour
     setPenWithConstantColour(colour1, width: width, style: style, cap: cap, join: join);
-    _pdfState.penGradient = _WxPDFGradient.linear(x1, y1, x2, y2, colour1, colour2);
+    _pdfState.penGradient = _WxPDFGradient.linear(x1, y1, x2, y2, [(colour1, 0), (colour2, 1)]);
   }
 
   @override
   void setPenWithRadialGradient(double startX, double startY, double endX, double endY, double radius,
       WxColour outerColour, WxColour innerColour,
       {double width = 1.0, int style = wxPENSTYLE_SOLID, int cap = wxCAP_ROUND, int join = wxJOIN_MITER}) {
-    // TODO: radial shading pattern (/ShadingType 3) as stroke colour
     setPenWithConstantColour(innerColour, width: width, style: style, cap: cap, join: join);
     _pdfState.penGradient =
-        _WxPDFGradient.radial(startX, startY, endX, endY, radius, outerColour, innerColour);
+        _WxPDFGradient.radial(startX, startY, endX, endY, radius, [(innerColour, 0), (outerColour, 1)]);
   }
 
   @override
   void setBrush(WxBrush brush) {
     _pdfState.brushVisible = brush.style != wxBRUSHSTYLE_TRANSPARENT;
     _pdfState.brushColour = brush.colour;
+    _pdfState.brushGradient = null;
     // TODO: hatch brush styles as tiling patterns
+  }
+
+  // (Without @override, as the curves of WxPDFGraphicsPath: in wxDart Native
+  // these two are in an extension of WxGraphicsContext.)
+
+  // ignore: annotate_overrides
+  void setBrushWithLinearGradient(double x1, double y1, double x2, double y2, WxGraphicsGradientStops stops) {
+    setBrush(WxBrush(stops.getEndColour()));
+    if (x1 == x2 && y1 == y2) return;
+    _pdfState.brushGradient = _WxPDFGradient.linear(x1, y1, x2, y2, _WxPDFGradient.stopsOf(stops));
+  }
+
+  // ignore: annotate_overrides
+  void setBrushWithRadialGradient(
+      double startX, double startY, double endX, double endY, double radius, WxGraphicsGradientStops stops) {
+    setBrush(WxBrush(stops.getEndColour()));
+    if (radius <= 0) return;
+    _pdfState.brushGradient =
+        _WxPDFGradient.radial(startX, startY, endX, endY, radius, _WxPDFGradient.stopsOf(stops));
   }
 
   @override
@@ -613,44 +678,37 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   void strokePath(WxGraphicsPath path) {
     final p = _pdfCheckPath(path, 'strokePath');
     if (p == null || !_pdfState.penVisible) return;
-    _pdfApplyStroke();
-    _pdfContent.write(p._pdfOps);
-    _pdfContent.write('S\n');
+    _pdfStroke(p.pdfOperators);
   }
 
   @override
   void fillPath(WxGraphicsPath path, { int fillStyle = wxODDEVEN_RULE }) {
     final p = _pdfCheckPath(path, 'fillPath');
     if (p == null || !_pdfState.brushVisible) return;
-    _pdfApplyFill();
-    _pdfContent.write(p._pdfOps);
-    _pdfContent.write('f*\n'); // wxODDEVEN_RULE is the wx default
+    _pdfFill(p.pdfOperators, fillStyle);
   }
 
   @override
   void drawPath(WxGraphicsPath path, { int fillStyle = wxODDEVEN_RULE }) {
     final p = _pdfCheckPath(path, 'drawPath');
     if (p == null) return;
-    _pdfPaint(p._pdfOps.toString());
+    _pdfPaint(p._pdfOps.toString(), fillStyle: fillStyle);
   }
 
   @override
   void strokeLine(double x1, double y1, double x2, double y2) {
     if (!_pdfCheckPage('strokeLine') || !_pdfState.penVisible) return;
-    _pdfApplyStroke();
-    _pdfContent.write('${_pdfNum(x1)} ${_pdfNum(y1)} m ${_pdfNum(x2)} ${_pdfNum(y2)} l S\n');
+    _pdfStroke('${_pdfNum(x1)} ${_pdfNum(y1)} m ${_pdfNum(x2)} ${_pdfNum(y2)} l ');
   }
 
   @override
   void strokeLines(List<WxRealPoint> lines) {
     if (!_pdfCheckPage('strokeLines') || !_pdfState.penVisible || lines.length < 2) return;
-    _pdfApplyStroke();
     final sb = StringBuffer('${_pdfNum(lines[0].x)} ${_pdfNum(lines[0].y)} m\n');
     for (int i = 1; i < lines.length; i++) {
       sb.write('${_pdfNum(lines[i].x)} ${_pdfNum(lines[i].y)} l\n');
     }
-    sb.write('S\n');
-    _pdfContent.write(sb);
+    _pdfStroke(sb.toString());
   }
 
   @override
@@ -901,14 +959,96 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   }
 
   /// Fill and/or stroke a path given as PDF operators, like wxGraphicsContext::DrawPath.
-  void _pdfPaint(String ops) {
+  void _pdfPaint(String ops, { int fillStyle = wxODDEVEN_RULE }) {
     final fill = _pdfState.brushVisible;
     final stroke = _pdfState.penVisible;
     if (!fill && !stroke) return;
+    if (fill && _pdfState.brushGradient != null || stroke && _pdfState.penGradient != null) {
+      // each with its own mask
+      if (fill) _pdfFill(ops, fillStyle);
+      if (stroke) _pdfStroke(ops);
+      return;
+    }
     if (fill) _pdfApplyFill();
     if (stroke) _pdfApplyStroke();
     _pdfContent.write(ops);
-    _pdfContent.write(fill && stroke ? 'B*\n' : (fill ? 'f*\n' : 'S\n'));
+    final rule = fillStyle == wxWINDING_RULE ? '' : '*';
+    _pdfContent.write(fill && stroke ? 'B$rule\n' : (fill ? 'f$rule\n' : 'S\n'));
+  }
+
+  void _pdfFill(String ops, int fillStyle) {
+    _pdfWithMask(_pdfState.brushGradient, () {
+      _pdfApplyFill();
+      _pdfContent.write(ops);
+      _pdfContent.write(fillStyle == wxWINDING_RULE ? 'f\n' : 'f*\n');
+    });
+  }
+
+  void _pdfStroke(String ops) {
+    _pdfWithMask(_pdfState.penGradient, () {
+      _pdfApplyStroke();
+      _pdfContent.write(ops);
+      _pdfContent.write('S\n');
+    });
+  }
+
+  /// Runs [draw] with the opacity of [gradient] as a soft mask, if its colours
+  /// differ in it: a shading has no opacity of its own.
+  void _pdfWithMask(_WxPDFGradient? gradient, void Function() draw) {
+    if (gradient == null || gradient.alpha != null) {
+      draw();
+      return;
+    }
+    final stroke = _pdfEmittedStroke, fill = _pdfEmittedFill;
+    _pdfContent.write('q\n/${_pdfMask(gradient)} gs\n');
+    draw();
+    _pdfContent.write('Q\n');
+    _pdfEmittedStroke = stroke;
+    _pdfEmittedFill = fill;
+  }
+
+  /// The ExtGState with the soft mask of [gradient], valid with the current
+  /// transformation. The mask covers the page.
+  String _pdfMask(_WxPDFGradient gradient) {
+    final inverse = _pdfPageMatrix.inverted();
+    double left = double.infinity, top = double.infinity, right = -double.infinity, bottom = -double.infinity;
+    for (final (x, y) in [(0.0, 0.0), (_pdfPageWidth, 0.0), (0.0, _pdfPageHeight), (_pdfPageWidth, _pdfPageHeight)]) {
+      final px = x * inverse.a + y * inverse.c + inverse.e;
+      final py = x * inverse.b + y * inverse.d + inverse.f;
+      left = min(left, px);
+      top = min(top, py);
+      right = max(right, px);
+      bottom = max(bottom, py);
+    }
+    final form = '/Type /XObject /Subtype /Form '
+        '/BBox [${_pdfNum(left)} ${_pdfNum(top)} ${_pdfNum(right)} ${_pdfNum(bottom)}] '
+        '/Group << /S /Transparency /CS /DeviceGray >> '
+        '/Resources << /Shading << /Sh ${gradient.shading(ofAlpha: true)} >> >>';
+    final dict = _pdfMasks.putIfAbsent(form, () {
+      final obj = _pdfWriter.allocate();
+      _pdfWriter.streamObject(obj, form, latin1.encode('/Sh sh'));
+      return '/SMask << /Type /Mask /S /Luminosity /G $obj 0 R >>';
+    });
+    return _pdfUseGState(dict);
+  }
+
+  /// From the current coordinates to those of the page (origin bottom left)
+  _WxPDFMatrix get _pdfPageMatrix => _pdfState.matrix.times(_WxPDFMatrix(1, 0, 0, -1, 0, _pdfPageHeight));
+
+  /// The operators for a gradient as the colour, [space] and [op] are cs and
+  /// scn or CS and SCN. A pattern does not follow the transformation, so there
+  /// is one for every transformation it is used with.
+  String _pdfPatternOps(_WxPDFGradient gradient, String space, String op) {
+    final m = _pdfPageMatrix;
+    final dict = '<< /Type /Pattern /PatternType 2 '
+        '/Matrix [${[m.a, m.b, m.c, m.d, m.e, m.f].map(_pdfNum).join(' ')}] /Shading ${gradient.shading()} >>';
+    final pattern = _pdfPatterns.putIfAbsent(dict, () {
+      final obj = _pdfWriter.allocate();
+      _pdfWriter.object(obj, dict);
+      return ('P${_pdfPatterns.length + 1}', obj);
+    });
+    _pdfPagePatterns.add(pattern);
+    return '/Pattern $space /${pattern.$1} $op\n';
   }
 
   /// After Q the graphics state in the PDF is no longer what we wrote last.
@@ -919,7 +1059,9 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
 
   void _pdfApplyStroke() {
     final s = _pdfState;
-    final sb = StringBuffer(_pdfColourOps(s.penColour, 'RG'));
+    final gradient = s.penGradient;
+    final sb = StringBuffer(
+        gradient == null ? _pdfColourOps(s.penColour, 'RG') : _pdfPatternOps(gradient, 'CS', 'SCN'));
     sb.write('${_pdfNum(s.penWidth)} w ');
     sb.write(switch (s.penCap) { wxCAP_BUTT => '0', wxCAP_PROJECTING => '2', _ => '1' });
     sb.write(' J ');
@@ -927,7 +1069,7 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     sb.write(' j ');
     sb.write(_pdfDash(s.penStyle, s.penWidth));
     sb.write(' d\n');
-    sb.write(_pdfAlphaOps('CA', _pdfAlpha(s.penColour)));
+    sb.write(_pdfAlphaOps('CA', gradient == null ? _pdfAlpha(s.penColour) : gradient.alpha ?? 1));
     final ops = sb.toString();
     if (ops != _pdfEmittedStroke) {
       _pdfContent.write(ops);
@@ -935,12 +1077,22 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     }
   }
 
-  void _pdfApplyFill() => _pdfApplyFillColour(_pdfState.brushColour);
+  void _pdfApplyFill() {
+    final gradient = _pdfState.brushGradient;
+    if (gradient == null) {
+      _pdfApplyFillColour(_pdfState.brushColour);
+    } else {
+      _pdfApplyFillOps(_pdfPatternOps(gradient, 'cs', 'scn') + _pdfAlphaOps('ca', gradient.alpha ?? 1));
+    }
+  }
 
   void _pdfApplyTextColour() => _pdfApplyFillColour(_pdfState.textColour);
 
   void _pdfApplyFillColour(WxColour colour) {
-    final ops = _pdfColourOps(colour, 'rg') + _pdfAlphaOps('ca', _pdfAlpha(colour));
+    _pdfApplyFillOps(_pdfColourOps(colour, 'rg') + _pdfAlphaOps('ca', _pdfAlpha(colour)));
+  }
+
+  void _pdfApplyFillOps(String ops) {
     if (ops != _pdfEmittedFill) {
       _pdfContent.write(ops);
       _pdfEmittedFill = ops;
@@ -969,7 +1121,11 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   String _pdfAlphaOps(String key, double alpha) {
     if (alpha >= 1.0 && !_pdfPageUsesAlpha) return '';
     _pdfPageUsesAlpha = true;
-    final dict = '/$key ${_pdfNum(alpha)}';
+    return '/${_pdfUseGState('/$key ${_pdfNum(alpha)}')} gs\n';
+  }
+
+  /// The name of the ExtGState resource with the entries [dict]
+  String _pdfUseGState(String dict) {
     var res = _pdfGStateRes[dict];
     if (res == null) {
       res = 'GS${_pdfGStateRes.length + 1}';
@@ -978,7 +1134,7 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
       _pdfGStateObjs[res] = _pdfWriter.allocate();
     }
     _pdfPageGStates.add(res);
-    return '/$res gs\n';
+    return res;
   }
 
   String _pdfUseFont(Object key) {

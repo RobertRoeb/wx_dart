@@ -70,6 +70,24 @@ class WxGraphicsPath extends WxGraphicsObject {
     _path.lineTo( x+0.5, y+0.5 );
   }
 
+  /// Adds a cubic Bézier curve from the current position to [x],[y] with the
+  /// control points [cx1],[cy1] and [cx2],[cy2]
+  ///
+  /// Call [moveTo] first: without a current position the curve begins at its
+  /// first control point.
+  void addCurveToPoint( double cx1, double cy1, double cx2, double cy2, double x, double y ) {
+    _path.bezierCurveTo( cx1+0.5, cy1+0.5, cx2+0.5, cy2+0.5, x+0.5, y+0.5 );
+  }
+
+  /// Adds a quadratic Bézier curve from the current position to [x],[y] with
+  /// the control point [cx],[cy]
+  ///
+  /// Call [moveTo] first: without a current position the curve begins at its
+  /// first control point.
+  void addQuadCurveToPoint( double cx, double cy, double x, double y ) {
+    _path.quadraticCurveTo( cx+0.5, cy+0.5, x+0.5, y+0.5 );
+  }
+
   /// Adds [path] to this path
   void addPath( WxGraphicsPath path ) {
     _path.addPath( path._path );

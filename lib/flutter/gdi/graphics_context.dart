@@ -133,6 +133,8 @@ const int wxCOMPOSITION_DIFF = 13;
 /// * [setPenWithConstantColour] (pen with width in double)
 /// * [setPenWithLinearGradient]
 /// * [setPenWithRadialGradient]
+/// * [setBrushWithLinearGradient]
+/// * [setBrushWithRadialGradient]
 /// * [setBrush]
 /// * [setCompositionMode]
 /// 
@@ -356,8 +358,12 @@ class WxGraphicsContext extends WxGraphicsObject {
       wxLogError("No valid canvas for graphics context" );
       return;
     }
+    path._path.fillType = _fillType( fillStyle );
     _canvas!.drawPath( path._path, _brushPaint );
   }
+
+  PathFillType _fillType( int fillStyle ) =>
+      fillStyle == wxWINDING_RULE ? PathFillType.nonZero : PathFillType.evenOdd;
 
   /// Fills the given [path] with the current brush and then
   /// stokes it with the current pen
@@ -367,6 +373,7 @@ class WxGraphicsContext extends WxGraphicsObject {
       return;
     }
     if (_currentBrush.isNonTransparent()) {
+      path._path.fillType = _fillType( fillStyle );
       _canvas!.drawPath( path._path, _brushPaint );
     }
     if (_currentPen.isNonTransparent()) {
@@ -621,6 +628,7 @@ class WxGraphicsContext extends WxGraphicsObject {
   /// Sets current pen to have a linear colour gradient with the given values for all drawing operations.
   void setPenWithLinearGradient( double x1, double y1, double x2, double y2, WxColour colour1, WxColour colour2, { double width = 1.0, int style = wxPENSTYLE_SOLID, int cap = wxCAP_ROUND, int join = wxJOIN_MITER } )
   {
+    _penPaint.color = const Color(0xFF000000); // its opacity applies to the shader
     _penPaint.shader = ui.Gradient.linear
     (
         Offset(x1, y1),
@@ -658,15 +666,21 @@ class WxGraphicsContext extends WxGraphicsObject {
   /// Sets current pen to have a radial colour gradient with the given values for all drawing operations.
   void setPenWithRadialGradient( double startX, double startY, double endX, double endY, double radius, WxColour outerColour, WxColour innerColour, { double width = 1.0, int style = wxPENSTYLE_SOLID, int cap = wxCAP_ROUND, int join = wxJOIN_MITER } )
   {
+    final centre = Offset( endX, endY );
+    final start = Offset( startX, startY );
+    _penPaint.color = const Color(0xFF000000); // its opacity applies to the shader
     _penPaint.shader = ui.Gradient.radial
     (
-        Offset((startX+endX)/2, (startY+endY)/2),
+        centre,
         radius,
         [
          Color.fromARGB(innerColour.alpha, innerColour.red, innerColour.green, innerColour.blue),
          Color.fromARGB(outerColour.alpha, outerColour.red, outerColour.green, outerColour.blue),
         ],
         [0.0, 1.0],
+        TileMode.clamp,
+        null,
+        start == centre ? null : start,
       );
     _penPaint.strokeWidth = width;
     switch (cap) {
@@ -705,8 +719,59 @@ class WxGraphicsContext extends WxGraphicsObject {
   /// See [WxDC.setBrush]
   void setBrush( WxBrush brush ) {
     _currentBrush = brush;
+    _brushPaint.shader = null;
     _brushPaint.color = Color.fromARGB( brush.colour.alpha, brush.colour.red, 
       brush.colour.green, brush.colour.blue );
   }
+
+  /// Sets the current brush to a linear gradient from [x1],[y1] to [x2],[y2]
+  /// with the colours of [stops]. Beyond these points it goes on with the first
+  /// and the last colour. If both are the same, the last colour is used for
+  /// everything.
+  ///
+  /// The points are in the coordinates that are used for drawing. [setBrush]
+  /// sets a brush of a single colour again.
+  ///
+  /// See [WxGraphicsGradientStops]
+  void setBrushWithLinearGradient( double x1, double y1, double x2, double y2, WxGraphicsGradientStops stops ) {
+    if (x1 == x2 && y1 == y2) {
+      setBrush( WxBrush( stops.getEndColour() ) );
+      return;
+    }
+    final (colours, positions) = _convertStops( stops );
+    _setBrushShader( ui.Gradient.linear( Offset(x1+0.5, y1+0.5), Offset(x2+0.5, y2+0.5), colours, positions ) );
+  }
+
+  /// Sets the current brush to a radial gradient, which begins at
+  /// [startX],[startY] and ends on the circle around [endX],[endY] with the
+  /// given [radius]. Outside of the circle it goes on with the last colour of
+  /// [stops].
+  ///
+  /// The start has to be inside of the circle, usually it is the centre. If
+  /// the [radius] is 0, the last colour is used for everything.
+  ///
+  /// See [WxGraphicsGradientStops]
+  void setBrushWithRadialGradient( double startX, double startY, double endX, double endY, double radius, WxGraphicsGradientStops stops ) {
+    if (radius <= 0) {
+      setBrush( WxBrush( stops.getEndColour() ) );
+      return;
+    }
+    final (colours, positions) = _convertStops( stops );
+    final centre = Offset( endX+0.5, endY+0.5 );
+    final start = Offset( startX+0.5, startY+0.5 );
+    _setBrushShader( ui.Gradient.radial( centre, radius, colours, positions, TileMode.clamp, null, start == centre ? null : start ) );
+  }
+
+  void _setBrushShader( ui.Gradient shader ) {
+    _currentBrush = wxBLACK_BRUSH;
+    _brushPaint.color = const Color(0xFF000000); // its opacity applies to the shader
+    _brushPaint.shader = shader;
+  }
+
+  (List<Color>, List<double>) _convertStops( WxGraphicsGradientStops stops ) => (
+    [ for (final stop in stops._stops)
+        Color.fromARGB( stop.colour.alpha, stop.colour.red, stop.colour.green, stop.colour.blue ) ],
+    [ for (final stop in stops._stops) stop.position ],
+  );
 }
 

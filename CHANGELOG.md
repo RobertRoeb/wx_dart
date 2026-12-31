@@ -1,5 +1,11 @@
 ## 0.9.41
 
+* Add WxGraphicsContext.setBrushWithLinearGradient() and .setBrushWithRadialGradient() to all ports and WxPDFGraphicsContext, with any number of colours (WxGraphicsGradientStops)
+* PDF: gradients of pens are written as such, not as a single colour
+* Web and Flutter: a radial gradient of a pen begins at the start and ends around the end, not both around the middle between them
+* Add WxGraphicsPath.addCurveToPoint() and .addQuadCurveToPoint() to all ports (were in WxPDFGraphicsPath only)
+* Flutter and PDF: WxGraphicsContext.fillPath() and .drawPath() respect fillStyle; the default is wxODDEVEN_RULE as in the other ports
+* Flutter: a WxGraphicsPath without a current position begins at its first point, not at 0,0
 * Add WxBitmap.updateRGBA() to all ports: replaces the pixels of a rectangle without making the bitmap again
 * Add WxBitmap.fromRGBA() to wxDart Flutter and wxDart Native (was in wxDart Web only)
 * DPI related corrections to Windows ports of wxDart Native and Flutter

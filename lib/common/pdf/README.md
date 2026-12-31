@@ -5,7 +5,7 @@ A `WxGraphicsContext` that writes PDF, in pure Dart. No C++, no dart:io, no exte
 | File | Contents |
 |---|---|
 | `pdf_graphics_context.dart` | `WxPDFGraphicsContext`: overrides **every** method of `WxGraphicsContext`, plus `generate()` (async, with progress and cancel) |
-| `pdf_graphics_path.dart` | `WxPDFGraphicsPath`: records PDF path operators (lines, rectangles, arcs → Bézier, ellipses, rounded rectangles, plus `addCurveToPoint`/`addQuadCurveToPoint`) |
+| `pdf_graphics_path.dart` | `WxPDFGraphicsPath`: records PDF path operators (lines, rectangles, arcs → Bézier, ellipses, rounded rectangles, curves) |
 | `pdf_graphics_bitmap.dart` | `WxPDFGraphicsBitmap`: holds a `WxImage` (or a `WxBitmap` that is converted asynchronously) or, with `fromJPEG()`, a JPEG file as it is; written only once per document, with alpha as `/SMask` |
 | `pdf_text.dart` | `WxPDFFont`: standard and embedded fonts, WinAnsi encoding, text measurement |
 | `pdf_truetype.dart` | `WxPDFTrueTypeFont`: reads a TrueType font and embeds the characters used as a subset |
@@ -84,10 +84,9 @@ gc.setFont( WxFont( 12, faceName: "Liberation Serif" ), wxBLACK );
 
 ## Open items (TODO)
 
-- Gradients (shading patterns): currently falls back to a single colour. Hatch brushes. Composition modes other than OVER.
+- Hatch brushes. Composition modes other than OVER.
 - `resetClip()` only removes clips set since the last `pushState()`, because of a PDF limitation.
 - JPEG pass-through for photos.
 - Embedded fonts: PostScript outlines (CFF), shaping (ligatures, Arabic, Indic scripts, right to left), other instances of variable fonts than the default.
 - Kerning (the KPX pairs from the AFM files, GPOS of embedded fonts, via `TJ`).
 - Standard fonts: write `/Widths`; the viewer may use a replacement with other widths (the euro sign of Helvetica on macOS).
-- `addCurveToPoint`/`addQuadCurveToPoint` in the Native binding of `WxGraphicsPath`.

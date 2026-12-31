@@ -798,6 +798,18 @@ void setupWxUtils( DynamicLibrary dylib )
   final wxBitmapUpdateRGBAPtr = dylib.lookup <NativeFunction<_WxBitmapUpdateRGBANative>>('wxBitmapUpdateRGBA');
   _wxBitmapUpdateRGBA = wxBitmapUpdateRGBAPtr.asFunction<_WxBitmapUpdateRGBA>();
 
+  final wxGraphicsPathAddCurveToPointPtr = dylib.lookup <NativeFunction<_WxGraphicsPathAddCurveToPointNative>>('wxGraphicsPathAddCurveToPoint');
+  _wxGraphicsPathAddCurveToPoint = wxGraphicsPathAddCurveToPointPtr.asFunction<_WxGraphicsPathAddCurveToPoint>();
+
+  final wxGraphicsPathAddQuadCurveToPointPtr = dylib.lookup <NativeFunction<_WxGraphicsPathAddQuadCurveToPointNative>>('wxGraphicsPathAddQuadCurveToPoint');
+  _wxGraphicsPathAddQuadCurveToPoint = wxGraphicsPathAddQuadCurveToPointPtr.asFunction<_WxGraphicsPathAddQuadCurveToPoint>();
+
+  final wxGraphicsContextSetBrushWithLinearGradientPtr = dylib.lookup <NativeFunction<_WxGraphicsContextSetBrushWithLinearGradientNative>>('wxGraphicsContextSetBrushWithLinearGradient');
+  _wxGraphicsContextSetBrushWithLinearGradient = wxGraphicsContextSetBrushWithLinearGradientPtr.asFunction<_WxGraphicsContextSetBrushWithLinearGradient>();
+
+  final wxGraphicsContextSetBrushWithRadialGradientPtr = dylib.lookup <NativeFunction<_WxGraphicsContextSetBrushWithRadialGradientNative>>('wxGraphicsContextSetBrushWithRadialGradient');
+  _wxGraphicsContextSetBrushWithRadialGradient = wxGraphicsContextSetBrushWithRadialGradientPtr.asFunction<_WxGraphicsContextSetBrushWithRadialGradient>();
+
   // -------------------- wxUILocaleGet -----------------------
 
   final wxUILocaleGetPtr = dylib.lookup <NativeFunction<_WxUILocaleGetNative>>('wxUILocaleGet');
@@ -959,6 +971,92 @@ extension WxBitmapUpdateRGBA on WxBitmap {
     data.asTypedList( size ).setRange( 0, size, rgba );
     _wxBitmapUpdateRGBA( nativeHandle, rect.x, rect.y, rect.width, rect.height, data );
     malloc.free( data );
+  }
+}
+
+// ------------------------- wxGraphicsPath ----------------------
+
+typedef _WxGraphicsPathAddCurveToPointNative = Void Function( Pointer, Double, Double, Double, Double, Double, Double );
+typedef _WxGraphicsPathAddCurveToPoint = void Function( Pointer, double, double, double, double, double, double );
+late _WxGraphicsPathAddCurveToPoint _wxGraphicsPathAddCurveToPoint;
+
+typedef _WxGraphicsPathAddQuadCurveToPointNative = Void Function( Pointer, Double, Double, Double, Double );
+typedef _WxGraphicsPathAddQuadCurveToPoint = void Function( Pointer, double, double, double, double );
+late _WxGraphicsPathAddQuadCurveToPoint _wxGraphicsPathAddQuadCurveToPoint;
+
+// Methods of an extension are not virtual: a path of a PDF, which has no
+// C++ object, has its own ones.
+extension WxGraphicsPathCurves on WxGraphicsPath {
+  void addCurveToPoint( double cx1, double cy1, double cx2, double cy2, double x, double y ) {
+    final path = this;
+    if (path is WxPDFGraphicsPath) {
+      path.addCurveToPoint( cx1, cy1, cx2, cy2, x, y );
+      return;
+    }
+    _wxGraphicsPathAddCurveToPoint( nativeHandle, cx1, cy1, cx2, cy2, x, y );
+  }
+
+  void addQuadCurveToPoint( double cx, double cy, double x, double y ) {
+    final path = this;
+    if (path is WxPDFGraphicsPath) {
+      path.addQuadCurveToPoint( cx, cy, x, y );
+      return;
+    }
+    _wxGraphicsPathAddQuadCurveToPoint( nativeHandle, cx, cy, x, y );
+  }
+}
+
+// ------------------------- wxGraphicsContext ----------------------
+
+typedef _WxGraphicsContextSetBrushWithLinearGradientNative = Void Function( Pointer, Double, Double, Double, Double, Int32, Pointer<Uint32>, Pointer<Double> );
+typedef _WxGraphicsContextSetBrushWithLinearGradient = void Function( Pointer, double, double, double, double, int, Pointer<Uint32>, Pointer<Double> );
+late _WxGraphicsContextSetBrushWithLinearGradient _wxGraphicsContextSetBrushWithLinearGradient;
+
+typedef _WxGraphicsContextSetBrushWithRadialGradientNative = Void Function( Pointer, Double, Double, Double, Double, Double, Int32, Pointer<Uint32>, Pointer<Double> );
+typedef _WxGraphicsContextSetBrushWithRadialGradient = void Function( Pointer, double, double, double, double, double, int, Pointer<Uint32>, Pointer<Double> );
+late _WxGraphicsContextSetBrushWithRadialGradient _wxGraphicsContextSetBrushWithRadialGradient;
+
+// As with WxGraphicsPathCurves, a PDF has its own methods.
+extension WxGraphicsContextGradients on WxGraphicsContext {
+  void setBrushWithLinearGradient( double x1, double y1, double x2, double y2, WxGraphicsGradientStops stops ) {
+    final gc = this;
+    if (gc is WxPDFGraphicsContext) {
+      gc.setBrushWithLinearGradient( x1, y1, x2, y2, stops );
+      return;
+    }
+    if (x1 == x2 && y1 == y2) {
+      setBrush( WxBrush( stops.getEndColour() ) );
+      return;
+    }
+    _withStops( stops, (count, colours, positions) =>
+      _wxGraphicsContextSetBrushWithLinearGradient( nativeHandle, x1, y1, x2, y2, count, colours, positions ) );
+  }
+
+  void setBrushWithRadialGradient( double startX, double startY, double endX, double endY, double radius, WxGraphicsGradientStops stops ) {
+    final gc = this;
+    if (gc is WxPDFGraphicsContext) {
+      gc.setBrushWithRadialGradient( startX, startY, endX, endY, radius, stops );
+      return;
+    }
+    if (radius <= 0) {
+      setBrush( WxBrush( stops.getEndColour() ) );
+      return;
+    }
+    _withStops( stops, (count, colours, positions) =>
+      _wxGraphicsContextSetBrushWithRadialGradient( nativeHandle, startX, startY, endX, endY, radius, count, colours, positions ) );
+  }
+
+  void _withStops( WxGraphicsGradientStops stops, void Function( int count, Pointer<Uint32> colours, Pointer<Double> positions ) call ) {
+    final count = stops.getCount();
+    final colours = malloc<Uint32>( count );
+    final positions = malloc<Double>( count );
+    for (int i = 0; i < count; i++) {
+      colours[i] = stops.item(i).colour.getRGBA();
+      positions[i] = stops.item(i).position;
+    }
+    call( count, colours, positions );
+    malloc.free( colours );
+    malloc.free( positions );
   }
 }
 

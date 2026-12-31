@@ -116,21 +116,38 @@ class _GcPen {
   double width = 1.0;
   int cap = wxCAP_ROUND;
   int join = wxJOIN_MITER;
-  // gradient: 1 linear (x1,y1,x2,y2), 2 radial (cx,cy,r)
-  int gradient = 0;
-  List<double> geometry = const [];
-  String colour1 = '';
-  String colour2 = '';
+  _GcGradient? gradient;
+}
+
+/// A gradient of a pen or brush: linear (x1,y1,x2,y2) or radial (start x,y,
+/// centre x,y, radius), the CSS colours and their positions
+class _GcGradient {
+  _GcGradient( this.geometry, this.stops );
+
+  final List<double> geometry;
+  final List<(String, double)> stops;
+
+  _CanvasGradient create( _Ctx2D c ) {
+    final g = geometry;
+    final gradient = g.length == 4
+        ? c.createLinearGradient( g[0], g[1], g[2], g[3] )
+        : c.createRadialGradient( g[0], g[1], 0, g[2], g[3], g[4] );
+    for (final (colour, position) in stops) {
+      gradient.addColorStop( position, colour );
+    }
+    return gradient;
+  }
 }
 
 /// State saved by [WxGraphicsContext.pushState]
 class _GcState {
-  _GcState(this.matrix, this.clips, this.pen, this.brush, this.font, this.textColour, this.composition);
+  _GcState(this.matrix, this.clips, this.pen, this.brush, this.brushGradient, this.font, this.textColour, this.composition);
 
   final _GcMatrix matrix;
   final List<(_GcMatrix, double, double, double, double)> clips;
   final _GcPen pen;
   final WxBrush brush;
+  final _GcGradient? brushGradient;
   final WxFont? font;
   final WxColour textColour;
   final String composition;
@@ -239,6 +256,7 @@ class WxGraphicsContext extends WxGraphicsObject {
   List<(_GcMatrix, double, double, double, double)> _clips = [];
   _GcPen _pen = _GcPen();
   WxBrush _brush = wxTRANSPARENT_BRUSH;
+  _GcGradient? _brushGradient;
   WxFont? _font;
   WxColour _textColour = wxBLACK;
   String _composition = 'source-over';
@@ -277,16 +295,11 @@ class WxGraphicsContext extends WxGraphicsObject {
   bool _applyPen( _Ctx2D c ) {
     final pen = _pen;
     if (pen.transparent) return false;
-    if (pen.gradient == 0) {
+    final gradient = pen.gradient;
+    if (gradient == null) {
       c.strokeStyle = pen.colour;
     } else {
-      final g = pen.geometry;
-      final gradient = pen.gradient == 1
-          ? c.createLinearGradient( g[0], g[1], g[2], g[3] )
-          : c.createRadialGradient( g[0], g[1], 0, g[0], g[1], g[2] );
-      gradient.addColorStop( 0, pen.colour1 );
-      gradient.addColorStop( 1, pen.colour2 );
-      c.strokeStyleGradient = gradient;
+      c.strokeStyleGradient = gradient.create( c );
     }
     final width = pen.width <= 0 ? 1.0 : pen.width;
     c.lineWidth = width;
@@ -307,6 +320,11 @@ class WxGraphicsContext extends WxGraphicsObject {
   }
 
   bool _applyBrush( _Ctx2D c ) {
+    final gradient = _brushGradient;
+    if (gradient != null) {
+      c.fillStyleGradient = gradient.create( c );
+      return true;
+    }
     if (_brush.isTransparent()) return false;
     c.fillStyle = _cssColour( _brush.getColour() );
     return true;
@@ -316,7 +334,7 @@ class WxGraphicsContext extends WxGraphicsObject {
 
   /// Pushes current state to the stack. You can restore it with [popState].
   void pushState( ) {
-    _stack.add( _GcState( _matrix.copy(), List.of(_clips), _pen, _brush, _font, _textColour, _composition ) );
+    _stack.add( _GcState( _matrix.copy(), List.of(_clips), _pen, _brush, _brushGradient, _font, _textColour, _composition ) );
   }
 
   /// Restores the current state of the grapics context from the stack
@@ -332,6 +350,7 @@ class WxGraphicsContext extends WxGraphicsObject {
     _clips = state.clips;
     _pen = state.pen;
     _brush = state.brush;
+    _brushGradient = state.brushGradient;
     _font = state.font;
     _textColour = state.textColour;
     _composition = state.composition;
@@ -598,19 +617,13 @@ class WxGraphicsContext extends WxGraphicsObject {
   /// Sets current pen to have a linear colour gradient with the given values for all drawing operations.
   void setPenWithLinearGradient( double x1, double y1, double x2, double y2, WxColour colour1, WxColour colour2, { double width = 1.0, int style = wxPENSTYLE_SOLID, int cap = wxCAP_ROUND, int join = wxJOIN_MITER } ) {
     setPenWithConstantColour( colour1, width: width, style: style, cap: cap, join: join );
-    _pen.gradient = 1;
-    _pen.geometry = [x1, y1, x2, y2];
-    _pen.colour1 = _cssColour( colour1 );
-    _pen.colour2 = _cssColour( colour2 );
+    _pen.gradient = _GcGradient( [x1, y1, x2, y2], [(_cssColour( colour1 ), 0), (_cssColour( colour2 ), 1)] );
   }
 
   /// Sets current pen to have a radial colour gradient with the given values for all drawing operations.
   void setPenWithRadialGradient( double startX, double startY, double endX, double endY, double radius, WxColour outerColour, WxColour innerColour, { double width = 1.0, int style = wxPENSTYLE_SOLID, int cap = wxCAP_ROUND, int join = wxJOIN_MITER } ) {
     setPenWithConstantColour( innerColour, width: width, style: style, cap: cap, join: join );
-    _pen.gradient = 2;
-    _pen.geometry = [(startX+endX)/2, (startY+endY)/2, radius];
-    _pen.colour1 = _cssColour( innerColour );
-    _pen.colour2 = _cssColour( outerColour );
+    _pen.gradient = _GcGradient( [startX, startY, endX, endY, radius], [(_cssColour( innerColour ), 0), (_cssColour( outerColour ), 1)] );
   }
 
   /// Makes sure that everything drawn so far has reached the bitmap or
@@ -626,5 +639,43 @@ class WxGraphicsContext extends WxGraphicsObject {
   /// See [WxDC.setBrush]
   void setBrush( WxBrush brush ) {
     _brush = brush;
+    _brushGradient = null;
   }
+
+  /// Sets the current brush to a linear gradient from [x1],[y1] to [x2],[y2]
+  /// with the colours of [stops]. Beyond these points it goes on with the first
+  /// and the last colour. If both are the same, the last colour is used for
+  /// everything.
+  ///
+  /// The points are in the coordinates that are used for drawing. [setBrush]
+  /// sets a brush of a single colour again.
+  ///
+  /// See [WxGraphicsGradientStops]
+  void setBrushWithLinearGradient( double x1, double y1, double x2, double y2, WxGraphicsGradientStops stops ) {
+    if (x1 == x2 && y1 == y2) {
+      setBrush( WxBrush( stops.getEndColour() ) );
+      return;
+    }
+    _brushGradient = _GcGradient( [x1+0.5, y1+0.5, x2+0.5, y2+0.5], _convertStops( stops ) );
+  }
+
+  /// Sets the current brush to a radial gradient, which begins at
+  /// [startX],[startY] and ends on the circle around [endX],[endY] with the
+  /// given [radius]. Outside of the circle it goes on with the last colour of
+  /// [stops].
+  ///
+  /// The start has to be inside of the circle, usually it is the centre. If
+  /// the [radius] is 0, the last colour is used for everything.
+  ///
+  /// See [WxGraphicsGradientStops]
+  void setBrushWithRadialGradient( double startX, double startY, double endX, double endY, double radius, WxGraphicsGradientStops stops ) {
+    if (radius <= 0) {
+      setBrush( WxBrush( stops.getEndColour() ) );
+      return;
+    }
+    _brushGradient = _GcGradient( [startX+0.5, startY+0.5, endX+0.5, endY+0.5, radius], _convertStops( stops ) );
+  }
+
+  List<(String, double)> _convertStops( WxGraphicsGradientStops stops ) =>
+      [ for (final stop in stops._stops) (_cssColour( stop.colour ), stop.position) ];
 }
