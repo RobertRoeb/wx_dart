@@ -58,6 +58,7 @@ part 'common/enums.dart';
 part 'common/webgl_constants.dart';
 part 'common/stop_watch.dart';
 part 'common/geometry.dart';
+part 'common/graphics_gradient.dart';
 part 'common/pen.dart';
 part 'common/control_font.dart';
 part 'common/brush.dart';
