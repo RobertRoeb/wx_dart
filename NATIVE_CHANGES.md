@@ -11,6 +11,55 @@ reason.
 
 ## Open
 
+- ☐ 2026-12-31 — `WxGraphicsContext.setBrushWithLinearGradient(x1, y1, x2, y2, stops)`
+  and `setBrushWithRadialGradient(startX, startY, endX, endY, radius, stops)`
+  with the new class `WxGraphicsGradientStops` (`lib/common/graphics_gradient.dart`,
+  pure Dart, all ports; `WxPDFGraphicsContext` has both too).
+  - Hand-written, nothing to do for the generator: `utils.cpp` (exported
+    `wxGraphicsContextSetBrushWithLinearGradient`,
+    `wxGraphicsContextSetBrushWithRadialGradient`) and `lib/native/utils.dart`
+    (bindings, extension `WxGraphicsContextGradients`). If they are generated one
+    day as methods: as for the curves below, remove these and put `@override` in
+    `common/pdf/pdf_graphics_context.dart`.
+  - wxWidgets, Direct2D: `wxD2DRadialGradientBrushResourceHolder` uses the start
+    as the centre of the circle, it should be the end (`x2`, `y2`), as with Cairo
+    and Core Graphics. wxWidgets was not changed: `utils.cpp` exchanges the points
+    on Windows. If wxWidgets is corrected, that `#ifdef __WXMSW__` has to go.
+  - Built and tested on Windows (Direct2D). **Not compiled on macOS and Linux**:
+    the bridge has to be built again there, together with the curves below.
+
+- ☐ 2026-12-31 — `WxGraphicsContext.setPenWithRadialGradient(…, outerColour,
+  innerColour, …)` has the colours the wrong way round in Native: the outer one
+  is in the centre. Found, not changed. **Generated, the generator must be changed**:
+  `gdi.cpp`, `wxGraphicsContextSetPenWithRadialGradient`:
+  - old: `RadialGradient(startX,startY,endX,endY,radius,outerColour,innerColour)`
+  - new: `RadialGradient(startX,startY,endX,endY,radius,innerColour,outerColour)`
+  - Reason: wxWidgets takes the colour at the start first (`oColor`: origin,
+    not outer). Web, Flutter and the PDF go by the names.
+
+- ☐ 2026-12-31 — `WxGraphicsPath.addCurveToPoint(cx1, cy1, cx2, cy2, x, y)` and
+  `addQuadCurveToPoint(cx, cy, x, y)`, as in wxWidgets. Web and Flutter have both.
+  - Hand-written, nothing to do for the generator: `utils.cpp` (exported
+    `wxGraphicsPathAddCurveToPoint` and `wxGraphicsPathAddQuadCurveToPoint`) and
+    `lib/native/utils.dart` (their bindings and the extension
+    `WxGraphicsPathCurves`).
+  - Better in the long run: generate both as methods of `WxGraphicsPath`
+    (`gdi.dart`, `gdi.cpp`). Then remove the two C++ functions, the bindings and the
+    extension, and put `@override` in place of the two
+    `// ignore: annotate_overrides` in `common/pdf/pdf_graphics_path.dart`. Until then the extension
+    itself passes calls on to a `WxPDFGraphicsPath`, since methods of an
+    extension are not virtual.
+  - Built and tested on Windows (Direct2D). **Not compiled on macOS and
+    Linux**: the bridge has to be built again there, wxDart Native does not
+    start without the new functions.
+
+- ☐ 2026-12-30 — no horizontal scrollbar in a `WxScrolledWindow` that has only
+  `wxVSCROLL`, as in Web. Hand-written, nothing to do for the generator:
+  `core.cpp`, class `MyScrolledWindow`.
+  - `OnSize()`: `SetScrollbars( 0, 10, 0, …)` instead of `SetScrollbars( 10, 10, 0, …)`.
+  - `ScrollPixels()` divided by the unit, which may now be 0: a direction
+    without a unit keeps its position, and so does -1, as in Flutter.
+
 - ☐ 2026-12-29 — `WxBitmap.fromRGBA(width, height, rgba)` and
   `WxBitmap.updateRGBA(rect, rgba)`: a bitmap from RGBA data and new pixels for
   a rectangle of it, converted in C++ and without `WxImage`. Web and Flutter
