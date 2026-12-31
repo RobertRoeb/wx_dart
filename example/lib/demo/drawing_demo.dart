@@ -213,6 +213,31 @@ class MyGraphicsPathWindow extends WxScrolledWindow {
     gc.setPen(wxBLACK_PEN);
     gc.setBrush(wxGREY_BRUSH);
     gc.drawPath(rect);
+
+    // a heart of cubic and a wave of quadratic Bézier curves
+    final curves = gc.createPath();
+      curves.moveTo(150, 40);
+      curves.addCurveToPoint(150, 25, 130, 25, 130, 42);
+      curves.addCurveToPoint(130, 55, 145, 62, 150, 72);
+      curves.addCurveToPoint(155, 62, 170, 55, 170, 42);
+      curves.addCurveToPoint(170, 25, 150, 25, 150, 40);
+      curves.closeSubpath();
+      curves.moveTo(120, 95);
+      curves.addQuadCurveToPoint(135, 80, 150, 95);
+      curves.addQuadCurveToPoint(165, 110, 180, 95);
+    gc.setPen(wxRED_PEN);
+    gc.setBrush(wxTRANSPARENT_BRUSH);
+    gc.drawPath(curves);
+
+    // gradients as brushes, with several colours
+    final stops = WxGraphicsGradientStops( wxRED, wxBLUE );
+      stops.add( wxYELLOW, 0.3 );
+      stops.add( wxGREEN, 0.7 );
+    gc.setPen(wxTRANSPARENT_PEN);
+    gc.setBrushWithLinearGradient(120, 0, 180, 0, stops);
+    gc.drawRectangle(120, 110, 60, 20);
+    gc.setBrushWithRadialGradient(140, 150, 150, 160, 25, WxGraphicsGradientStops( wxWHITE, wxBLUE ));
+    gc.drawEllipse(125, 135, 50, 50);
     
     gc.popState();
 
