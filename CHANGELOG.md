@@ -1,5 +1,6 @@
 ## 0.9.41
 
+* Windows: WxLocalFileStore.write() no longer fails when a virus scanner or a program like Dropbox has the file open for reading
 * Add WxGraphicsContext.setBrushWithLinearGradient() and .setBrushWithRadialGradient() to all ports and WxPDFGraphicsContext, with any number of colours (WxGraphicsGradientStops)
 * PDF: gradients of pens are written as such, not as a single colour
 * Web and Flutter: a radial gradient of a pen begins at the start and ends around the end, not both around the middle between them

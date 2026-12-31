@@ -101,9 +101,57 @@ class WxLocalFileStore extends WxFileStore {
     // the existing file
     final target = File( _local( path ) );
     await target.parent.create( recursive: true );
-    final temp = File( '${target.path}.wxtmp' );
-    await temp.writeAsBytes( data, flush: true );
-    await temp.rename( target.path );
+    final name = target.path.substring( target.parent.path.length ).replaceAll( RegExp( r'^[/\\]+' ), '' );
+    // Dropbox and OneDrive leave files with such a name alone. They read other
+    // new files at once, and Windows then refuses to rename them.
+    final temp = File( [ target.parent.path, '~$name.wx.tmp' ].join( Platform.pathSeparator ) );
+    var keep = false;
+    try {
+      await temp.writeAsBytes( data, flush: true );
+      if (await _rename( temp, target )) return;
+      // Somebody has one of the files open, but may let others write
+      final file = await target.open( mode: FileMode.append );
+      // from here on the temporary file is the only whole one
+      keep = true;
+      try {
+        await file.setPosition( 0 );
+        await file.writeFrom( data );
+        await file.truncate( data.length );
+        await file.flush();
+      } finally {
+        await file.close();
+      }
+      keep = false;
+    } finally {
+      if (!keep) {
+        try {
+          if (await temp.exists()) await temp.delete();
+        } on FileSystemException {
+          // still open elsewhere: it stays
+        }
+      }
+    }
+  }
+
+  // Gives [temp] the place of [target]. Tries it for a while on Windows, where
+  // virus scanners and the like may have one of them open; false if they
+  // do not let go.
+  static Future<bool> _rename( File temp, File target ) async {
+    if (!Platform.isWindows) {
+      await temp.rename( target.path );
+      return true;
+    }
+    for (var wait = 25; ; wait *= 2) {
+      try {
+        await temp.rename( target.path );
+        return true;
+      } on FileSystemException catch (e) {
+        // access denied, sharing violation, lock violation
+        if (!const [ 5, 32, 33 ].contains( e.osError?.errorCode )) rethrow;
+        if (wait > 800) return false;
+        await Future<void>.delayed( Duration( milliseconds: wait ) );
+      }
+    }
   }
 
   @override
