@@ -14,7 +14,24 @@ part of '../wx_dart.dart';
 /// Writes the PDF directly into a file, page by page.
 /// 
 /// This class is only available in wxDart Native.
-
+///
+/// ```dart
+/// final pdf = WxPDFGraphicsContext( WxPDFFileOutput( "/tmp/hello.pdf" ), deflate: wxPDFDeflate );
+/// await pdf.generate(
+///   pageCount: 1,
+///   renderPage: (gc, page) {
+///     gc.drawText( "Hello World", 72, 72 );
+///   }
+/// );
+/// ```
+///
+/// Main interface
+/// * [WxPDFFileOutput.new]
+///
+/// Called by [WxPDFGraphicsContext]
+/// * [add]
+/// * [flush]
+/// * [close]
 class WxPDFFileOutput extends WxPDFOutput {
   WxPDFFileOutput(String path) : _pdfSink = File(path).openWrite();
 

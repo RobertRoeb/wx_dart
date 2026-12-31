@@ -54,6 +54,25 @@ class WxPDFFontException implements Exception {
 ///
 /// Read a font once and use the object for all sizes and documents: every
 /// object is embedded separately.
+///
+/// Main interface
+/// * [WxPDFTrueTypeFont.parse]
+/// * [familyName]
+/// * [postScriptName]
+/// * [isBold]
+/// * [isItalic]
+///
+/// Glyphs
+/// * [hasGlyph]
+/// * [glyphOf]
+/// * [glyphCount]
+///
+/// Metrics (in font units)
+/// * [unitsPerEm]
+/// * [ascender]
+/// * [descender]
+/// * [advanceOf]
+/// * [lineWidth]
 class WxPDFTrueTypeFont {
   WxPDFTrueTypeFont._(this._pdfTables);
 

@@ -70,6 +70,22 @@ String _wxPDFStdFontName(int family, bool bold, bool italic) {
 /// gc.setPDFFont( font, wxBLACK );
 /// gc.drawText( "x ∈ A ⇒ x ∈ B", 50, 50 );
 /// ```
+///
+/// Main interface
+/// * [WxPDFFont.new]
+/// * [WxPDFFont.std]
+/// * [WxPDFFont.trueType]
+/// * [WxPDFFont.fromWxFont]
+/// * [name]
+/// * [size]
+/// * [trueTypeFont]
+/// * [fallbacks]
+///
+/// Metrics (in user units)
+/// * [ascent]
+/// * [descent]
+/// * [lineHeight]
+/// * [lineWidth]
 class WxPDFFont {
   WxPDFFont(this.name, this.size, {this.fallbacks = const []})
       : _metrics = _wxPDFStdFonts[name] ?? _wxPDFHelvetica,

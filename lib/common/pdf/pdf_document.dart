@@ -18,6 +18,14 @@ part of '../../wx_dart.dart';
 
 /// Byte sink the PDF is written to. The PDF is written incrementally
 /// (page by page), so large documents never have to be in memory as a whole.
+///
+/// Main interface
+/// * [add]
+/// * [flush]
+/// * [close]
+///
+/// Implementations
+/// * [WxPDFUint8ListOutput]
 abstract class WxPDFOutput {
   void add(List<int> bytes);
 
@@ -32,10 +40,29 @@ abstract class WxPDFOutput {
 ///
 /// ```dart
 /// final out = WxPDFUint8ListOutput();
-/// final gc = WxPDFGraphicsContext(out);
-/// await gc.generate(pageCount: 3, renderPage: (gc, page) { ... });  // page 0, 1, 2
-/// final Uint8List pdf = await out.result;   // or out.bytes
+/// final pdf = WxPDFGraphicsContext( out );
+/// await pdf.generate(
+///   pageCount: 3,
+///   renderPage: (gc, page) {   // page 0, 1, 2
+///     gc.drawText( "Page ${page + 1}", 72, 72 );
+///   }
+/// );
+/// final Uint8List data = await out.result;   // or out.bytes
 /// ```
+///
+/// See [WxPDFGraphicsContext] for a complete example.
+///
+/// Main interface
+/// * [WxPDFUint8ListOutput.new]
+/// * [result]
+/// * [bytes]
+/// * [length]
+/// * [isClosed]
+/// * [clear]
+///
+/// Called by [WxPDFGraphicsContext]
+/// * [add]
+/// * [close]
 class WxPDFUint8ListOutput extends WxPDFOutput {
   WxPDFUint8ListOutput({int initialCapacity = 64 * 1024})
       : _pdfBuffer = Uint8List(initialCapacity > 0 ? initialCapacity : 1024);
@@ -95,6 +122,33 @@ class WxPDFUint8ListOutput extends WxPDFOutput {
 // ------------------------- WxPDFPaperSize ----------------------
 
 /// Paper size in PDF points (1/72 inch).
+///
+/// ```dart
+/// final landscape = WxPDFPaperSize.a4.landscape;
+/// final card = WxPDFPaperSize.fromMillimetres( "Card", 85, 55 );
+/// final pdf = WxPDFGraphicsContext( out, paperSize: card );
+/// ```
+///
+/// Main interface
+/// * [WxPDFPaperSize.new]
+/// * [WxPDFPaperSize.fromMillimetres]
+/// * [name]
+/// * [width]
+/// * [height]
+///
+/// Orientation
+/// * [landscape]
+/// * [portrait]
+///
+/// Predefined sizes
+/// * [a3]
+/// * [a4]
+/// * [a5]
+/// * [a6]
+/// * [b5]
+/// * [letter]
+/// * [legal]
+/// * [tabloid]
 class WxPDFPaperSize {
   const WxPDFPaperSize(this.name, this.width, this.height);
 
@@ -124,7 +178,13 @@ class WxPDFPaperSize {
 // ------------------------- WxPDFProgress ----------------------
 
 /// Helper class to report printing progress
-
+///
+/// Main interface
+/// * [page]
+/// * [pageCount]
+/// * [fraction]
+/// * [isDone]
+/// * [message]
 class WxPDFProgress {
   const WxPDFProgress(this.page, this.pageCount);
 

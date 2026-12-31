@@ -14,6 +14,18 @@ part of '../../wx_dart.dart';
 ///
 /// The image is written into the PDF only once per document, even if it
 /// is drawn on many pages.
+///
+/// Main interface
+/// * [WxPDFGraphicsBitmap.fromImage]
+/// * [WxPDFGraphicsBitmap.fromBitmap]
+/// * [WxPDFGraphicsBitmap.fromJPEG]
+/// * [width]
+/// * [height]
+///
+/// Pixel data
+/// * [image]
+/// * [isResolved]
+/// * [resolve]
 class WxPDFGraphicsBitmap extends WxGraphicsBitmap {
   WxPDFGraphicsBitmap.fromImage(WxImage image)
       : _pdfImage = image,

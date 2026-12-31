@@ -118,6 +118,143 @@ class _WxPDFState {
     ..clipCount = clipCount;
 }
 
+/// A [WxGraphicsContext] that writes a PDF, in all ports and without any
+/// other library. Code that draws on the screen with a [WxGraphicsContext]
+/// draws into a PDF, too.
+///
+/// Coordinates are points (1/72 inch) from the top left corner of the page,
+/// y goes down as on the screen. An A4 page is about 595 x 842 points.
+///
+/// [generate] makes the whole document and calls a function for every page.
+/// This writes one A4 page with "Hello World", a rectangle and, centred at
+/// the bottom, the page number:
+///
+/// ```dart
+/// Future<Uint8List> createHelloWorldPDF() async
+/// {
+///   const pageCount = 1;
+///   final out = WxPDFUint8ListOutput();
+///   final pdf = WxPDFGraphicsContext( out, title: "Hello World" );
+///
+///   await pdf.generate(
+///     pageCount: pageCount,
+///     renderPage: (gc, page) {
+///       // text: x and y are its top left corner
+///       gc.setPDFFont( WxPDFFont.std( size: 24, bold: true ), wxBLACK );
+///       gc.drawText( "Hello World", 72, 72 );
+///
+///       // a rectangle: the pen draws the outline, the brush fills it
+///       gc.setPen( WxPen( WxColour( 0, 70, 160 ), width: 2 ) );
+///       gc.setBrush( WxBrush( WxColour( 220, 235, 255 ) ) );
+///       gc.drawRectangle( 72, 120, 200, 100 );
+///
+///       // the page number: pages are counted from 0
+///       final text = "Page ${page + 1} of $pageCount";
+///       gc.setPDFFont( WxPDFFont.std( size: 10 ), wxBLACK );
+///       final extent = gc.getPreciseTextExtent( text );
+///       gc.drawText( text, (gc.pageWidth - extent.width) / 2, gc.pageHeight - 50 );
+///     }
+///   );
+///
+///   return out.result;
+/// }
+/// ```
+///
+/// With a higher `pageCount`, the function is called for every page: use
+/// `page` to decide what to draw. Pen, brush, font and transformations
+/// start anew on each page.
+///
+/// Save or share the result with [wxExportDocument]:
+///
+/// ```dart
+/// final Uint8List data = await createHelloWorldPDF();
+/// await wxExportDocument( this, data, "hello.pdf", mimeType: "application/pdf" );
+/// ```
+///
+/// For other units, scale the context. All that follows is in millimetres,
+/// also the width of the pen and the size of the font:
+///
+/// ```dart
+/// gc.scale( 72 / 25.4, 72 / 25.4 );
+/// gc.setPenWithConstantColour( wxBLACK, width: 0.5 );
+/// gc.drawRectangle( 20, 20, 100, 50 );
+/// ```
+///
+/// The standard fonts have the characters of Western European languages.
+/// See [WxPDFTrueTypeFont] and [registerFont] for embedding others.
+///
+/// Main interface
+/// * [WxPDFGraphicsContext.new]
+/// * [generate]
+/// * [close]
+/// * [output]
+///
+/// Document information
+/// * [title]
+/// * [author]
+/// * [subject]
+/// * [creator]
+///
+/// Pages
+/// * [paperSize]
+/// * [startDoc]
+/// * [startPage]
+/// * [endPage]
+/// * [endDoc]
+/// * [pageCount]
+/// * [pageWidth]
+/// * [pageHeight]
+///
+/// Fonts
+/// * [setPDFFont]
+/// * [pdfFont]
+/// * [setFont]
+/// * [registerFont]
+/// * [registerFallbackFont]
+///
+/// Text
+/// * [drawText]
+/// * [drawTextWithOffsets]
+/// * [getTextExtent]
+/// * [getPreciseTextExtent]
+///
+/// Pen (outlines)
+/// * [setPen]
+/// * [setPenWithConstantColour]
+/// * [setPenWithLinearGradient]
+/// * [setPenWithRadialGradient]
+///
+/// Brush (fillings)
+/// * [setBrush]
+/// * [setBrushWithLinearGradient]
+/// * [setBrushWithRadialGradient]
+///
+/// Shapes
+/// * [drawRectangle]
+/// * [drawRoundedRectangle]
+/// * [drawEllipse]
+/// * [strokeLine]
+/// * [strokeLines]
+///
+/// Paths
+/// * [createPath]
+/// * [strokePath]
+/// * [fillPath]
+/// * [drawPath]
+///
+/// Bitmaps
+/// * [createBitmap]
+/// * [createBitmapFromImage]
+/// * [drawBitmap]
+///
+/// Transformation and clipping
+/// * [translate]
+/// * [scale]
+/// * [rotate]
+/// * [clip]
+/// * [resetClip]
+/// * [pushState]
+/// * [popState]
 class WxPDFGraphicsContext extends WxGraphicsContext {
   /// [deflate] compresses the streams of the PDF (page contents, images,
   /// fonts). Without it the PDF is valid but larger, often several times.
@@ -222,6 +359,23 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   ///
   /// Returns false if cancelled via [isCancelled]; the PDF is then still
   /// valid and contains the pages written so far.
+  ///
+  /// Three pages, of which the second is in landscape format:
+  ///
+  /// ```dart
+  /// bool cancelled = false;   // set to true by a button
+  ///
+  /// final completed = await pdf.generate(
+  ///   pageCount: 3,
+  ///   paperSizeForPage: (page) => page == 1 ? WxPDFPaperSize.a4.landscape : WxPDFPaperSize.a4,
+  ///   renderPage: (gc, page) {
+  ///     gc.setPDFFont( WxPDFFont.std( size: 12 ), wxBLACK );
+  ///     gc.drawText( "Page ${page + 1}", 72, 72 );
+  ///   },
+  ///   onProgress: (progress) => setStatusText( progress.message ),
+  ///   isCancelled: () => cancelled,
+  /// );
+  /// ```
   Future<bool> generate({
     required int pageCount,
     required FutureOr<void> Function(WxPDFGraphicsContext gc, int page) renderPage,
@@ -312,6 +466,18 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
   }
 
   /// Width and height in points; 0, 0 means [paperSize].
+  ///
+  /// Only needed without [generate], e.g. if the number of pages is not
+  /// known before:
+  ///
+  /// ```dart
+  /// final pdf = WxPDFGraphicsContext( out );
+  /// pdf.startDoc( "Hello World" );
+  /// pdf.startPage( 0, 0 );
+  /// pdf.drawText( "Hello World", 72, 72 );
+  /// pdf.endPage();
+  /// await pdf.close();   // also ends the document
+  /// ```
   @override
   void startPage(double width, double height) {
     if (!_pdfDocStarted) startDoc(title);

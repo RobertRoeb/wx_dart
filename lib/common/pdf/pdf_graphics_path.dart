@@ -16,6 +16,27 @@ part of '../../wx_dart.dart';
 /// Never touches nativeHandle. All private members carry a _pdf prefix
 /// to avoid accidentally overriding private members of WxObject & co,
 /// since this file is part of the same library.
+///
+/// Main interface
+/// * [moveTo]
+/// * [addLineTo]
+/// * [addCurveToPoint]
+/// * [addQuadCurveToPoint]
+/// * [addPath]
+/// * [closeSubpath]
+///
+/// Shapes
+/// * [addRectangle]
+/// * [addRoundedRectangle]
+/// * [addCircle]
+/// * [addEllipse]
+/// * [addArc]
+///
+/// Current state
+/// * [isEmpty]
+/// * [hasCurrentPoint]
+/// * [currentPoint]
+/// * [pdfOperators]
 class WxPDFGraphicsPath extends WxGraphicsPath {
   WxPDFGraphicsPath() : super._defaultConstructor() {
     ownsHandle = false;
