@@ -670,6 +670,7 @@ class WxEvtHandler extends WxObject {
   WxEventTable getEventTable() {
     return _eventTable;
   }
+  
 
   void _postCreation() {
     _evtHandlerList[nativeHandle] = this;
