@@ -440,6 +440,15 @@ class WxRibbonPanel extends WxRibbonControl {
         child.show( show: !minimised );
       }
       refresh();
+
+      // There is room again while the popup is open (e.g. the window was
+      // maximised with the keyboard): the content comes back from it. Later,
+      // as the page is being laid out now.
+      if (!minimised && _expandedPanel != null) {
+        Timer.run( () {
+          if (!_minimised && _expandedPanel != null) hideExpanded();
+        } );
+      }
     }
 
     layout();
@@ -1093,7 +1102,10 @@ class WxRibbonPanel extends WxRibbonControl {
     // The popup needs a parent (otherwise a crash in both ports). It is attached
     // to the top-level window, not to the panel: otherwise it would be a child of this panel
     // and would be counted when counting the children (one child fills the panel).
-    final container = WxPopupTransientWindow( _ribbonTopLevel( this ) );
+    // wxPU_CONTAINS_CONTROLS: on Windows, native controls in it (a combo box)
+    // get the focus only with this flag.
+    final container = WxPopupTransientWindow( _ribbonTopLevel( this ),
+        flags: wxBORDER_NONE | wxPU_CONTAINS_CONTROLS );
     // WxPopupWindow.position(origin, size) sets left/top to origin + size.
     // Therefore the target position is passed here as origin and a zero size.
     // ATTENTION: The overlay works in coordinates of the app window, not of the screen.

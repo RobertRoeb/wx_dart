@@ -135,7 +135,7 @@ class WxPopupWindow extends WxNonOwnedWindow {
 /// ```
 /// 
 /// # Events emitted
-/// [PopupWindowDismiss](/wxdart/wxGetPopupWindowDismissEventType.html) event gets sent when the clicks or taps outside of it |
+/// [PopupWindowDismiss](/wxdart/wxGetPopupWindowDismissEventType.html) event gets sent when the user clicks or taps outside of it. `veto()` keeps it open; not in wxDart Native, where it is closed already |
 /// | ----------------- |
 /// | void bindPopupWindowDismissEvent( void function( WxNotifyEvent event ), int id ) |
 /// | void unbindPopupWindowDismissEvent() |

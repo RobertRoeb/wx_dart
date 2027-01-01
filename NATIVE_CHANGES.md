@@ -11,6 +11,17 @@ reason.
 
 ## Open
 
+- ☐ 2027-01-01 — `WxPopupTransientWindow`: the event PopupWindowDismiss is sent when wxWidgets has
+  closed the popup (click elsewhere, focus lost, another window activated). Hand-written, nothing to do for
+  the generator: `core.h`, `core.cpp`, `MyPopupTransientWindow::OnDismiss()` in place of `ProcessLeftDown()`.
+  - Reason: wxMSW never calls `ProcessLeftDown()`. The ribbon did not learn that the popup of a minimised
+    panel had gone, and its controls stayed in the hidden popup. In the other ports of wxWidgets
+    it was called for clicks inside the popup, too, and not when the focus was lost.
+  - The popup is closed already when the event comes: `veto()` has no effect in wxDart Native
+    (in Web and Flutter it keeps the popup open).
+  - Built and tested on Windows. **Not compiled on macOS and Linux**; to be tried there: choosing in
+    the list of a ribbon gallery, and a click beside the popup of a minimised panel.
+
 - ☐ 2026-12-31 — `WxGraphicsContext.setBrushWithLinearGradient(x1, y1, x2, y2, stops)`
   and `setBrushWithRadialGradient(startX, startY, endX, endY, radius, stops)`
   with the new class `WxGraphicsGradientStops` (`lib/common/graphics_gradient.dart`,
