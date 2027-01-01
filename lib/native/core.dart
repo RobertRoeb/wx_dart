@@ -876,6 +876,27 @@ int _wxAppOnExitCallback()
 
 late NativeCallable<Int32 Function()> _wxAppOnExitNativeCallable;
 
+// Code after an await, and what is given to then() of a Future, runs as a
+// microtask. Dart runs these after an event of its own (a timer, a file that
+// has been read), but not after a handler that wxWidgets has called: such code
+// waited until something else happened. So the bridge calls this before
+// wxWidgets handles an event, and the timer is the event that Dart needs.
+
+typedef _WxInstallDartAppWakeCallbackNative = Void Function( Pointer );
+typedef _WxInstallDartAppWakeCallback = void Function( Pointer );
+late _WxInstallDartAppWakeCallback _wxInstallDartAppWakeCallback;
+
+typedef _WxAppWakeCallbackNative = Void Function();
+bool _wxAppWakePending = false;
+void _wxAppWakeCallback()
+{
+  if (_wxAppWakePending) return;
+  _wxAppWakePending = true;
+  Zone.root.createTimer( Duration.zero, () => _wxAppWakePending = false );
+}
+
+late NativeCallable<Void Function()> _wxAppWakeNativeCallable;
+
 // wxApp
 
 class WxApp extends WxEvtHandler {
@@ -1200,6 +1221,14 @@ void setupWxCore( DynamicLibrary dylib )
 
   _wxAppOnExitNativeCallable = NativeCallable<_WxAppOnExitCallbackNative>.isolateLocal( _wxAppOnExitCallback, exceptionalReturn: 0 );
   _wxInstallDartAppOnExitCallback( _wxAppOnExitNativeCallable.nativeFunction );
+
+  // Wake
+
+  final wxInstallDartAppWakeCallbackPtr = dylib.lookup <NativeFunction<_WxInstallDartAppWakeCallbackNative>>('WxInstallDartAppWakeCallback');
+  _wxInstallDartAppWakeCallback = wxInstallDartAppWakeCallbackPtr.asFunction<_WxInstallDartAppWakeCallback>();
+
+  _wxAppWakeNativeCallable = NativeCallable<_WxAppWakeCallbackNative>.isolateLocal( _wxAppWakeCallback );
+  _wxInstallDartAppWakeCallback( _wxAppWakeNativeCallable.nativeFunction );
   
   // ------------------------- wxSystemAppearance ----------------------
 
@@ -1215,6 +1244,8 @@ void setupWxCore( DynamicLibrary dylib )
 
 void releaseWxCoreEventHandlers()
 {
+  _wxInstallDartAppWakeCallback( nullptr );
+  _wxAppWakeNativeCallable.close();
   _wxAppOnInitNativeCallable.close();
   _wxAppOnExitNativeCallable.close();
   _wxEvtHandlerDestructorNativeCallable.close();

@@ -11,6 +11,16 @@ reason.
 
 ## Open
 
+- ☐ 2027-01-01 — Code after an `await` (and in `then()`) goes on at once after an event handler. Hand-written,
+  nothing to do for the generator: `core.cpp` (`wxDartApp::FilterEvent()`, exported
+  `WxInstallDartAppWakeCallback`) and `lib/native/core.dart` (`_wxAppWakeCallback`).
+  - Reason: Dart runs microtasks only after an event of its own, not after a handler called by wxWidgets. Such
+    code waited until something else happened: an image pasted in Paint came after 27 s, with the next click.
+  - wxWidgets calls `FilterEvent()` before it handles an event; Dart then starts an empty timer, one at a time.
+    Left out are idle, update UI and paint events: an idle event would cause the next one.
+  - Applications no longer need `Timer.run(() {})` for this. The bridge has to be built again: Dart needs the new function.
+  - Built and tested on Windows. **Not compiled on macOS and Linux.**
+
 - ☐ 2027-01-01 — `WxPopupTransientWindow`: the event PopupWindowDismiss is sent when wxWidgets has
   closed the popup (click elsewhere, focus lost, another window activated). Hand-written, nothing to do for
   the generator: `core.h`, `core.cpp`, `MyPopupTransientWindow::OnDismiss()` in place of `ProcessLeftDown()`.
