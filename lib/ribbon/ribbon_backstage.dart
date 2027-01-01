@@ -571,7 +571,7 @@ class _WxRibbonBackstageSidebar extends WxWindow {
 
 /// An entry of a [WxRibbonBackstageList]
 class WxRibbonBackstageListEntry {
-  WxRibbonBackstageListEntry( this.title, { this.subtitle = '', this.icon, this.data } );
+  WxRibbonBackstageListEntry( this.title, { this.subtitle = '', this.icon, this.data, this.enabled = true } );
 
   /// First line, e.g. the name of the file
   String title;
@@ -582,6 +582,10 @@ class WxRibbonBackstageListEntry {
 
   /// Any data of the application
   Object? data;
+
+  /// Whether the entry can be chosen; otherwise it is greyed. After a change,
+  /// call refresh() of the list.
+  bool enabled;
 }
 
 /// A page for the backstage: a heading and a list of entries with two lines
@@ -692,8 +696,11 @@ class WxRibbonBackstageList extends WxRibbonControl {
     dc.dispose();
     if (p.y < header || p.x < _margin || p.x >= getSize().width - _margin) return -1;
     final i = (p.y - header + _scroll) ~/ rowHeight;
-    return i >= 0 && i < _entries.length ? i : -1;
+    return i >= 0 && i < _entries.length && _entries[i].enabled ? i : -1;
   }
+
+  // Greyed icons of disabled entries, by icon
+  final Expando<WxBitmapBundle> _disabledIcons = Expando<WxBitmapBundle>();
 
   // ------------------------------ Events -------------------------------
 
@@ -710,6 +717,7 @@ class WxRibbonBackstageList extends WxRibbonControl {
 
     final textColour = art.getColour( WxRibbonArt.tabLabelColour );
     final dimmed = _ribbonAverageColour( textColour, background );
+    final greyed = _ribbonAverageColour( dimmed, background );
 
     final header = _headerHeight( dc, art );
     final rowHeight = _rowHeight( dc, art );
@@ -721,7 +729,7 @@ class WxRibbonBackstageList extends WxRibbonControl {
       final rect = _rowRect( i, header, rowHeight );
       if (rect.y + rect.height < header || rect.y > size.height) continue;
 
-      if (i == _hovered) {
+      if (i == _hovered && _entries[i].enabled) {
         final hover = art.getColour( WxRibbonArt.buttonBarHoverBackgroundColour );
         dc.setPen( WxPen( hover ) );
         dc.setBrush( WxBrush( hover ) );
@@ -731,7 +739,8 @@ class WxRibbonBackstageList extends WxRibbonControl {
       final entry = _entries[i];
       var x = rect.x + fromDIP( 12 );
       if (entry.icon != null) {
-        final icon = _ribbonBitmapForSize( entry.icon!, this, entry.icon!.getDefaultSize() );
+        final bundle = entry.enabled ? entry.icon! : _disabledIcons[entry.icon!] ??= entry.icon!.makeDisabled();
+        final icon = _ribbonBitmapForSize( bundle, this, entry.icon!.getDefaultSize() );
         if (_ribbonBitmapReady( dc, icon )) {
           dc.drawBitmap( icon, x, rect.y + (rect.height - icon.getLogicalHeight().round()) ~/ 2 );
         }
@@ -742,10 +751,10 @@ class WxRibbonBackstageList extends WxRibbonControl {
       final lineHeight = dc.getTextExtent( 'Hg' ).y;
       final hasSub = entry.subtitle.isNotEmpty;
       final top = rect.y + (rect.height - (hasSub ? 2 * lineHeight : lineHeight)) ~/ 2;
-      dc.setTextForeground( textColour );
+      dc.setTextForeground( entry.enabled ? textColour : greyed );
       dc.drawText( entry.title, x, top );
       if (hasSub) {
-        dc.setTextForeground( dimmed );
+        dc.setTextForeground( entry.enabled ? dimmed : greyed );
         dc.drawText( entry.subtitle, x, top + lineHeight );
       }
     }
