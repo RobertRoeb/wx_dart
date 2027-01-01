@@ -894,7 +894,7 @@ extension ActivateAppEventBinder on WxEvtHandler {
 /// @nodoc
 
 extension ActivateEventBinder on WxEvtHandler {
-  void bindActivateAppEvent( OnActivateEventFunc func ) {
+  void bindActivateEvent( OnActivateEventFunc func ) {
     _eventTable.add( WxActivateEventTableEntry(wxGetActivateEventType(), -1, func));
   }
 
