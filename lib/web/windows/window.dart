@@ -1005,7 +1005,8 @@ class WxWindow extends WxEvtHandler {
 /// mouse and pens keep sending mouse events.
 ///
 /// With wxTOUCH_PRESS_GESTURES a long press (one second without movement)
-/// arrives as right button down and up. If no pan gesture is enabled, the
+/// arrives as right button down, and up when the finger is lifted (not if the
+/// finger then scrolls). If no pan gesture is enabled, the
 /// browser scrolls a scrolled window with the finger, and nothing is sent
 /// for that: only a tap or a long press reaches the application. (Not in
 /// wxDart Flutter yet.)
