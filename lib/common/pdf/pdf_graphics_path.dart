@@ -86,11 +86,8 @@ class WxPDFGraphicsPath extends WxGraphicsPath {
     _pdfSetCurrent(x, y);
   }
 
-  // (Without @override: in wxDart Native these two are in an extension of
-  // WxGraphicsPath, which calls them for a path of this class.)
-
   /// Cubic Bézier, as wxGraphicsPath::AddCurveToPoint.
-  // ignore: annotate_overrides
+  @override
   void addCurveToPoint(double cx1, double cy1, double cx2, double cy2, double x, double y) {
     if (!_pdfHasCurrentPoint) moveTo(cx1, cy1);
     _pdfOps.write('${_pdfNum(cx1)} ${_pdfNum(cy1)} ${_pdfNum(cx2)} ${_pdfNum(cy2)} ${_pdfNum(x)} ${_pdfNum(y)} c\n');
@@ -98,7 +95,7 @@ class WxPDFGraphicsPath extends WxGraphicsPath {
   }
 
   /// Quadratic Bézier, as wxGraphicsPath::AddQuadCurveToPoint.
-  // ignore: annotate_overrides
+  @override
   void addQuadCurveToPoint(double cx, double cy, double x, double y) {
     if (!_pdfHasCurrentPoint) moveTo(cx, cy);
     final x0 = _pdfCurrentX, y0 = _pdfCurrentY;

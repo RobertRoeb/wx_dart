@@ -11,6 +11,16 @@ reason.
 
 ## Open
 
+- ☐ 2027-01-02 — `wxAboutBox(info, [parent])`, new in all ports, with `WxAboutDialogInfo` and `wxGenericAboutBox()`
+  (`lib/generic/about_dialog.dart`, pure Dart). Hand-written, nothing to do for the generator: `utils.cpp` (exported
+  `wxDartAboutBox`) and `lib/native/utils.dart` (`wxAboutBox`).
+  - Web and Flutter show `wxGenericAboutBox()` (`lib/common_non_native/misc/about_box.dart`), Native calls `wxAboutBox()`.
+  - macOS: the bridge opens the about panel itself if name, version, copyright, description and developers are all there
+    is. `wxAboutBox()` of wxWidgets gives it the description without a font, a colour and an alignment: Helvetica,
+    aligned left, and black in dark mode, too.
+  - The bridge has to be built again: Dart needs the new function at the start. Built and tested on macOS.
+    **Not compiled on Windows and Linux.**
+
 - ☐ 2027-01-01 — Code after an `await` (and in `then()`) goes on at once after an event handler. Hand-written,
   nothing to do for the generator: `core.cpp` (`wxDartApp::FilterEvent()`, exported
   `WxInstallDartAppWakeCallback`) and `lib/native/core.dart` (`_wxAppWakeCallback`).

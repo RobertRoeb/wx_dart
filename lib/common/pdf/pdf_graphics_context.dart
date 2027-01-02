@@ -725,17 +725,14 @@ class WxPDFGraphicsContext extends WxGraphicsContext {
     // TODO: hatch brush styles as tiling patterns
   }
 
-  // (Without @override, as the curves of WxPDFGraphicsPath: in wxDart Native
-  // these two are in an extension of WxGraphicsContext.)
-
-  // ignore: annotate_overrides
+  @override
   void setBrushWithLinearGradient(double x1, double y1, double x2, double y2, WxGraphicsGradientStops stops) {
     setBrush(WxBrush(stops.getEndColour()));
     if (x1 == x2 && y1 == y2) return;
     _pdfState.brushGradient = _WxPDFGradient.linear(x1, y1, x2, y2, _WxPDFGradient.stopsOf(stops));
   }
 
-  // ignore: annotate_overrides
+  @override
   void setBrushWithRadialGradient(
       double startX, double startY, double endX, double endY, double radius, WxGraphicsGradientStops stops) {
     setBrush(WxBrush(stops.getEndColour()));

@@ -79,6 +79,14 @@ typedef _WxGraphicsPathAddArcNative = Void Function( Pointer, Double, Double, Do
 typedef _WxGraphicsPathAddArc = void Function( Pointer, double, double, double, double, double, bool  );
 late _WxGraphicsPathAddArc _wxGraphicsPathAddArc;
 
+typedef _WxGraphicsPathAddCurveToPointNative = Void Function( Pointer, Double, Double, Double, Double, Double, Double  );
+typedef _WxGraphicsPathAddCurveToPoint = void Function( Pointer, double, double, double, double, double, double  );
+late _WxGraphicsPathAddCurveToPoint _wxGraphicsPathAddCurveToPoint;
+
+typedef _WxGraphicsPathAddQuadCurveToPointNative = Void Function( Pointer, Double, Double, Double, Double  );
+typedef _WxGraphicsPathAddQuadCurveToPoint = void Function( Pointer, double, double, double, double  );
+late _WxGraphicsPathAddQuadCurveToPoint _wxGraphicsPathAddQuadCurveToPoint;
+
 class WxGraphicsPath extends WxGraphicsObject {
   WxGraphicsPath._defaultConstructor() : super._defaultConstructor();
   WxGraphicsPath( ) : super._defaultConstructor() {
@@ -124,6 +132,14 @@ class WxGraphicsPath extends WxGraphicsObject {
 
   void addArc( double x, double y, double radius, double startAngle, double endAngle, bool clockwise ) {
     _wxGraphicsPathAddArc( nativeHandle, x, y, radius, startAngle, endAngle, clockwise );
+  }
+
+  void addCurveToPoint( double cx1, double cy1, double cx2, double cy2, double x, double y ) {
+    _wxGraphicsPathAddCurveToPoint( nativeHandle, cx1, cy1, cx2, cy2, x, y );
+  }
+
+  void addQuadCurveToPoint( double cx, double cy, double x, double y ) {
+    _wxGraphicsPathAddQuadCurveToPoint( nativeHandle, cx, cy, x, y );
   }
 }
 
@@ -325,6 +341,36 @@ class WxGraphicsContext extends WxGraphicsObject {
     nativeHandle = _wxGraphicsContextConstructorFromMemoryDC( dc.nativeHandle );
     attachFinalizer();
    dc._graphicsContexts.add( this );
+  }
+  void setBrushWithLinearGradient( double x1, double y1, double x2, double y2, WxGraphicsGradientStops stops ) {
+    if (x1 == x2 && y1 == y2) {
+      setBrush( WxBrush( stops.getEndColour() ) );
+      return;
+    }
+    _withStops( stops, (count, colours, positions) =>
+      _wxGraphicsContextSetBrushWithLinearGradient( nativeHandle, x1, y1, x2, y2, count, colours, positions ) );
+  }
+
+  void setBrushWithRadialGradient( double startX, double startY, double endX, double endY, double radius, WxGraphicsGradientStops stops ) {
+    if (radius <= 0) {
+      setBrush( WxBrush( stops.getEndColour() ) );
+      return;
+    }
+    _withStops( stops, (count, colours, positions) =>
+      _wxGraphicsContextSetBrushWithRadialGradient( nativeHandle, startX, startY, endX, endY, radius, count, colours, positions ) );
+  }
+
+  void _withStops( WxGraphicsGradientStops stops, void Function( int count, Pointer<Uint32> colours, Pointer<Double> positions ) call ) {
+    final count = stops.getCount();
+    final colours = malloc<Uint32>( count );
+    final positions = malloc<Double>( count );
+    for (int i = 0; i < count; i++) {
+      colours[i] = stops.item(i).colour.getRGBA();
+      positions[i] = stops.item(i).position;
+    }
+    call( count, colours, positions );
+    malloc.free( colours );
+    malloc.free( positions );
   }
 
   void startDoc( String message ) {
@@ -975,10 +1021,6 @@ class WxBitmap extends WxObject {
     malloc.free( pathUtf8 );
     attachFinalizer();
   }
-  WxBitmap.fromRGBA( int width, int height, Uint8List rgba ) : super._defaultConstructor() {
-    nativeHandle = _wxCreateBitmapFromRGBA( width, height, rgba );
-    attachFinalizer();
-  }
   WxBitmap.fromImage( WxImage image ) : super._defaultConstructor() {
     nativeHandle = _wxBitmapConstructorFromImage( image.nativeHandle );
     attachFinalizer();
@@ -993,6 +1035,34 @@ class WxBitmap extends WxObject {
   }
   WxBitmap.fromUIImage( ui.Image image ) {
     wxLogError( "WxBitmap.fromUIImage not implemented in wxDart Native" );
+  }
+  WxBitmap.fromRGBA( int width, int height, Uint8List rgba ) : super._defaultConstructor()
+  {
+    final size = width * height * 4;
+    if (width <= 0 || height <= 0 || rgba.length < size) {
+      wxLogError( "WxBitmap.fromRGBA: not enough RGBA data" );
+      nativeHandle = _wxBitmapConstructorFromRGBA( 0, 0, nullptr );
+    } else {
+      final data = malloc<Uint8>( size );
+      data.asTypedList( size ).setRange( 0, size, rgba );
+      nativeHandle = _wxBitmapConstructorFromRGBA( width, height, data );
+      malloc.free( data );
+    }
+    attachFinalizer();
+  }
+
+  void updateRGBA( WxRect rect, Uint8List rgba )
+  {
+    final size = rect.width * rect.height * 4;
+    if (rect.width <= 0 || rect.height <= 0) return;
+    if (rgba.length < size) {
+      wxLogError( "WxBitmap.updateRGBA: not enough RGBA data" );
+      return;
+    }
+    final data = malloc<Uint8>( size );
+    data.asTypedList( size ).setRange( 0, size, rgba );
+    _wxBitmapUpdateRGBA( nativeHandle, rect.x, rect.y, rect.width, rect.height, data );
+    malloc.free( data );
   }
 
   Future<WxImage?> convertToImage() async {
@@ -2282,6 +2352,12 @@ void setupWxGdi( DynamicLibrary dylib )
 
   final wxGraphicsPathAddArcPtr = dylib.lookup <NativeFunction<_WxGraphicsPathAddArcNative>>('wxGraphicsPathAddArc');
   _wxGraphicsPathAddArc = wxGraphicsPathAddArcPtr.asFunction<_WxGraphicsPathAddArc>();
+
+  final wxGraphicsPathAddCurveToPointPtr = dylib.lookup <NativeFunction<_WxGraphicsPathAddCurveToPointNative>>('wxGraphicsPathAddCurveToPoint');
+  _wxGraphicsPathAddCurveToPoint = wxGraphicsPathAddCurveToPointPtr.asFunction<_WxGraphicsPathAddCurveToPoint>();
+
+  final wxGraphicsPathAddQuadCurveToPointPtr = dylib.lookup <NativeFunction<_WxGraphicsPathAddQuadCurveToPointNative>>('wxGraphicsPathAddQuadCurveToPoint');
+  _wxGraphicsPathAddQuadCurveToPoint = wxGraphicsPathAddQuadCurveToPointPtr.asFunction<_WxGraphicsPathAddQuadCurveToPoint>();
 
   // ------------------------- wxGraphicsContext ----------------------
 

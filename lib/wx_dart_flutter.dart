@@ -93,6 +93,7 @@ part 'flutter/misc/text_input_connection.dart';
 part 'flutter/misc/clipboard.dart';
 part 'common_non_native/misc/clipboard.dart';
 part 'common_non_native/misc/data_object.dart';
+part 'common_non_native/misc/about_box.dart';
 
 part 'flutter/windows/window.dart';
 part 'flutter/windows/panel.dart';
@@ -209,4 +210,5 @@ part 'generic/header_ctrl.dart';
 part 'generic/tile_sizer.dart';
 part 'generic/sizer_flags.dart';
 part 'generic/file_store_dialog.dart';
+part 'generic/about_dialog.dart';
 part 'generic/graphics_animation.dart';

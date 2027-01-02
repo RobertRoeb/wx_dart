@@ -54,6 +54,7 @@ part 'generic/tile_sizer.dart';
 part 'generic/graphics_animation.dart';
 part 'generic/sizer_flags.dart';
 part 'generic/file_store_dialog.dart';
+part 'generic/about_dialog.dart';
 
 part 'dataview/dataview_model.dart';
 part 'dataview/dataview_renderer.dart';

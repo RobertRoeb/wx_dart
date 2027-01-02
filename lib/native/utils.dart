@@ -701,6 +701,22 @@ bool wxLaunchDefaultBrowser( String url, { int flags = 0 } ) {
   return result;
 }
 
+// -------------------- wxAboutBox -----------------------
+
+typedef _WxAboutBoxNative = Void Function( Pointer, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8> );
+typedef _WxAboutBox = void Function( Pointer, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8> );
+late _WxAboutBox _wxAboutBox;
+
+void wxAboutBox( WxAboutDialogInfo info, [ WxWindow? parent ] ) {
+  final texts = [
+    info.getName(), info.getVersion(), info.getDescription(), info.getCopyright(), info.getLicence(),
+    info.getWebSiteURL(), info.getWebSiteDescription(), info.getDevelopers().join( '\n' ),
+  ].map( (text) => text.toNativeUtf8() ).toList();
+  _wxAboutBox( parent == null ? nullptr : parent.nativeHandle,
+    texts[0], texts[1], texts[2], texts[3], texts[4], texts[5], texts[6], texts[7] );
+  texts.forEach( malloc.free );
+}
+
 // -------------------- wxLogging -----------------------
 
 typedef _WxLogErrorNative = Void Function( Pointer<Utf8> );
@@ -798,11 +814,7 @@ void setupWxUtils( DynamicLibrary dylib )
   final wxBitmapUpdateRGBAPtr = dylib.lookup <NativeFunction<_WxBitmapUpdateRGBANative>>('wxBitmapUpdateRGBA');
   _wxBitmapUpdateRGBA = wxBitmapUpdateRGBAPtr.asFunction<_WxBitmapUpdateRGBA>();
 
-  final wxGraphicsPathAddCurveToPointPtr = dylib.lookup <NativeFunction<_WxGraphicsPathAddCurveToPointNative>>('wxGraphicsPathAddCurveToPoint');
-  _wxGraphicsPathAddCurveToPoint = wxGraphicsPathAddCurveToPointPtr.asFunction<_WxGraphicsPathAddCurveToPoint>();
-
-  final wxGraphicsPathAddQuadCurveToPointPtr = dylib.lookup <NativeFunction<_WxGraphicsPathAddQuadCurveToPointNative>>('wxGraphicsPathAddQuadCurveToPoint');
-  _wxGraphicsPathAddQuadCurveToPoint = wxGraphicsPathAddQuadCurveToPointPtr.asFunction<_WxGraphicsPathAddQuadCurveToPoint>();
+  // -------------------- wxGraphicsContextSetBrushWith -----------------------
 
   final wxGraphicsContextSetBrushWithLinearGradientPtr = dylib.lookup <NativeFunction<_WxGraphicsContextSetBrushWithLinearGradientNative>>('wxGraphicsContextSetBrushWithLinearGradient');
   _wxGraphicsContextSetBrushWithLinearGradient = wxGraphicsContextSetBrushWithLinearGradientPtr.asFunction<_WxGraphicsContextSetBrushWithLinearGradient>();
@@ -839,6 +851,11 @@ void setupWxUtils( DynamicLibrary dylib )
 
   final wxLaunchDefaultBrowserPtr = dylib.lookup <NativeFunction<_WxLaunchDefaultBrowserNative>>('wxDartLaunchDefaultBrowser');
   _wxLaunchDefaultBrowser = wxLaunchDefaultBrowserPtr.asFunction<_WxLaunchDefaultBrowser>();
+
+  // -------------------- wxAboutBox -----------------------
+
+  final wxAboutBoxPtr = dylib.lookup <NativeFunction<_WxAboutBoxNative>>('wxDartAboutBox');
+  _wxAboutBox = wxAboutBoxPtr.asFunction<_WxAboutBox>();
 
   // -------------------- wxFindWindowAtPoint -----------------------
 
@@ -936,6 +953,8 @@ Future<int> wxExportDocument( WxWindow? parent, Uint8List data, String fileName,
   return result;
 }
 
+// ----------------- wxBitmap.fromRGBA and .updateRGBA -------------------
+
 typedef _WxBitmapConstructorFromRGBANative = Pointer Function( Int32, Int32, Pointer<Uint8> );
 typedef _WxBitmapConstructorFromRGBA = Pointer Function( int, int, Pointer<Uint8> );
 late _WxBitmapConstructorFromRGBA _wxBitmapConstructorFromRGBA;
@@ -943,68 +962,6 @@ late _WxBitmapConstructorFromRGBA _wxBitmapConstructorFromRGBA;
 typedef _WxBitmapUpdateRGBANative = Bool Function( Pointer, Int32, Int32, Int32, Int32, Pointer<Uint8> );
 typedef _WxBitmapUpdateRGBA = bool Function( Pointer, int, int, int, int, Pointer<Uint8> );
 late _WxBitmapUpdateRGBA _wxBitmapUpdateRGBA;
-
-// the C++ bitmap for the constructor WxBitmap.fromRGBA()
-Pointer _wxCreateBitmapFromRGBA( int width, int height, Uint8List rgba )
-{
-  final size = width * height * 4;
-  if (width <= 0 || height <= 0 || rgba.length < size) {
-    wxLogError( "WxBitmap: not enough RGBA data for ${width}x$height" );
-    return _wxBitmapConstructorFromRGBA( 0, 0, nullptr );
-  }
-  final data = malloc<Uint8>( size );
-  data.asTypedList( size ).setRange( 0, size, rgba );
-  final handle = _wxBitmapConstructorFromRGBA( width, height, data );
-  malloc.free( data );
-  return handle;
-}
-
-extension WxBitmapUpdateRGBA on WxBitmap {
-  void updateRGBA( WxRect rect, Uint8List rgba ) {
-    final size = rect.width * rect.height * 4;
-    if (rect.width <= 0 || rect.height <= 0) return;
-    if (rgba.length < size) {
-      wxLogError( "WxBitmap.updateRGBA: not enough RGBA data for ${rect.width}x${rect.height}" );
-      return;
-    }
-    final data = malloc<Uint8>( size );
-    data.asTypedList( size ).setRange( 0, size, rgba );
-    _wxBitmapUpdateRGBA( nativeHandle, rect.x, rect.y, rect.width, rect.height, data );
-    malloc.free( data );
-  }
-}
-
-// ------------------------- wxGraphicsPath ----------------------
-
-typedef _WxGraphicsPathAddCurveToPointNative = Void Function( Pointer, Double, Double, Double, Double, Double, Double );
-typedef _WxGraphicsPathAddCurveToPoint = void Function( Pointer, double, double, double, double, double, double );
-late _WxGraphicsPathAddCurveToPoint _wxGraphicsPathAddCurveToPoint;
-
-typedef _WxGraphicsPathAddQuadCurveToPointNative = Void Function( Pointer, Double, Double, Double, Double );
-typedef _WxGraphicsPathAddQuadCurveToPoint = void Function( Pointer, double, double, double, double );
-late _WxGraphicsPathAddQuadCurveToPoint _wxGraphicsPathAddQuadCurveToPoint;
-
-// Methods of an extension are not virtual: a path of a PDF, which has no
-// C++ object, has its own ones.
-extension WxGraphicsPathCurves on WxGraphicsPath {
-  void addCurveToPoint( double cx1, double cy1, double cx2, double cy2, double x, double y ) {
-    final path = this;
-    if (path is WxPDFGraphicsPath) {
-      path.addCurveToPoint( cx1, cy1, cx2, cy2, x, y );
-      return;
-    }
-    _wxGraphicsPathAddCurveToPoint( nativeHandle, cx1, cy1, cx2, cy2, x, y );
-  }
-
-  void addQuadCurveToPoint( double cx, double cy, double x, double y ) {
-    final path = this;
-    if (path is WxPDFGraphicsPath) {
-      path.addQuadCurveToPoint( cx, cy, x, y );
-      return;
-    }
-    _wxGraphicsPathAddQuadCurveToPoint( nativeHandle, cx, cy, x, y );
-  }
-}
 
 // ------------------------- wxGraphicsContext ----------------------
 
@@ -1016,55 +973,6 @@ typedef _WxGraphicsContextSetBrushWithRadialGradientNative = Void Function( Poin
 typedef _WxGraphicsContextSetBrushWithRadialGradient = void Function( Pointer, double, double, double, double, double, int, Pointer<Uint32>, Pointer<Double> );
 late _WxGraphicsContextSetBrushWithRadialGradient _wxGraphicsContextSetBrushWithRadialGradient;
 
-// As with WxGraphicsPathCurves, a PDF has its own methods.
-extension WxGraphicsContextGradients on WxGraphicsContext {
-  void setBrushWithLinearGradient( double x1, double y1, double x2, double y2, WxGraphicsGradientStops stops ) {
-    final gc = this;
-    if (gc is WxPDFGraphicsContext) {
-      gc.setBrushWithLinearGradient( x1, y1, x2, y2, stops );
-      return;
-    }
-    if (x1 == x2 && y1 == y2) {
-      setBrush( WxBrush( stops.getEndColour() ) );
-      return;
-    }
-    _withStops( stops, (count, colours, positions) =>
-      _wxGraphicsContextSetBrushWithLinearGradient( nativeHandle, x1, y1, x2, y2, count, colours, positions ) );
-  }
-
-  void setBrushWithRadialGradient( double startX, double startY, double endX, double endY, double radius, WxGraphicsGradientStops stops ) {
-    final gc = this;
-    if (gc is WxPDFGraphicsContext) {
-      gc.setBrushWithRadialGradient( startX, startY, endX, endY, radius, stops );
-      return;
-    }
-    if (radius <= 0) {
-      setBrush( WxBrush( stops.getEndColour() ) );
-      return;
-    }
-    _withStops( stops, (count, colours, positions) =>
-      _wxGraphicsContextSetBrushWithRadialGradient( nativeHandle, startX, startY, endX, endY, radius, count, colours, positions ) );
-  }
-
-  void _withStops( WxGraphicsGradientStops stops, void Function( int count, Pointer<Uint32> colours, Pointer<Double> positions ) call ) {
-    final count = stops.getCount();
-    final colours = malloc<Uint32>( count );
-    final positions = malloc<Double>( count );
-    for (int i = 0; i < count; i++) {
-      colours[i] = stops.item(i).colour.getRGBA();
-      positions[i] = stops.item(i).position;
-    }
-    call( count, colours, positions );
-    malloc.free( colours );
-    malloc.free( positions );
-  }
-}
-
-// only wxDart Web has this header
-extension WxFrameBackHeader on WxFrame {
-  void enableBackHeader( { bool enable = true } ) {
-  }
-}
 
 // the dropped files, as in the other ports
 extension WxFileDataObjectStoreFiles on WxFileDataObject {

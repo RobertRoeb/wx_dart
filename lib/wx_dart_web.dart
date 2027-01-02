@@ -156,6 +156,7 @@ part 'web/misc/data_object.dart';
 part 'web/misc/clipboard.dart';
 part 'common_non_native/misc/clipboard.dart';
 part 'common_non_native/misc/data_object.dart';
+part 'common_non_native/misc/about_box.dart';
 part 'web/misc/drop_source.dart';
 part 'web/misc/drop_target.dart';
 
@@ -166,6 +167,7 @@ part 'generic/graphics_animation.dart';
 part 'generic/tile_sizer.dart';
 part 'generic/sizer_flags.dart';
 part 'generic/file_store_dialog.dart';
+part 'generic/about_dialog.dart';
 
 part 'dataview/dataview_model.dart';
 part 'dataview/dataview_renderer.dart';

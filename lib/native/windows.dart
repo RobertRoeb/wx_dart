@@ -1537,6 +1537,9 @@ class WxFrame extends WxTopLevelWindow {
     ownsHandle = false;
     _postCreation();
   }
+  
+  void enableBackHeader( { bool enable = true } ) {
+  }
 
   void setMenuBar( WxMenuBar menubar ) {
     _wxFrameSetMenuBar( nativeHandle, menubar.nativeHandle );
